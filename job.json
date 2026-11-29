@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "Claude Code",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "bundle_digest": "00082621c4de247517410fe6324602d58e9a005b3dfda847b1f83725be9073e5",
+  "created": "2026-11-29T00:49:45Z",
+  "graph_commit": "43555132e1f4bdf6a98bd36a74f1ca910aea1e8b",
+  "id": "01M8JCF118W6SBYX3NSAS6TF88",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h2--h3--h2--h2--h1--h2--h2--h13",
+  "statement_hash": "f4098c7a598f75957b2b1360b236366596aa5f4bcd7cab88a5a2a988c35a6aab",
+  "target_id": "erdos-849"
+}
