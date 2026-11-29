@@ -1,0 +1,7 @@
+-- hole: h_cramer
+
+import Mathlib
+
+open Nat
+
+theorem witness : True := trivial
