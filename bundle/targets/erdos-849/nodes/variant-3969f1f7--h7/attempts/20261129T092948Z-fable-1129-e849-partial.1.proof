@@ -1,0 +1,24 @@
+-- hole: h_big
+-- proof:
+by
+  intro n k m l p hp hdvd hlt hkl hlm heq
+  rw [heq] at hdvd hlt
+  have hpm : p ≤ m := by
+    by_contra hcon
+    have h1 : p ∣ m ! := by
+      rw [← Nat.choose_mul_factorial_mul_factorial (show l ≤ m by omega)]
+      exact Dvd.dvd.mul_right (Dvd.dvd.mul_right hdvd _) _
+    exact hcon ((hp.dvd_factorial).mp h1)
+  have hmono : ∀ j, k + 1 ≤ j → 2 * j ≤ m → choose m (k + 1) ≤ choose m j := by
+    intro j
+    induction j with
+    | zero => intro h _; omega
+    | succ j ih =>
+      intro hr hj
+      rcases Nat.eq_or_lt_of_le hr with h' | h'
+      · rw [← h']
+      · exact (ih (by omega) (by omega)).trans
+          (Nat.choose_le_succ_of_lt_half_left (by omega))
+  have h2 : choose p (k + 1) ≤ choose m (k + 1) := Nat.choose_le_choose (k + 1) hpm
+  have h3 := hmono l (by omega) hlm
+  omega
