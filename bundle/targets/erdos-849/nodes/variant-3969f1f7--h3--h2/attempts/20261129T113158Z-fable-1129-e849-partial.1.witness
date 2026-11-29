@@ -1,0 +1,8 @@
+-- hole: h_exp
+
+import Mathlib
+
+open Nat
+
+theorem witness : ∃ n k s t : ℕ, 1 ≤ s ∧ 1 ≤ t ∧ 2 * t ≤ k ∧ 2 * k ≤ n ∧ choose (n + s) (k - t) = choose n k :=
+  ⟨14, 6, 1, 1, by norm_num, by norm_num, by norm_num, by norm_num, by decide⟩
