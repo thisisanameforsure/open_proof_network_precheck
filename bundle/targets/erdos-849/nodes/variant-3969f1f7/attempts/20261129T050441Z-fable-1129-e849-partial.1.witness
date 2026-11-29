@@ -1,0 +1,8 @@
+-- hole: h_last
+
+import Mathlib
+
+open Nat
+
+theorem witness : ∃ n k m l p : ℕ, 2 ≤ k ∧ 3 * (k * k) ≤ n ∧ p.Prime ∧ p ≤ n ∧ n < p + k ∧ k < l ∧ 2 * l ≤ m :=
+  ⟨13, 2, 6, 3, 13, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩

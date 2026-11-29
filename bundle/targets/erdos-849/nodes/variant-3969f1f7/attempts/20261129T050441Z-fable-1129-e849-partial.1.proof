@@ -1,0 +1,68 @@
+-- hole: h_last
+-- proof:
+by
+  intro n k m l p hk hkk hp hpn hpk hkl hlm heq
+  have hk4 : 4 * k ≤ k * k + k * k := by nlinarith
+  have hdvd : p ∣ choose n k := hp.dvd_choose (by omega) (by omega) hpn
+  rw [heq] at hdvd
+  have hpm : p ≤ m := by
+    by_contra hlt
+    have h1 : p ∣ m ! := by
+      rw [← Nat.choose_mul_factorial_mul_factorial (show l ≤ m by omega)]
+      exact Dvd.dvd.mul_right (Dvd.dvd.mul_right hdvd _) _
+    exact hlt ((hp.dvd_factorial).mp h1)
+  obtain ⟨N, hN⟩ : ∃ N, N + k = n + 1 := ⟨n + 1 - k, by omega⟩
+  have hNm : N ≤ m := by omega
+  have h2kk : 2 * (k * k) ≤ N := by nlinarith
+  have hmono : ∀ j, k + 1 ≤ j → 2 * j ≤ m → choose m (k + 1) ≤ choose m j := by
+    intro j
+    induction j with
+    | zero => intro h _; omega
+    | succ j ih =>
+      intro hr hj
+      rcases Nat.eq_or_lt_of_le hr with h' | h'
+      · rw [← h']
+      · exact (ih (by omega) (by omega)).trans
+          (Nat.choose_le_succ_of_lt_half_left (by omega))
+  have h2 : choose N (k + 1) ≤ choose m (k + 1) := Nat.choose_le_choose (k + 1) hNm
+  have htel : ∀ j, j + 1 ≤ k → choose (N + j) k * (2 * k - j) ≤ choose N k * (2 * k) := by
+    intro j
+    induction j with
+    | zero => intro _; simp
+    | succ j ih =>
+      intro hj
+      have ih' := ih (by omega)
+      have hid := Nat.choose_mul_succ_eq (N + j) k
+      obtain ⟨d, hd⟩ : ∃ d, N + j + 1 = d + k := ⟨N + j + 1 - k, by omega⟩
+      obtain ⟨e, he⟩ : ∃ e, 2 * k = e + 1 + (j + 1) := ⟨2 * k - (j + 1) - 1, by omega⟩
+      have e1 : N + j + 1 - k = d := by omega
+      have e2 : 2 * k - j = e + 2 := by omega
+      have e3 : 2 * k - (j + 1) = e + 1 := by omega
+      have e4 : N + (j + 1) = N + j + 1 := by omega
+      rw [e1] at hid
+      rw [e2] at ih'
+      rw [e3, e4]
+      have hkey : (N + j + 1) * (e + 1) ≤ d * (e + 2) := by
+        have : k * (e + 1) ≤ d := by nlinarith
+        nlinarith
+      have hpos : 0 < N + j + 1 := by omega
+      refine Nat.le_of_mul_le_mul_right ?_ hpos
+      calc choose (N + j + 1) k * (e + 1) * (N + j + 1)
+          = choose (N + j + 1) k * ((N + j + 1) * (e + 1)) := by ring
+        _ ≤ choose (N + j + 1) k * (d * (e + 2)) := Nat.mul_le_mul_left _ hkey
+        _ = choose (N + j) k * (N + j + 1) * (e + 2) := by rw [hid]; ring
+        _ = choose (N + j) k * (e + 2) * (N + j + 1) := by ring
+        _ ≤ choose N k * (2 * k) * (N + j + 1) := Nat.mul_le_mul_right _ ih'
+  have h3 := htel (k - 1) (by omega)
+  have e5 : N + (k - 1) = n := by omega
+  have e6 : 2 * k - (k - 1) = k + 1 := by omega
+  rw [e5, e6] at h3
+  have h4 := Nat.choose_succ_right_eq N k
+  have hposN : 0 < choose N k := Nat.choose_pos (by nlinarith)
+  have h5 : choose n k * (k + 1) < choose N (k + 1) * (k + 1) := by
+    rw [h4]
+    calc choose n k * (k + 1) ≤ choose N k * (2 * k) := h3
+      _ < choose N k * (N - k) := Nat.mul_lt_mul_of_pos_left (by omega) hposN
+  have h6 : choose n k < choose N (k + 1) := Nat.lt_of_mul_lt_mul_right h5
+  have h7 := hmono l (by omega) hlm
+  omega
