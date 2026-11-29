@@ -1,0 +1,8 @@
+-- hole: h_big
+
+import Mathlib
+
+open Nat
+
+theorem witness : ∃ n k m l p : ℕ, p.Prime ∧ p ∣ choose n k ∧ choose n k < choose p (k + 1) ∧ k < l ∧ 2 * l ≤ m :=
+  ⟨13, 2, 6, 3, 13, by norm_num, by decide, by decide, by norm_num, by norm_num⟩
