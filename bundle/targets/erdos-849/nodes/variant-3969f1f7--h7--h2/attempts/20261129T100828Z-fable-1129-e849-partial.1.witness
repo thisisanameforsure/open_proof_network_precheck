@@ -1,0 +1,16 @@
+-- hole: h_two
+
+import Mathlib
+
+open Nat
+
+theorem witness : ∃ n k m l p q c e : ℕ, 2 ≤ k ∧ 3 * (k * k) ≤ n ∧ p.Prime ∧ q.Prime ∧ Nat.Coprime c e ∧
+    c * p ≤ n ∧ n < c * p + k ∧ e * q ≤ n ∧ n < e * q + k ∧
+    c * e * (k * (Nat.log 2 n + 2)) + k ≤ n ∧ k < l ∧ 2 * l ≤ m := by
+  have hlog : Nat.log 2 47 = 5 := by
+    rw [Nat.log_eq_iff (by norm_num)]
+    norm_num
+  refine ⟨47, 2, 6, 3, 47, 23, 1, 2, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
+    by norm_num, by norm_num, by norm_num, by norm_num, ?_, by norm_num, by norm_num⟩
+  rw [hlog]
+  norm_num
