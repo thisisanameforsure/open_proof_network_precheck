@@ -1,0 +1,9 @@
+-- hole: hR1
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+open Filter Topology
+
+theorem witness : True := trivial
