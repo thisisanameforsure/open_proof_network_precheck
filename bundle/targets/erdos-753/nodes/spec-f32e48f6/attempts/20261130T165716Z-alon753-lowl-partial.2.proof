@@ -1,0 +1,50 @@
+-- hole: prop_3_1_from_family
+-- proof:
+by
+  intro m r s k F hr hF hX hch
+  -- (Lean only) lists must have exactly `k` colours: shrink each `F j` to a `k`-subset `T j`.
+  have hsub : ∀ j : Fin m, ∃ T : Finset (Fin s), T ⊆ F j ∧ T.card = k := fun j =>
+    Finset.exists_subset_card_eq (hF j)
+  choose T hTsub hTcard using hsub
+  -- Proof of Prop 3.1, the list assignment: the vertex v_i^j gets the list F_j; suppose a
+  -- proper colouring `f` from these lists exists.
+  obtain ⟨f, hfmem, hfproper⟩ := hch (fun v => (T v.2).map Fin.valEmbedding) (by
+    intro v; simp [hTcard])
+  -- (Lean only) read each colour `f v`, a natural number, back as a point `g v` of `Fin s`.
+  have hlift : ∀ v : Fin r × Fin m, ∃ c : Fin s, c ∈ T v.2 ∧ (c : ℕ) = f v := by
+    intro v
+    have := hfmem v
+    simpa [Finset.mem_map] using this
+  choose g hgmem hgval using hlift
+  -- The definition of X_i: the colours that `f` uses on the vertex class V_i.
+  let X : Fin r → Finset (Fin s) := fun i => Finset.univ.image (fun j : Fin m => g (i, j))
+  -- Next sentence: two classes are completely joined and `f` is proper, so no colour is
+  -- used on both; the X_i are pairwise disjoint.
+  have hdisj : ∀ i i', i ≠ i' → Disjoint (X i) (X i') := by
+    intro i i' hne
+    rw [Finset.disjoint_left]
+    intro c hc hc'
+    simp only [X, Finset.mem_image, Finset.mem_univ, true_and] at hc hc'
+    obtain ⟨j, rfl⟩ := hc
+    obtain ⟨j', hj'⟩ := hc'
+    apply hfproper (i, j) (i', j') (by simpa [Opn.completeMultipartite] using hne)
+    rw [← hgval, ← hgval, hj']
+  -- so their sizes add up to at most |S| = s
+  have hsum : ∑ i, (X i).card ≤ s := by
+    rw [← Finset.card_biUnion (fun i _ i' _ h => hdisj i i' h)]
+    calc _ ≤ (Finset.univ : Finset (Fin s)).card := Finset.card_le_card (Finset.subset_univ _)
+      _ = s := by simp
+  -- Next sentence: some class uses at most |S|/r colours (pigeonhole, written `|X_i|·r ≤ s`).
+  have hex : ∃ i : Fin r, (X i).card * r ≤ s := by
+    by_contra hcon
+    push Not at hcon
+    have h1 : ∑ _i : Fin r, s < ∑ i : Fin r, (X i).card * r :=
+      Finset.sum_lt_sum_of_nonempty ⟨⟨0, hr⟩, Finset.mem_univ _⟩ (fun i _ => hcon i)
+    rw [← Finset.sum_mul] at h1
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h1
+    nlinarith
+  obtain ⟨i, hi⟩ := hex
+  -- Last step: the colour of v_i^j lies in its list F_j and in X_i, so X_i meets every F_j,
+  -- against the choice of the family.
+  exact hX ⟨X i, hi, fun j => ⟨g (i, j), Finset.mem_inter.mpr
+    ⟨Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩, hTsub j (hgmem (i, j))⟩⟩⟩

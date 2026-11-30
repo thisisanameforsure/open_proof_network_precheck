@@ -1,0 +1,9 @@
+-- hole: lemma_3_2
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+/-! Lemma 3.2 has no hypotheses, so its non-vacuity witness is `True`. -/
+
+theorem witness : True := trivial
