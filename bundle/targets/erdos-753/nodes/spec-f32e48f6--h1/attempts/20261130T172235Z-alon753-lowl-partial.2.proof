@@ -1,0 +1,68 @@
+-- hole: hL2
+-- proof:
+by
+  classical
+  intro m t s b G ht hts hG hno
+  have hs : 0 < s := by omega
+  -- `φ` sends a point of `S` to the index of its block `S_y`
+  let φ : Fin s → Fin t := fun i => ⟨i.val % t, Nat.mod_lt _ ht⟩
+  -- `F_j` is the union of the blocks `S_y` with `y ∈ G_j`
+  refine ⟨fun j => Finset.univ.filter (fun i => φ i ∈ G j), ?_, ?_⟩
+  · -- `|F_j| ≥ |G_j| ⌊s/t⌋ ≥ (t/10) ⌊s/t⌋ ≥ s/20`
+    intro j
+    show s ≤ 20 * (Finset.univ.filter (fun i => φ i ∈ G j)).card
+    have hcard : (G j).card * (s / t) ≤ (Finset.univ.filter (fun i => φ i ∈ G j)).card := by
+      rw [← Finset.card_range (s / t), ← Finset.card_product]
+      -- each block holds at least `⌊s/t⌋` points: `y, y + t, …, y + (⌊s/t⌋ - 1) t`
+      have hlt : ∀ p : Fin t × ℕ, p.2 ∈ Finset.range (s / t) → p.1.val + p.2 * t < s := by
+        intro p hp
+        have hk : p.2 + 1 ≤ s / t := Finset.mem_range.mp hp
+        have h1 : (p.2 + 1) * t ≤ s :=
+          le_trans (Nat.mul_le_mul_right t hk) (Nat.div_mul_le_self s t)
+        have h2 : (p.2 + 1) * t = p.2 * t + t := Nat.succ_mul _ _
+        have h3 := p.1.isLt
+        omega
+      refine Finset.card_le_card_of_injOn
+        (fun p : Fin t × ℕ => (⟨(p.1.val + p.2 * t) % s, Nat.mod_lt _ hs⟩ : Fin s)) ?_ ?_
+      · intro p hp
+        have hp' := Finset.mem_product.mp hp
+        have hlt' := hlt p hp'.2
+        rw [Finset.mem_coe, Finset.mem_filter]
+        refine ⟨Finset.mem_univ _, ?_⟩
+        have hφ : φ ⟨(p.1.val + p.2 * t) % s, Nat.mod_lt _ hs⟩ = p.1 := by
+          apply Fin.ext
+          simp only [φ]
+          rw [Nat.mod_eq_of_lt hlt', Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt p.1.isLt]
+        rw [hφ]
+        exact hp'.1
+      · intro p hp p' hp' heq
+        have hp2 := (Finset.mem_product.mp hp).2
+        have hp2' := (Finset.mem_product.mp hp').2
+        have hv : (p.1.val + p.2 * t) % s = (p'.1.val + p'.2 * t) % s := congrArg Fin.val heq
+        rw [Nat.mod_eq_of_lt (hlt p hp2), Nat.mod_eq_of_lt (hlt p' hp2')] at hv
+        have hmod : (p.1.val + p.2 * t) % t = (p'.1.val + p'.2 * t) % t := by rw [hv]
+        rw [Nat.add_mul_mod_self_right, Nat.add_mul_mod_self_right,
+          Nat.mod_eq_of_lt p.1.isLt, Nat.mod_eq_of_lt p'.1.isLt] at hmod
+        have hk : p.2 * t = p'.2 * t := by omega
+        have hk' : p.2 = p'.2 := Nat.eq_of_mul_eq_mul_right ht hk
+        exact Prod.ext (Fin.ext hmod) hk'
+    -- arithmetic with honest floors: `2 t ⌊s/t⌋ ≥ s` because `⌊s/t⌋ ≥ 1`
+    have hd : 1 ≤ s / t := Nat.div_pos hts ht
+    have hdm : t * (s / t) + s % t = s := Nat.div_add_mod s t
+    have hrem : s % t < t := Nat.mod_lt _ ht
+    have h1 : t ≤ t * (s / t) := Nat.le_mul_of_pos_right t hd
+    have h2 : t * (s / t) ≤ 10 * ((G j).card * (s / t)) := by
+      calc t * (s / t) ≤ (10 * (G j).card) * (s / t) := Nat.mul_le_mul_right _ (hG j)
+        _ = 10 * ((G j).card * (s / t)) := Nat.mul_assoc _ _ _
+    omega
+  · -- a set `X` meeting every `F_j` gives `Y = {y : X ∩ S_y ≠ ∅}` meeting every `G_j`
+    rintro ⟨X, hX, hall⟩
+    apply hno
+    refine ⟨X.image φ, ?_, ?_⟩
+    · have : ((X.image φ).card : ℝ) ≤ (X.card : ℝ) := by exact_mod_cast Finset.card_image_le
+      linarith
+    · intro j
+      obtain ⟨x, hx⟩ := hall j
+      have hx' := Finset.mem_inter.mp hx
+      have hxF : φ x ∈ G j := (Finset.mem_filter.mp hx'.2).2
+      exact ⟨φ x, Finset.mem_inter.mpr ⟨Finset.mem_image_of_mem φ hx'.1, hxF⟩⟩

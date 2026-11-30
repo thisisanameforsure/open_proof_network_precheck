@@ -1,0 +1,13 @@
+-- hole: hL2
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ (m t s : ℕ) (b : ℝ) (G : Fin m → Finset (Fin t)),
+    1 ≤ t ∧ t ≤ s ∧ (∀ j : Fin m, t ≤ 10 * (G j).card) ∧
+      ¬ ∃ Y : Finset (Fin t), (Y.card : ℝ) ≤ b ∧ ∀ j : Fin m, (Y ∩ G j).Nonempty :=
+  ⟨1, 1, 1, -1, fun _ => Finset.univ, le_refl 1, le_refl 1, fun j => by simp, by
+    rintro ⟨Y, hY, -⟩
+    have h0 : (0 : ℝ) ≤ (Y.card : ℝ) := Nat.cast_nonneg _
+    linarith⟩

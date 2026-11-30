@@ -1,0 +1,320 @@
+-- hole: hL1
+/-- Lean-only arithmetic (the paper's binomial ratio, one step at a time): removing one point
+from the ground set costs at most a factor 4 in the number of `a`-subsets, as long as
+`4 a ≤ 3 (n + 1)`. -/
+private theorem Opn.lemma_3_2_choose_step (n a : ℕ) (h : 4 * a ≤ 3 * (n + 1)) :
+    (n + 1).choose a ≤ 4 * n.choose a := by
+  have h1 : n.choose a * (n + 1) = (n + 1).choose a * (n + 1 - a) := Nat.choose_mul_succ_eq n a
+  have h2 : (n + 1) ≤ 4 * (n + 1 - a) := by omega
+  have h3 : 0 < n + 1 - a := by omega
+  have h4 : (n + 1).choose a * (n + 1 - a) ≤ (4 * n.choose a) * (n + 1 - a) := by
+    calc (n + 1).choose a * (n + 1 - a) = n.choose a * (n + 1) := h1.symm
+      _ ≤ n.choose a * (4 * (n + 1 - a)) := Nat.mul_le_mul_left _ h2
+      _ = (4 * n.choose a) * (n + 1 - a) := by ring
+  exact Nat.le_of_mul_le_mul_right h4 h3
+
+/-- Lean-only arithmetic: the paper's bound on the ratio of binomial coefficients
+`C(|S|,a) / C(|S \ X|,a)`, in the crude form `≤ 4 ^ |X|`. -/
+private theorem Opn.lemma_3_2_choose_ratio (n a k : ℕ) (h : 4 * a ≤ 3 * (n + 1)) :
+    (n + k).choose a ≤ 4 ^ k * n.choose a := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h1 : (n + k + 1).choose a ≤ 4 * (n + k).choose a :=
+      Opn.lemma_3_2_choose_step (n + k) a (by omega)
+    calc (n + (k + 1)).choose a = (n + k + 1).choose a := by rw [Nat.add_assoc]
+      _ ≤ 4 * (n + k).choose a := h1
+      _ ≤ 4 * (4 ^ k * n.choose a) := Nat.mul_le_mul_left _ ih
+      _ = 4 ^ (k + 1) * n.choose a := by ring
+
+/-- The number of `a`-subsets of `Fin s` that meet a fixed `q`-set `X` is
+`C(s,a) - C(s-q,a)` (the paper's probability that `X` meets `F_i`, as a count). -/
+private theorem Opn.lemma_3_2_card_hit (s a q : ℕ) (X : Finset (Fin s)) (hX : X.card = q) :
+    ((Finset.powersetCard a (Finset.univ : Finset (Fin s))).filter
+      (fun A => (X ∩ A).Nonempty)).card = s.choose a - (s - q).choose a := by
+  classical
+  have hmiss : ((Finset.powersetCard a (Finset.univ : Finset (Fin s))).filter
+      (fun A => ¬ (X ∩ A).Nonempty)) = Finset.powersetCard a (Finset.univ \ X) := by
+    ext A
+    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and,
+      Finset.not_nonempty_iff_eq_empty]
+    constructor
+    · rintro ⟨hc, hd⟩
+      refine ⟨?_, hc⟩
+      intro x hx
+      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and]
+      intro hxX
+      have : x ∈ X ∩ A := Finset.mem_inter.mpr ⟨hxX, hx⟩
+      rw [hd] at this
+      simp at this
+    · rintro ⟨hsub, hc⟩
+      refine ⟨hc, ?_⟩
+      ext x
+      simp only [Finset.mem_inter, Finset.notMem_empty, iff_false, not_and]
+      intro hxX hxA
+      have := hsub hxA
+      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and] at this
+      exact this hxX
+  have htot := Finset.card_filter_add_card_filter_not
+    (s := Finset.powersetCard a (Finset.univ : Finset (Fin s))) (fun A => (X ∩ A).Nonempty)
+  rw [hmiss, Finset.card_powersetCard, Finset.card_powersetCard, Finset.card_sdiff_of_subset
+    (Finset.subset_univ X), Finset.card_univ, Fintype.card_fin, hX] at htot
+  omega
+
+/-- The counting form of the paper's random choice (Lemma 3.2, case `m ≥ r`): if the number of
+`q`-sets `X` times the number of families all of whose members meet `X` is less than the number
+of all families of `m` sets of size `a`, some family is met by no `q`-set. The paper bounds
+the probability that some `X` meets every member below 1; here both sides are multiplied
+by the number `C(s,a)^m` of families. -/
+private theorem Opn.lemma_3_2_counting (s a q m : ℕ)
+    (h : s.choose q * (s.choose a - (s - q).choose a) ^ m < s.choose a ^ m) :
+    ∃ F : Fin m → Finset (Fin s), (∀ j, (F j).card = a) ∧
+      ∀ X : Finset (Fin s), X.card = q → ¬ ∀ j : Fin m, (X ∩ F j).Nonempty := by
+  classical
+  -- all families of `m` sets of size `a`
+  let P : Finset (Finset (Fin s)) := Finset.powersetCard a Finset.univ
+  let Ω : Finset (Fin m → Finset (Fin s)) := Fintype.piFinset (fun _ => P)
+  -- the families every member of which meets `X`
+  let B : Finset (Fin s) → Finset (Fin m → Finset (Fin s)) := fun X =>
+    Fintype.piFinset (fun _ => P.filter (fun A => (X ∩ A).Nonempty))
+  let Bad : Finset (Fin m → Finset (Fin s)) :=
+    (Finset.powersetCard q (Finset.univ : Finset (Fin s))).biUnion B
+  have hΩ : Ω.card = s.choose a ^ m := by
+    simp [Ω, P, Fintype.card_piFinset]
+  have hB : ∀ X ∈ Finset.powersetCard q (Finset.univ : Finset (Fin s)),
+      (B X).card = (s.choose a - (s - q).choose a) ^ m := by
+    intro X hX
+    have hXc : X.card = q := (Finset.mem_powersetCard.mp hX).2
+    simp only [B, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    rw [Opn.lemma_3_2_card_hit s a q X hXc]
+  -- the union bound
+  have hBad : Bad.card ≤ s.choose q * (s.choose a - (s - q).choose a) ^ m := by
+    calc Bad.card ≤ ∑ X ∈ Finset.powersetCard q (Finset.univ : Finset (Fin s)), (B X).card :=
+          Finset.card_biUnion_le
+      _ = ∑ X ∈ Finset.powersetCard q (Finset.univ : Finset (Fin s)),
+            (s.choose a - (s - q).choose a) ^ m := Finset.sum_congr rfl hB
+      _ = s.choose q * (s.choose a - (s - q).choose a) ^ m := by
+          simp [Finset.card_powersetCard]
+  have hlt : Bad.card < Ω.card := by rw [hΩ]; exact lt_of_le_of_lt hBad h
+  obtain ⟨F, hFΩ, hFBad⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  refine ⟨F, ?_, ?_⟩
+  · intro j
+    have := (Fintype.mem_piFinset.mp hFΩ) j
+    exact (Finset.mem_powersetCard.mp this).2
+  · intro X hX hall
+    apply hFBad
+    refine Finset.mem_biUnion.mpr ⟨X, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hX⟩, ?_⟩
+    refine Fintype.mem_piFinset.mpr (fun j => ?_)
+    exact Finset.mem_filter.mpr ⟨(Fintype.mem_piFinset.mp hFΩ) j, hall j⟩
+
+/-- Lean-only analysis: the inequality behind the last line of the paper's first case
+(the failure probability is below 1 once `c` is small). With `L = log m` and `q ≤ L / 16`: `2 q L < m / 4 ^ q`. -/
+private theorem Opn.lemma_3_2_exp_bound (q m : ℕ) (hq : 1 ≤ q)
+    (hqm : (q : ℝ) ≤ Real.log (m : ℝ) / 16) :
+    2 * (q : ℝ) * Real.log (m : ℝ) < (m : ℝ) / (4 : ℝ) ^ q := by
+  set L : ℝ := Real.log (m : ℝ) with hLdef
+  have hq1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+  have hL : 16 ≤ L := by linarith
+  have hm0 : (m : ℝ) ≠ 0 := by
+    intro h0
+    rw [hLdef, h0, Real.log_zero] at hL
+    norm_num at hL
+  have hmpos : (0 : ℝ) < (m : ℝ) := lt_of_le_of_ne (Nat.cast_nonneg m) (Ne.symm hm0)
+  have hmexp : (m : ℝ) = Real.exp L := (Real.exp_log hmpos).symm
+  have h4 : (4 : ℝ) ≤ Real.exp 2 := by
+    have h2 : (2 : ℝ) ≤ Real.exp 1 := by
+      have := Real.add_one_le_exp (1 : ℝ)
+      linarith
+    have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+    rw [this]
+    nlinarith
+  have hx : (4 : ℝ) ^ q ≤ Real.exp (L / 8) := by
+    calc (4 : ℝ) ^ q ≤ (Real.exp 2) ^ q := pow_le_pow_left₀ (by norm_num) h4 q
+      _ = Real.exp (q * 2) := by rw [← Real.exp_nat_mul]
+      _ ≤ Real.exp (L / 8) := Real.exp_le_exp.mpr (by linarith)
+  have hxpos : (0 : ℝ) < (4 : ℝ) ^ q := by positivity
+  have hquad : L ^ 2 / 8 < Real.exp (L / 2) := by
+    have := Real.quadratic_le_exp_of_nonneg (x := L / 2) (by linarith)
+    nlinarith
+  have hbig : Real.exp (L / 2) ≤ (m : ℝ) / (4 : ℝ) ^ q := by
+    rw [le_div_iff₀ hxpos]
+    calc Real.exp (L / 2) * (4 : ℝ) ^ q ≤ Real.exp (L / 2) * Real.exp (L / 8) :=
+          mul_le_mul_of_nonneg_left hx (Real.exp_pos _).le
+      _ = Real.exp (L / 2 + L / 8) := (Real.exp_add _ _).symm
+      _ ≤ Real.exp L := Real.exp_le_exp.mpr (by linarith)
+      _ = (m : ℝ) := hmexp.symm
+  have hsmall : 2 * (q : ℝ) * L ≤ L ^ 2 / 8 := by nlinarith
+  linarith
+
+/-- Lean-only arithmetic: the paper's final estimate
+`(number of X) · P(X meets every member) < 1`, multiplied through by the number of families.
+`N` is the number of `a`-subsets of `S`, `N0` the number that avoid a fixed `q`-set. -/
+private theorem Opn.lemma_3_2_numeric (q m s N N0 : ℕ) (hq : 1 ≤ q)
+    (hqm : (q : ℝ) ≤ Real.log (m : ℝ) / 16) (hs : s ≤ m ^ 2) (hNpos : 0 < N)
+    (hN : N ≤ 4 ^ q * N0) :
+    s.choose q * (N - N0) ^ m < N ^ m := by
+  have hkey := Opn.lemma_3_2_exp_bound q m hq hqm
+  set L : ℝ := Real.log (m : ℝ) with hLdef
+  have hq1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+  have hL : 16 ≤ L := by linarith
+  have hm0 : (m : ℝ) ≠ 0 := by
+    intro h0
+    rw [hLdef, h0, Real.log_zero] at hL
+    norm_num at hL
+  have hmpos : (0 : ℝ) < (m : ℝ) := lt_of_le_of_ne (Nat.cast_nonneg m) (Ne.symm hm0)
+  have hxpos : (0 : ℝ) < (4 : ℝ) ^ q := by positivity
+  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  -- one member: the proportion of `a`-sets meeting `X` is at most `1 - 4^(-q) ≤ exp (-4^(-q))`
+  have hA : ((N - N0 : ℕ) : ℝ) ≤ (N : ℝ) * (1 - 1 / (4 : ℝ) ^ q) := by
+    have hN' : (N : ℝ) ≤ (4 : ℝ) ^ q * (N0 : ℝ) := by exact_mod_cast hN
+    have h1 : (N : ℝ) / (4 : ℝ) ^ q ≤ (N0 : ℝ) := by
+      rw [div_le_iff₀ hxpos]; linarith
+    have h2 : (N : ℝ) * (1 - 1 / (4 : ℝ) ^ q) = (N : ℝ) - (N : ℝ) / (4 : ℝ) ^ q := by ring
+    rw [h2]
+    rcases le_total N0 N with h | h
+    · rw [Nat.cast_sub h]; linarith
+    · rw [Nat.sub_eq_zero_of_le h]
+      have h3 : (N : ℝ) / (4 : ℝ) ^ q ≤ (N : ℝ) := by
+        rw [div_le_iff₀ hxpos]
+        have : (1 : ℝ) ≤ (4 : ℝ) ^ q := one_le_pow₀ (by norm_num)
+        nlinarith
+      simp only [Nat.cast_zero]; linarith
+  have hB : (1 - 1 / (4 : ℝ) ^ q) ≤ Real.exp (-(1 / (4 : ℝ) ^ q)) := by
+    have := Real.add_one_le_exp (-(1 / (4 : ℝ) ^ q))
+    linarith
+  have hA' : ((N - N0 : ℕ) : ℝ) ≤ (N : ℝ) * Real.exp (-(1 / (4 : ℝ) ^ q)) :=
+    hA.trans (mul_le_mul_of_nonneg_left hB hNR.le)
+  -- all `m` members (independence in the paper; a product of counts here)
+  have hpow : (((N - N0 : ℕ) : ℝ)) ^ m ≤ (N : ℝ) ^ m * Real.exp (-((m : ℝ) / (4 : ℝ) ^ q)) := by
+    calc (((N - N0 : ℕ) : ℝ)) ^ m ≤ ((N : ℝ) * Real.exp (-(1 / (4 : ℝ) ^ q))) ^ m :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hA' m
+      _ = (N : ℝ) ^ m * Real.exp (-(1 / (4 : ℝ) ^ q)) ^ m := mul_pow _ _ _
+      _ = (N : ℝ) ^ m * Real.exp (-((m : ℝ) / (4 : ℝ) ^ q)) := by
+          rw [← Real.exp_nat_mul]; congr 2; ring
+  -- the number of sets `X`: at most `s ^ q ≤ m ^ (2 q) = exp (2 q L)`
+  have hC : ((s.choose q : ℕ) : ℝ) ≤ Real.exp (2 * (q : ℝ) * L) := by
+    have h1 : s.choose q ≤ (m ^ 2) ^ q :=
+      (Nat.choose_le_pow s q).trans (Nat.pow_le_pow_left hs q)
+    have h2 : ((s.choose q : ℕ) : ℝ) ≤ (((m : ℝ)) ^ 2) ^ q := by exact_mod_cast h1
+    have h3 : (((m : ℝ)) ^ 2) ^ q = Real.exp (2 * (q : ℝ) * L) := by
+      rw [← pow_mul, hLdef]
+      conv_lhs => rw [← Real.exp_log hmpos]
+      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    linarith
+  have hreal : ((s.choose q : ℕ) : ℝ) * (((N - N0 : ℕ) : ℝ)) ^ m < (N : ℝ) ^ m := by
+    have hNm : (0 : ℝ) < (N : ℝ) ^ m := by positivity
+    have hlt : Real.exp (2 * (q : ℝ) * L) * Real.exp (-((m : ℝ) / (4 : ℝ) ^ q)) < 1 := by
+      rw [← Real.exp_add, ← Real.exp_zero]
+      exact Real.exp_lt_exp.mpr (by linarith)
+    calc ((s.choose q : ℕ) : ℝ) * (((N - N0 : ℕ) : ℝ)) ^ m
+        ≤ Real.exp (2 * (q : ℝ) * L) * ((N : ℝ) ^ m * Real.exp (-((m : ℝ) / (4 : ℝ) ^ q))) :=
+          mul_le_mul hC hpow (by positivity) (Real.exp_pos _).le
+      _ = (N : ℝ) ^ m * (Real.exp (2 * (q : ℝ) * L) * Real.exp (-((m : ℝ) / (4 : ℝ) ^ q))) := by
+          ring
+      _ < (N : ℝ) ^ m * 1 := mul_lt_mul_of_pos_left hlt hNm
+      _ = (N : ℝ) ^ m := mul_one _
+  exact_mod_cast hreal
+
+/-- Boundary case not spelled out in the paper: if the bound `b` on `|X|` is below 1, only the
+empty set is in play, and the empty set meets nothing, so the family of `m ≥ 1` copies of the
+whole ground set works (this covers `m = 1`, where `log m = 0` and the ground set is empty). -/
+private theorem Opn.lemma_3_2_small (b : ℝ) (m s : ℕ) (hm : 1 ≤ m) (hb : b < 1) :
+    ∃ F : Fin m → Finset (Fin s), (∀ j : Fin m, s ≤ 10 * (F j).card) ∧
+      ¬ ∃ X : Finset (Fin s), (X.card : ℝ) ≤ b ∧ ∀ j : Fin m, (X ∩ F j).Nonempty := by
+  refine ⟨fun _ => Finset.univ, ?_, ?_⟩
+  · intro j
+    simp only [Finset.card_univ, Fintype.card_fin]
+    omega
+  · rintro ⟨X, hX, hall⟩
+    have hX0 : X.card = 0 := by
+      have : (X.card : ℝ) < 1 := lt_of_le_of_lt hX hb
+      have : X.card < 1 := by exact_mod_cast this
+      omega
+    have hXe : X = ∅ := Finset.card_eq_zero.mp hX0
+    have := hall ⟨0, hm⟩
+    rw [hXe] at this
+    simp at this
+
+/-- Lemma 3.2, the case `m ≥ r`, with the ground set size `s` and the bound `b` on `|X|` as
+parameters (`b` is the paper's `c log m` with `c = 1/16`, `s` is `⌊r b⌋`). The paper's order:
+choose the members among the sets of size a tenth of `|S|` (here exactly `⌈s/10⌉`); bound the
+chance that a fixed `X` misses a member from below; multiply over the `m` members; sum over `X`. -/
+private theorem Opn.lemma_3_2_family (m r s : ℕ) (b : ℝ) (hr : 2 ≤ r) (hrm : r ≤ m)
+    (hb : b ≤ Real.log (m : ℝ) / 16) (hs1 : (r : ℝ) * b < (s : ℝ) + 1)
+    (hs2 : (s : ℝ) ≤ (r : ℝ) * b) :
+    ∃ F : Fin m → Finset (Fin s), (∀ j : Fin m, s ≤ 10 * (F j).card) ∧
+      ¬ ∃ X : Finset (Fin s), (X.card : ℝ) ≤ b ∧ ∀ j : Fin m, (X ∩ F j).Nonempty := by
+  classical
+  have hm1 : 1 ≤ m := by omega
+  -- `q` is the largest size of a set `X` in play
+  by_cases hq0 : ⌊b⌋₊ = 0
+  · exact Opn.lemma_3_2_small b m s hm1 (Nat.floor_eq_zero.mp hq0)
+  set q : ℕ := ⌊b⌋₊ with hqdef
+  have hq1 : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
+  have hb0 : 0 ≤ b := by
+    by_contra hneg
+    exact hq0 (Nat.floor_of_nonpos (not_le.mp hneg).le)
+  have hqb : (q : ℝ) ≤ b := Nat.floor_le hb0
+  have hrR : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
+  -- `|X| ≤ c log m = |S| / r`: here `r q ≤ s`
+  have hrq : r * q ≤ s := by
+    have h1 : ((r * q : ℕ) : ℝ) < ((s + 1 : ℕ) : ℝ) := by
+      push_cast
+      nlinarith
+    have : r * q < s + 1 := by exact_mod_cast h1
+    omega
+  have h2q : 2 * q ≤ s := le_trans (Nat.mul_le_mul_right q hr) hrq
+  -- `|S| ≤ m^2` (the paper's `c r log m ≤ m^2`)
+  have hsm : s ≤ m ^ 2 := by
+    have hmR : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
+    have hlog : Real.log (m : ℝ) ≤ (m : ℝ) := Real.log_le_self hmR
+    have hrmR : (r : ℝ) ≤ (m : ℝ) := by exact_mod_cast hrm
+    have hbm : b ≤ (m : ℝ) := by linarith
+    have h1 : (s : ℝ) ≤ (m : ℝ) * (m : ℝ) := by
+      calc (s : ℝ) ≤ (r : ℝ) * b := hs2
+        _ ≤ (m : ℝ) * (m : ℝ) := mul_le_mul hrmR hbm hb0 hmR
+    have h2 : (s : ℝ) ≤ ((m ^ 2 : ℕ) : ℝ) := by push_cast; nlinarith
+    exact_mod_cast h2
+  -- the members have size `a = ⌈s/10⌉`
+  set a : ℕ := (s + 9) / 10 with hadef
+  have has : a ≤ s := by omega
+  have hNpos : 0 < s.choose a := Nat.choose_pos has
+  -- a fixed `X` of size `q` misses a member with proportion at least `4^(-q)`
+  have hratio : s.choose a ≤ 4 ^ q * (s - q).choose a := by
+    have h := Opn.lemma_3_2_choose_ratio (s - q) a q (by omega)
+    have hsq : s - q + q = s := by omega
+    rwa [hsq] at h
+  -- multiply over the members and sum over `X`
+  have hnum : s.choose q * (s.choose a - (s - q).choose a) ^ m < s.choose a ^ m :=
+    Opn.lemma_3_2_numeric q m s (s.choose a) ((s - q).choose a) hq1 (hqb.trans hb) hsm hNpos
+      hratio
+  -- so some family is met by no set of size exactly `q`
+  obtain ⟨F, hFcard, hF⟩ := Opn.lemma_3_2_counting s a q m hnum
+  refine ⟨F, ?_, ?_⟩
+  · intro j
+    rw [hFcard j]
+    omega
+  · -- a smaller `X` extends to one of size exactly `q` (not in the paper: it bounds the number
+    -- of sets of size at most `c log m` directly)
+    rintro ⟨X, hX, hall⟩
+    have hXq : X.card ≤ q := Nat.le_floor hX
+    have hqs : q ≤ Fintype.card (Fin s) := by
+      rw [Fintype.card_fin]; omega
+    obtain ⟨X', hsub, hX'⟩ := Finset.exists_superset_card_eq hXq hqs
+    exact hF X' hX' (fun j => (hall j).mono (Finset.inter_subset_inter hsub (Finset.Subset.refl _)))
+
+-- proof:
+by
+  refine ⟨1 / 16, by norm_num, fun m r hr hrm => ?_⟩
+  have hL : 0 ≤ Real.log (m : ℝ) := Real.log_natCast_nonneg m
+  have hr0 : (0 : ℝ) ≤ (r : ℝ) := Nat.cast_nonneg r
+  have hnn : 0 ≤ 1 / 16 * (r : ℝ) * Real.log (m : ℝ) := by positivity
+  -- the ground set has `⌊c r log m⌋` points: the one floor the paper leaves out
+  exact Opn.lemma_3_2_family m r ⌊1 / 16 * (r : ℝ) * Real.log (m : ℝ)⌋₊
+    (1 / 16 * Real.log (m : ℝ)) hr hrm (by linarith)
+    (by
+      have := Nat.lt_floor_add_one (1 / 16 * (r : ℝ) * Real.log (m : ℝ))
+      linarith)
+    (by
+      have := Nat.floor_le hnn
+      linarith)
