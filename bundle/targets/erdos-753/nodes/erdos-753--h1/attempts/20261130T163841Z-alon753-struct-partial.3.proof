@@ -1,0 +1,37 @@
+-- hole: hC2
+-- B3 of the PLAN (basics lane's proof): choosability passes along an injective homomorphism.
+private theorem Opn.isChoosable_of_injective_hom {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
+    (k : ℕ) (f : G →g H) : Function.Injective f → Opn.IsChoosable H k → Opn.IsChoosable G k := by
+  intro hf hH S hS
+  classical
+  let T : W → Finset ℕ := fun w => if h : ∃ v, f v = w then S h.choose else Finset.range k
+  have hT : ∀ w, (T w).card = k := by
+    intro w
+    simp only [T]
+    split_ifs with h
+    · exact hS _
+    · exact Finset.card_range k
+  obtain ⟨g, hg, hadj⟩ := hH T hT
+  refine ⟨fun v => g (f v), fun v => ?_, fun v w hvw => hadj _ _ (f.map_adj hvw)⟩
+  have h : ∃ v', f v' = f v := ⟨v, rfl⟩
+  have hc : h.choose = v := hf h.choose_spec
+  have hTv : T (f v) = S v := by
+    simp only [T]
+    rw [dif_pos h, hc]
+  have := hg (f v)
+  rw [hTv] at this
+  exact this
+-- proof:
+by
+  -- (after lane basics' proof) take any n of the r·m vertices; the induced graph sits inside
+  -- K_{m*r} and its complement sits inside the complement, so both list sizes survive
+  intro m r n k l hn hK hKc
+  have hcard : Fintype.card (Fin n) ≤ Fintype.card (Fin r × Fin m) := by
+    simpa using hn
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
+  refine ⟨(Opn.completeMultipartite m r).comap e, ?_, ?_⟩
+  · exact Opn.isChoosable_of_injective_hom _ _ k ⟨e, fun h => h⟩ e.injective hK
+  · refine Opn.isChoosable_of_injective_hom _ _ l ⟨e, ?_⟩ e.injective hKc
+    intro a b hab
+    rw [SimpleGraph.compl_adj] at hab ⊢
+    exact ⟨fun h => hab.1 (e.injective h), hab.2⟩

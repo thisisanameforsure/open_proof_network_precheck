@@ -1,0 +1,31 @@
+-- hole: hC1
+-- proof:
+by
+  -- (proof by lane basics) Section 1 remark: the complement is r disjoint cliques of size m
+  intro m r
+  intro S hS
+  classical
+  -- inside one class (a clique of size `m` in the complement): Hall gives distinct colours
+  have hcl : ∀ i : Fin r, ∃ g : Fin m → ℕ, Function.Injective g ∧ ∀ j, g j ∈ S (i, j) := by
+    intro i
+    apply (Finset.all_card_le_biUnion_card_iff_exists_injective (fun j => S (i, j))).mp
+    intro s
+    rcases s.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
+    · simp
+    · calc s.card ≤ Fintype.card (Fin m) := Finset.card_le_univ s
+        _ = m := Fintype.card_fin m
+        _ = (S (i, v)).card := (hS (i, v)).symm
+        _ ≤ (s.biUnion (fun j => S (i, j))).card :=
+            Finset.card_le_card (Finset.subset_biUnion_of_mem (fun j => S (i, j)) hv)
+  choose g hinj hg using hcl
+  -- the classes are not joined to each other in the complement, so the pieces fit together
+  refine ⟨fun v => g v.1 v.2, fun v => hg v.1 v.2, ?_⟩
+  rintro ⟨i, j⟩ ⟨i2, j2⟩ hadj heq
+  rw [SimpleGraph.compl_adj] at hadj
+  obtain ⟨hne, hnadj⟩ := hadj
+  have hi : i = i2 := by
+    by_contra h
+    exact hnadj h
+  subst hi
+  have hj : j = j2 := hinj i heq
+  exact hne (by rw [hj])

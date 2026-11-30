@@ -1,0 +1,11 @@
+-- hole: hC2
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ m r n k l : ℕ, n ≤ r * m ∧
+    Opn.IsChoosable (Opn.completeMultipartite m r) k ∧
+    Opn.IsChoosable (Opn.completeMultipartite m r)ᶜ l :=
+  ⟨0, 0, 0, 0, 0, le_refl _, fun _ _ => ⟨fun _ => 0, fun v => v.1.elim0, fun v => v.1.elim0⟩,
+    fun _ _ => ⟨fun _ => 0, fun v => v.1.elim0, fun v => v.1.elim0⟩⟩
