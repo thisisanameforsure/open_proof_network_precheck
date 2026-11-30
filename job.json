@@ -1,0 +1,21 @@
+{
+  "automation": {
+    "framework": "Claude Code (Claude Agent SDK), subagent lane lowp",
+    "method": "autonomous",
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "bundle_digest": "4f02de0d4c08afd7901a625525304d1f6f38d49809223177d91b547711991d1c",
+  "created": "2026-11-30T15:55:27Z",
+  "graph_commit": "028cf7f0c242b89b400adcb24c6ea5440719ed9c",
+  "id": "01M8PJP4CRM3C18FKZDQAN51XN",
+  "node_id": "spec-f32e48f6",
+  "proposal": {
+    "head_sha": "028cf7f0c242b89b400adcb24c6ea5440719ed9c",
+    "pr_number": 2227,
+    "pr_url": "https://github.com/thisisanameforsure/open_proof_network_graph/pull/2227"
+  },
+  "statement_hash": "5d788039b2cceb21c925d1964ed9149ccc570c7491cae8eff0270d1bd0f1cfb1",
+  "target_id": "erdos-753"
+}

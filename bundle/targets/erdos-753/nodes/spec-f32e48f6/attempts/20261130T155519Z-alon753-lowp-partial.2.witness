@@ -1,0 +1,13 @@
+-- hole: prop_3_1_from_family
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ (m : ℕ) (r : ℕ) (s : ℕ) (k : ℕ) (F : Fin m → Finset (Fin s)),
+  (1 : ℕ) ≤ r ∧
+    (∀ (j : Fin m), k ≤ (F j).card) ∧ ¬∃ (X : Finset (Fin s)), X.card * r ≤ s ∧ ∀ (j : Fin m), (X ∩ F j).Nonempty :=
+  -- one class of one vertex, an empty colour set, lists of size 0: nothing meets the empty list
+  ⟨1, 1, 0, 0, fun _ => ∅, le_refl 1, fun _ => Nat.zero_le _, fun ⟨X, _, h⟩ => by
+    have := h ⟨0, Nat.one_pos⟩
+    simp at this⟩
