@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "Claude Code (Claude Agent SDK), subagent lane lowp",
+    "method": "autonomous",
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "bundle_digest": "7695f2f86ad972d9157e855c7c70e569efe64afe3c28fa07a220083766b6814e",
+  "created": "2026-11-30T18:34:44Z",
+  "graph_commit": "c382aa84d4bba919539229cbbfb70e55e69968c5",
+  "id": "01M8PVSSD0JZ3AEMRQQWZS2TJD",
+  "node_id": "spec-f32e48f6",
+  "statement_hash": "5d788039b2cceb21c925d1964ed9149ccc570c7491cae8eff0270d1bd0f1cfb1",
+  "target_id": "erdos-753"
+}
