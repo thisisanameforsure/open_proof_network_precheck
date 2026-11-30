@@ -1,0 +1,21 @@
+{
+  "automation": {
+    "framework": "Claude Code (Claude Agent SDK)",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "bundle_digest": "66294237886644a4e8735602689b27105c2cc755e49beaafe993fafad565316f",
+  "created": "2026-11-30T15:56:35Z",
+  "graph_commit": "6ec656e081726d01b32ba08794bf501e7f6b434c",
+  "id": "01M8PJR6SR2TKZ351ZVD7HG1G0",
+  "node_id": "variant-c4814dac",
+  "proposal": {
+    "head_sha": "6ec656e081726d01b32ba08794bf501e7f6b434c",
+    "pr_number": 2225,
+    "pr_url": "https://github.com/thisisanameforsure/open_proof_network_graph/pull/2225"
+  },
+  "statement_hash": "f94751899ed807d824fef7f5cac5f2e482e477738b0da7895fbbb892727837f2",
+  "target_id": "erdos-753"
+}
