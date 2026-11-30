@@ -1,0 +1,8 @@
+-- hole: h_case1
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ m r k : ℕ, 1 ≤ m ∧ 1 ≤ r ∧ (r : ℝ) * Real.log ((r : ℝ) * (m : ℝ)) < (k : ℝ) :=
+  ⟨1, 1, 1, le_refl 1, le_refl 1, by norm_num⟩

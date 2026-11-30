@@ -1,0 +1,10 @@
+-- hole: h_recurrence
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ (j : ℕ) (s : ℕ → ℝ),
+    (∀ i : ℕ, i ≤ j → 0 ≤ s i) ∧
+    (∀ i : ℕ, i < j → s i / 2 - s i ^ ((2 : ℝ) / 3) / 2 - 1 ≤ s (i + 1)) :=
+  ⟨0, fun _ => 0, fun _ _ => le_refl _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩

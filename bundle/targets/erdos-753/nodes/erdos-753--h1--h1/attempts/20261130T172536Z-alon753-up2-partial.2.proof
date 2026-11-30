@@ -1,0 +1,25 @@
+-- hole: h_mono
+-- proof:
+by
+  intro m r r' k
+  intro hrr h S hS
+  -- extend the lists: the old list on an old class, `{0, …, k-1}` on a new class
+  let S' : Fin r' × Fin m → Finset ℕ := fun v =>
+    if hv : (v.1 : ℕ) < r then S (⟨v.1, hv⟩, v.2) else Finset.range k
+  have hS' : ∀ v, (S' v).card = k := by
+    intro v
+    by_cases hv : (v.1 : ℕ) < r
+    · simp only [S', dif_pos hv]; exact hS _
+    · simp only [S', dif_neg hv]; exact Finset.card_range k
+  obtain ⟨f, hf, hadj⟩ := h S' hS'
+  -- restrict the colouring to the first `r` classes
+  refine ⟨fun v => f (Fin.castLE hrr v.1, v.2), ?_, ?_⟩
+  · intro v
+    have := hf (Fin.castLE hrr v.1, v.2)
+    simpa [S'] using this
+  · intro v w hvw
+    apply hadj
+    change Fin.castLE hrr v.1 ≠ Fin.castLE hrr w.1
+    intro h'
+    apply hvw
+    exact Fin.castLE_injective hrr h'

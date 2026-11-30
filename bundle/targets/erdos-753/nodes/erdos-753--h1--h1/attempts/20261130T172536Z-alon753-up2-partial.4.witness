@@ -1,0 +1,12 @@
+-- hole: h_split
+import Mathlib
+import Defs.ListColouring
+import Defs.ChoiceNumber
+import Defs.CompleteMultipartite
+
+theorem witness : ∃ m r s s' : ℕ,
+    2 * (r : ℝ) * (m : ℝ) * Real.exp (-((s : ℝ) ^ ((1 : ℝ) / 3)) / 2) < 1 ∧
+    (s' : ℝ) ≤ (s : ℝ) / 2 - (s : ℝ) ^ ((2 : ℝ) / 3) / 2 ∧
+    Opn.IsChoosable (Opn.completeMultipartite m r) s' :=
+  ⟨0, 0, 0, 0, by norm_num, by norm_num,
+    fun _ _ => ⟨fun _ => 0, fun v => v.1.elim0, fun v => v.1.elim0⟩⟩

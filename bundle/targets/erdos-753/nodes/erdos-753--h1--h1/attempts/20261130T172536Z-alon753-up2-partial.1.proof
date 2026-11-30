@@ -1,0 +1,21 @@
+-- hole: h_trivial
+-- proof:
+by
+  intro m r
+  intro S hS
+  -- Hall's condition: a non-empty set of vertices sees at least `r * m` colours
+  have hall : ∀ A : Finset (Fin r × Fin m), A.card ≤ (A.biUnion S).card := by
+    intro A
+    rcases A.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
+    · simp
+    · calc A.card ≤ Fintype.card (Fin r × Fin m) := Finset.card_le_univ A
+        _ = r * m := by simp
+        _ = (S v).card := (hS v).symm
+        _ ≤ (A.biUnion S).card := Finset.card_le_card (Finset.subset_biUnion_of_mem S hv)
+  obtain ⟨f, hinj, hf⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective S).mp hall
+  -- distinct colours on all vertices is in particular a proper colouring
+  refine ⟨f, hf, ?_⟩
+  intro v w hvw h
+  have : v = w := hinj h
+  subst this
+  exact hvw rfl

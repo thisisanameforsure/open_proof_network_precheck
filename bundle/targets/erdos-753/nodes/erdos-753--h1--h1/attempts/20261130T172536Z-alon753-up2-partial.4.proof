@@ -1,0 +1,224 @@
+-- hole: h_split
+-- A4. Proposition 2.1, Case 2, one halving step. The paper picks a uniformly random map
+-- `f` from the colours to `{1, 2}` and quotes the binomial tail estimate. Here the same thing is
+-- done by COUNTING: a map to `{1, 2}` is a subset `T` of the union `U` of all lists (the colours
+-- sent to 1), "probability" is the proportion of the `2^|U|` subsets, and the tail estimate is
+-- proved (it is not in the paper) by the usual exponential-weight argument:
+-- `∑_T exp(μ·|A ∩ T|) = (1 + e^μ)^|A| · 2^(|U| - |A|)` and `cosh x ≤ exp(x²/2)`.
+
+/-- The weighted count of subsets: the moment generating function of `|A ∩ T|` over all
+`T ⊆ U`, written as a sum. -/
+private theorem Opn.up2_sum_exp_card_inter (U A : Finset ℕ) (hA : A ⊆ U) (μ : ℝ) :
+    ∑ T ∈ U.powerset, Real.exp (μ * ((A ∩ T).card : ℝ))
+      = (1 + Real.exp μ) ^ A.card * 2 ^ (U.card - A.card) := by
+  have h1 : ∀ T ∈ U.powerset, Real.exp (μ * ((A ∩ T).card : ℝ))
+      = ∏ u ∈ T, (if u ∈ A then Real.exp μ else 1) := by
+    intro T _
+    rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const, ← Real.exp_nat_mul,
+      Finset.filter_mem_eq_inter, Finset.inter_comm, mul_comm]
+  rw [Finset.sum_congr rfl h1, ← Finset.prod_one_add]
+  have h2 : ∀ u ∈ U, (1 + (if u ∈ A then Real.exp μ else 1) : ℝ)
+      = if u ∈ A then 1 + Real.exp μ else 2 := by
+    intro u _; split_ifs <;> norm_num
+  rw [Finset.prod_congr rfl h2, Finset.prod_ite, Finset.prod_const, Finset.prod_const,
+    Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hA, Finset.filter_not,
+    Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hA, Finset.card_sdiff_of_subset hA]
+
+/-- `(1 + e^μ)^s ≤ 2^s · exp(μ s / 2 + s μ² / 8)`, from `cosh x ≤ exp (x² / 2)`. -/
+private theorem Opn.up2_one_add_exp_pow_le (μ : ℝ) (s : ℕ) :
+    (1 + Real.exp μ) ^ s ≤ 2 ^ s * Real.exp (μ * s / 2 + s * μ ^ 2 / 8) := by
+  have h : 1 + Real.exp μ ≤ 2 * Real.exp (μ / 2 + μ ^ 2 / 8) := by
+    have hc := Real.cosh_le_exp_half_sq (μ / 2)
+    rw [Real.cosh_eq] at hc
+    have e1 : (1 : ℝ) + Real.exp μ
+        = Real.exp (μ / 2) * (Real.exp (μ / 2) + Real.exp (-(μ / 2))) := by
+      rw [mul_add, ← Real.exp_add, ← Real.exp_add, add_halves, add_neg_cancel, Real.exp_zero,
+        add_comm]
+    have e2 : (μ / 2) ^ 2 / 2 = μ ^ 2 / 8 := by ring
+    rw [e2] at hc
+    rw [e1, Real.exp_add]
+    have := mul_le_mul_of_nonneg_left hc (Real.exp_pos (μ / 2)).le
+    linarith
+  calc (1 + Real.exp μ) ^ s ≤ (2 * Real.exp (μ / 2 + μ ^ 2 / 8)) ^ s :=
+        pow_le_pow_left₀ (by positivity) h s
+    _ = 2 ^ s * Real.exp (μ * s / 2 + s * μ ^ 2 / 8) := by
+        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+
+/-- Markov's inequality as a count: if every `T` with `P T` has `μ·|A ∩ T| + c0 ≥ 0`, then the
+number of `T ⊆ U` with `P T` is at most `2^|U| · exp E`, for any `E` above the exponent. -/
+private theorem Opn.up2_markov (U A : Finset ℕ) (hA : A ⊆ U) (μ c0 E : ℝ)
+    (hE : c0 + μ * A.card / 2 + A.card * μ ^ 2 / 8 ≤ E) (P : Finset ℕ → Prop) [DecidablePred P]
+    (hP : ∀ T ∈ U.powerset, P T → 0 ≤ μ * ((A ∩ T).card : ℝ) + c0) :
+    ((U.powerset.filter P).card : ℝ) ≤ 2 ^ U.card * Real.exp E := by
+  rw [Finset.natCast_card_filter]
+  calc ∑ T ∈ U.powerset, (if P T then (1:ℝ) else 0)
+      ≤ ∑ T ∈ U.powerset, Real.exp (μ * ((A ∩ T).card : ℝ)) * Real.exp c0 := by
+        apply Finset.sum_le_sum
+        intro T hT
+        split_ifs with h
+        · rw [← Real.exp_add]; exact Real.one_le_exp (hP T hT h)
+        · positivity
+    _ = (1 + Real.exp μ) ^ A.card * 2 ^ (U.card - A.card) * Real.exp c0 := by
+        rw [← Finset.sum_mul, Opn.up2_sum_exp_card_inter U A hA μ]
+    _ ≤ 2 ^ A.card * Real.exp (μ * A.card / 2 + A.card * μ ^ 2 / 8) * 2 ^ (U.card - A.card)
+          * Real.exp c0 := by
+        gcongr; exact Opn.up2_one_add_exp_pow_le μ A.card
+    _ = 2 ^ U.card * Real.exp (c0 + μ * A.card / 2 + A.card * μ ^ 2 / 8) := by
+        have hc : U.card = A.card + (U.card - A.card) := by
+          have := Finset.card_le_card hA; omega
+        conv_rhs => rw [hc, pow_add]
+        have he : Real.exp (c0 + μ * (A.card : ℝ) / 2 + (A.card : ℝ) * μ ^ 2 / 8)
+            = Real.exp (μ * (A.card : ℝ) / 2 + (A.card : ℝ) * μ ^ 2 / 8) * Real.exp c0 := by
+          rw [← Real.exp_add]; congr 1; ring
+        rw [he]; ring
+    _ ≤ 2 ^ U.card * Real.exp E := by gcongr
+
+/-- The union bound, as a count. Each vertex `v` has a list `S v` of `s` colours and a side.
+If `(number of vertices) · exp(-s^(1/3)/2) < 1`, some set `T` of colours leaves every vertex at
+least `s'` colours on its own side (`S v ∩ T` on one side, `S v \ T` on the other). -/
+private theorem Opn.up2_exists_split {ι : Type} [Fintype ι] (S : ι → Finset ℕ) (side : ι → Bool)
+    (s s' : ℕ) (hS : ∀ v, (S v).card = s)
+    (hcard : (Fintype.card ι : ℝ) * Real.exp (-((s:ℝ) ^ ((1:ℝ) / 3)) / 2) < 1)
+    (hs' : (s' : ℝ) ≤ (s:ℝ) / 2 - (s:ℝ) ^ ((2:ℝ) / 3) / 2) :
+    ∃ T : Finset ℕ, ∀ v, s' ≤ (if side v then S v ∩ T else S v \ T).card := by
+  rcases Nat.eq_zero_or_pos s with hs0 | hspos
+  · -- lists of size 0: then `s' = 0` and there is nothing to keep
+    subst hs0
+    have h0 : (s' : ℝ) ≤ 0 := by
+      have : ((0:ℕ):ℝ) ^ ((2:ℝ) / 3) = 0 := by
+        rw [Nat.cast_zero]; exact Real.zero_rpow (by norm_num)
+      rw [this] at hs'; simpa using hs'
+    have : s' = 0 := by
+      have : s' ≤ 0 := by exact_mod_cast h0
+      omega
+    subst this; exact ⟨∅, fun v => Nat.zero_le _⟩
+  · -- `U`: all colours; `z = s^(1/3)`; `thr`: the paper's threshold `s/2 - s^(2/3)/2`
+    set U := Finset.univ.biUnion S with hU
+    have hsub : ∀ v, S v ⊆ U := fun v => Finset.subset_biUnion_of_mem S (Finset.mem_univ v)
+    have hspos' : (0:ℝ) < s := by exact_mod_cast hspos
+    have hz3 : ((s:ℝ) ^ ((1:ℝ) / 3)) ^ 3 = s := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hspos'.le]; norm_num
+    have hz2 : (s:ℝ) ^ ((2:ℝ) / 3) = ((s:ℝ) ^ ((1:ℝ) / 3)) ^ 2 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hspos'.le]; norm_num
+    have hz0 : 0 < (s:ℝ) ^ ((1:ℝ) / 3) := Real.rpow_pos_of_pos hspos' _
+    rw [hz2] at hs'
+    generalize (s:ℝ) ^ ((1:ℝ) / 3) = z at *
+    -- the exponent with `λ = 2/z`: `-λ·s^(2/3)/2 + s·λ²/8 = -z/2`
+    have hexp : (2 / z) * ((z ^ 3 / 2 - z ^ 2 / 2) - z ^ 3) + (2 / z) * z ^ 3 / 2
+        + z ^ 3 * (2 / z) ^ 2 / 8 = -z / 2 := by
+      field_simp; ring
+    have hexp' : (2 / z) * (z ^ 3 / 2 - z ^ 2 / 2) + (-(2 / z)) * z ^ 3 / 2
+        + z ^ 3 * (-(2 / z)) ^ 2 / 8 = -z / 2 := by
+      field_simp; ring
+    -- the bad sets of a vertex: the `T` that leave it at most `thr` colours on its side
+    let bad : ι → Finset (Finset ℕ) := fun v => U.powerset.filter
+      (fun T => (((if side v then S v ∩ T else S v \ T).card : ℕ) : ℝ) ≤ z ^ 3 / 2 - z ^ 2 / 2)
+    -- the tail estimate (the paper's quoted bound `exp(-s^(1/3)/2)`), per vertex
+    have hbad : ∀ v, ((bad v).card : ℝ) ≤ 2 ^ U.card * Real.exp (-z / 2) := by
+      intro v
+      cases hsd : side v
+      · simp only [bad, hsd, Bool.false_eq_true, if_false]
+        apply Opn.up2_markov U (S v) (hsub v) (2 / z) ((2 / z) * ((z ^ 3 / 2 - z ^ 2 / 2) - z ^ 3))
+          (-z / 2)
+        · rw [hS v, ← hz3]; exact hexp.le
+        · intro T _ hP
+          have hc : ((S v \ T).card : ℝ) + ((S v ∩ T).card : ℝ) = z ^ 3 := by
+            rw [hz3]; exact_mod_cast (by rw [Finset.card_sdiff_add_card_inter, hS v] :
+              (S v \ T).card + (S v ∩ T).card = s)
+          have h2 : 0 ≤ (2 / z) * ((z ^ 3 / 2 - z ^ 2 / 2) - ((S v \ T).card : ℝ)) :=
+            mul_nonneg (by positivity) (by linarith)
+          have h3 : ((S v ∩ T).card : ℝ) = z ^ 3 - ((S v \ T).card : ℝ) := by linarith
+          rw [h3]; linarith
+      · simp only [bad, hsd, if_true]
+        apply Opn.up2_markov U (S v) (hsub v) (-(2 / z)) ((2 / z) * (z ^ 3 / 2 - z ^ 2 / 2))
+          (-z / 2)
+        · rw [hS v, ← hz3]; exact hexp'.le
+        · intro T _ hP
+          have h2 : 0 ≤ (2 / z) * ((z ^ 3 / 2 - z ^ 2 / 2) - ((S v ∩ T).card : ℝ)) :=
+            mul_nonneg (by positivity) (by linarith)
+          linarith
+    -- the union bound: fewer bad `T` than subsets of `U`
+    have hlt : ((Finset.univ.biUnion bad).card : ℝ) < (U.powerset.card : ℝ) := by
+      calc ((Finset.univ.biUnion bad).card : ℝ) ≤ ((∑ v, (bad v).card : ℕ) : ℝ) := by
+            exact_mod_cast Finset.card_biUnion_le
+        _ = ∑ v, ((bad v).card : ℝ) := by push_cast; rfl
+        _ ≤ ∑ _v : ι, 2 ^ U.card * Real.exp (-z / 2) := Finset.sum_le_sum (fun v _ => hbad v)
+        _ = 2 ^ U.card * ((Fintype.card ι : ℝ) * Real.exp (-z / 2)) := by
+            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+        _ < 2 ^ U.card * 1 := by gcongr
+        _ = (U.powerset.card : ℝ) := by rw [Finset.card_powerset]; push_cast; ring
+    obtain ⟨T, hT, hTn⟩ := Finset.exists_mem_notMem_of_card_lt_card
+      (by exact_mod_cast hlt : (Finset.univ.biUnion bad).card < U.powerset.card)
+    refine ⟨T, fun v => ?_⟩
+    have hv : T ∉ bad v := fun h => hTn (Finset.mem_biUnion.mpr ⟨v, Finset.mem_univ v, h⟩)
+    simp only [bad, Finset.mem_filter, not_and, not_le] at hv
+    have h1 := hv hT
+    have hs'' : (s' : ℝ) ≤ z ^ 3 / 2 - z ^ 2 / 2 := by rw [hz3]; exact hs'
+    have h2 : (s' : ℝ) < ((if side v then S v ∩ T else S v \ T).card : ℝ) :=
+      lt_of_le_of_lt hs'' h1
+    exact_mod_cast h2.le
+-- proof:
+by
+  intro m r s s'
+  intro hunion hs' hch S hS
+  -- the paper's R_1 is the classes `0, …, r-1`, R_2 the classes `r, …, 2r-1`
+  have hcard : (Fintype.card (Fin (2 * r) × Fin m) : ℝ)
+      * Real.exp (-((s:ℝ) ^ ((1:ℝ) / 3)) / 2) < 1 := by
+    simp only [Fintype.card_prod, Fintype.card_fin]; push_cast; exact hunion
+  -- the split `T` of the colours (the paper's `f⁻¹(1)`) keeping `s'` colours at every vertex
+  obtain ⟨T, hT⟩ := Opn.up2_exists_split S (fun v => decide ((v.1 : ℕ) < r)) s s' hS hcard hs'
+  -- the paper's `S^1(v)`, cut down to exactly `s'` colours
+  have hex : ∀ v : Fin (2 * r) × Fin m, ∃ t : Finset ℕ,
+      t ⊆ (if decide ((v.1 : ℕ) < r) then S v ∩ T else S v \ T) ∧ t.card = s' :=
+    fun v => Finset.exists_subset_card_eq (hT v)
+  choose t ht htc using hex
+  -- the two independent problems: `K_{m*r}` on R_1 and on R_2
+  obtain ⟨f1, hf1, hadj1⟩ := hch
+    (fun w => t (⟨w.1, lt_of_lt_of_le w.1.isLt (by omega)⟩, w.2)) (fun w => htc _)
+  obtain ⟨f2, hf2, hadj2⟩ := hch
+    (fun w => t (⟨r + w.1, by have := w.1.isLt; omega⟩, w.2)) (fun w => htc _)
+  let f : Fin (2 * r) × Fin m → ℕ := fun v =>
+    if h : (v.1 : ℕ) < r then f1 (⟨v.1, h⟩, v.2)
+    else f2 (⟨v.1 - r, by have := v.1.isLt; omega⟩, v.2)
+  have hft : ∀ v, f v ∈ t v := by
+    intro v
+    by_cases h : (v.1 : ℕ) < r
+    · simp only [f, dif_pos h]; exact hf1 (⟨v.1, h⟩, v.2)
+    · simp only [f, dif_neg h]
+      have h2 := hf2 (⟨v.1 - r, by have := v.1.isLt; omega⟩, v.2)
+      have e : ((⟨r + ((v.1 : ℕ) - r), by have := v.1.isLt; omega⟩ : Fin (2 * r)), v.2) = v := by
+        apply Prod.ext
+        · apply Fin.ext; simp only; omega
+        · rfl
+      simp only at h2
+      rw [e] at h2; exact h2
+  have hside : ∀ v, ((v.1 : ℕ) < r → f v ∈ S v ∧ f v ∈ T) ∧
+      (¬ (v.1 : ℕ) < r → f v ∈ S v ∧ f v ∉ T) := by
+    intro v
+    have h := ht v (hft v)
+    constructor
+    · intro hv; simp only [hv, decide_true, if_true, Finset.mem_inter] at h; exact h
+    · intro hv; simp only [hv, decide_false, Bool.false_eq_true, if_false, Finset.mem_sdiff] at h
+      exact h
+  refine ⟨f, fun v => ?_, ?_⟩
+  · by_cases hv : (v.1 : ℕ) < r
+    · exact ((hside v).1 hv).1
+    · exact ((hside v).2 hv).1
+  · intro v w hvw heq
+    have hne : v.1 ≠ w.1 := hvw
+    by_cases hv : (v.1 : ℕ) < r <;> by_cases hw : (w.1 : ℕ) < r
+    · -- both in R_1: the colouring of the first `K_{m*r}` is proper
+      simp only [f, dif_pos hv, dif_pos hw] at heq
+      refine hadj1 (⟨v.1, hv⟩, v.2) (⟨w.1, hw⟩, w.2) ?_ heq
+      change (⟨v.1, hv⟩ : Fin r) ≠ ⟨w.1, hw⟩
+      intro h; apply hne; apply Fin.ext; exact Fin.mk.inj h
+    · -- different halves: one colour is in `T`, the other is not
+      exact ((hside w).2 hw).2 (heq ▸ ((hside v).1 hv).2)
+    · exact ((hside v).2 hv).2 (heq ▸ ((hside w).1 hw).2)
+    · -- both in R_2
+      simp only [f, dif_neg hv, dif_neg hw] at heq
+      refine hadj2 (⟨v.1 - r, by have := v.1.isLt; omega⟩, v.2)
+        (⟨w.1 - r, by have := w.1.isLt; omega⟩, w.2) ?_ heq
+      change (⟨v.1 - r, _⟩ : Fin r) ≠ ⟨w.1 - r, _⟩
+      intro h; apply hne; apply Fin.ext
+      have := Fin.mk.inj h; omega
