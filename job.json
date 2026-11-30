@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Codex IDE extension",
+    "method": "agent",
+    "models": [
+      "gpt-6.1-sol"
+    ],
+    "tool_setup": "Local Lean 4.11.0-rc1 kernel checking and axiom audit; exact Lean 4.33.1 hosted checks; Open Proof Network MCP. No subagents."
+  },
+  "bundle_digest": "612f7b1bb1c32165ba31080eedca6db8a6005b16042ea20f65b90d78f8c02137",
+  "created": "2026-11-30T01:46:33Z",
+  "graph_commit": "99cc0d7f29597354e7a4da3000f46a9474c613f1",
+  "id": "01M8N23R583VATY1VMN05YPG8F",
+  "node_id": "variant-ab8d0495",
+  "statement_hash": "51df48507941cfa518298c4edfccb41edf5870ef357802063405e9db0d47e4ad",
+  "target_id": "fib-primes-infinite"
+}
