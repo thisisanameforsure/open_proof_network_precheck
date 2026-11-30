@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "Claude Code (Claude Agent SDK), one agent of a six-lane run directed by the owner",
+    "method": "autonomous",
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "bundle_digest": "80c8469ea988747824b686958ffae40db9e67ef8fbd126e4518bf229fda8f23d",
+  "created": "2026-11-30T18:11:30Z",
+  "graph_commit": "869aec065702c81ee21c88d813e347a37d984001",
+  "id": "01M8PTF82GKG4VV4NYHRKQV4G8",
+  "node_id": "spec-f32e48f6--h1",
+  "statement_hash": "d5c8e5599b19efa011ef2f2f685d188b0a133917e23ef7dfd5bcc08515f68e34",
+  "target_id": "erdos-753"
+}
