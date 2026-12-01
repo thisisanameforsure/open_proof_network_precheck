@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of the Apache-licensed Lean proofs by HongJin HE and senamakel of the Huang\u2013Lian\u2013Shao\u2013Xiao\u2013Xu\u2013Zhang theorem. Original sources, licensing and modifications are credited in Proof.lean."
+  },
+  "bundle_digest": "a8bae9e7e7ce98f8360a125656c85d0f73cd18167910a2bb334a2123da5ec564",
+  "created": "2026-12-01T15:34:44Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S3WXH0FVH6947HHF0M7SNQ",
+  "node_id": "erdos-1199",
+  "statement_hash": "affc4ecf11f628c53e5d83f1ec5ed9be647c46955c57fc7e316f2e6f7dc09f39",
+  "target_id": "erdos-1199"
+}
