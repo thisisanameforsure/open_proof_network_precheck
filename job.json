@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Gate adaptation of MrSeizy and Peter Lim, with a concrete continuously and injectively parameterized compact arc whose preimage is disconnected."
+  },
+  "bundle_digest": "172b3b98ab66af20370e080b46f02dcd73fd4a0eff95b26347beb18219d62517",
+  "created": "2026-12-01T18:56:28Z",
+  "graph_commit": "365201be034078e588449a057fa15664c92dfd17",
+  "id": "01M8SFE9V08EVXKXMPVMG368YN",
+  "node_id": "variant-cc283aa8",
+  "statement_hash": "0af66787a1622008dd7e2c0ab279894a091175bfd2769efb5c5a186112489173",
+  "target_id": "mathoverflow-235893"
+}
