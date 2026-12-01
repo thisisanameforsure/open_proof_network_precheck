@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Adaptation of dk8827\u2019s Left to Solve formalization of the Howe\u2013Huffman\u2013Kohlmeyer\u2013Kruer counterexample to the triangle- and quadrilateral-free graph asymptotic. See source credits in Proof.lean."
+  },
+  "bundle_digest": "86968428ae1ac7c633b754710fe9dd1b500b370cc0fae43d21b0bfec393b1c28",
+  "created": "2026-12-01T15:48:36Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S4PA1083XQ2JYSXFVBCBXY",
+  "node_id": "erdos-573",
+  "statement_hash": "1c176543620d6d41c53298bc2f8ae0669ad406f28904bbaf7d0de0279126ef93",
+  "target_id": "erdos-573"
+}
