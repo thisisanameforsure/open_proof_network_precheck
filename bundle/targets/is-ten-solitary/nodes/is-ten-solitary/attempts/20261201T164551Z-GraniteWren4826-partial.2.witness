@@ -1,0 +1,24 @@
+-- hole: residual
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+
+open SolitaryNumber
+
+theorem witness : ∃ n : ℕ, Odd n ∧ IsSquare n ∧ Nat.Coprime n 6 ∧ 5 ∣ n ∧
+    6 ≤ n.primeFactors.card := by
+  let m : ℕ := 5*7*11*13*17*19
+  refine ⟨m^2, ?_, ⟨m, by ring⟩, (by decide : Nat.Coprime m 6).pow_left 2, by decide, ?_⟩
+  · exact (by decide : Odd m).pow
+  · have hm : m ≠ 0 := by decide
+    rw [Nat.primeFactors_pow m (by decide : 2 ≠ 0)]
+    let primes : Finset ℕ := {5, 7, 11, 13, 17, 19}
+    have hsub : primes ⊆ m.primeFactors := by
+      intro p hp
+      simp only [primes, Finset.mem_insert, Finset.mem_singleton] at hp
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact Nat.mem_primeFactors.mpr ⟨by decide, by decide, hm⟩
+    exact (by decide : 6 ≤ primes.card).trans (Finset.card_le_card hsub)

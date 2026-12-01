@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Formalization of Jeffrey Ward\u2019s necessary conditions: a friend distinct from 10 is an odd square divisible by 5, coprime to 6, with at least six distinct prime factors. Credits to @ivillar and @JamesSlash for the adapted parity results and @marcusbuffett for prior reduction. The residual remains open. Thackeray and Fifka report stronger prime-factor counts."
+  },
+  "bundle_digest": "495a0b084c0128d69292f87e5d166fb42d0c3e0c26b1051f81e99e719332c2da",
+  "created": "2026-12-01T16:45:53Z",
+  "graph_commit": "87c2b650a35018e595f7ed4c24b42f911770e2ec",
+  "id": "01M8S7Z6F8YQX758KQJTE2XH01",
+  "node_id": "is-ten-solitary",
+  "statement_hash": "ad7883c291faf1670e0f8d38928f0b04e7f4c409fe0670f1b7fa7176cb097dec",
+  "target_id": "is-ten-solitary"
+}

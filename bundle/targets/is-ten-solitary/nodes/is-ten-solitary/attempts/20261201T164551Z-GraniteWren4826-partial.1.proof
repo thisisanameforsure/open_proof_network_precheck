@@ -1,0 +1,438 @@
+-- hole: ward
+
+/-
+Prime-factor reduction from Jeffrey Ward, “Does Ten Have a Friend?” (2008), Theorem 1.
+https://arxiv.org/abs/0806.1001
+The small-prime comparison uses this proof's kernel-checked finite rational table.
+
+The parity lemmas adapt Left to Solve contributions. Copyright 2026 Guillaume Baud
+and the Left to Solve contributors. Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).
+Even-friend lemma and strict abundancy on proper multiples by GitHub @ivillar.
+https://github.com/lefttosolve2/open-math-agents/blob/85e08060fe08a3233b86d08123638a2bb5584f5d/proofs/SolitaryNumber.is_ten_solitary.R1.H1.lean
+Odd-square lemma by GitHub @JamesSlash.
+https://github.com/lefttosolve2/open-math-agents/blob/85e08060fe08a3233b86d08123638a2bb5584f5d/proofs/SolitaryNumber.is_ten_solitary.R1.H2.lean
+Adaptation uses Open Proof Network's original Friendly predicate, extracts the reusable
+odd-square lemma, and adds the remaining divisibility and distinct-prime arguments.
+-/
+
+-- The parity lemmas adapt the Apache-2.0 LeftToSolve contributions
+-- SolitaryNumber.is_ten_solitary.R1.H1 (ivillar) and .R1.H2.
+/-- A proper multiple has strictly larger abundancy: `σ(a) c < σ(a c)` for `c ≥ 2`. -/
+private lemma sigma_mul_lt (a c : ℕ) (ha : 0 < a) (hc : 2 ≤ c) : ArithmeticFunction.sigma 1 a * c < ArithmeticFunction.sigma 1 (a * c) := by
+  rw [ArithmeticFunction.sigma_one_apply, ArithmeticFunction.sigma_one_apply, Finset.sum_mul]
+  have hac : a * c ≠ 0 := by positivity
+  have hinj : Set.InjOn (fun d => d * c) (a.divisors : Set ℕ) := by
+    intro x _ y _ hxy
+    exact Nat.eq_of_mul_eq_mul_right (by omega) hxy
+  rw [← Finset.sum_image (f := fun x => x) hinj]
+  apply Finset.sum_lt_sum_of_subset (i := 1)
+  · exact Nat.one_mem_divisors.mpr hac
+  · intro h1
+    obtain ⟨d, _, hd1⟩ := Finset.mem_image.mp h1
+    have := Nat.eq_one_of_mul_eq_one_left hd1
+    omega
+  · norm_num
+  · intro j _ _
+    exact Nat.zero_le j
+  · intro x hx
+    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨hda, _⟩ := Nat.mem_divisors.mp hd
+    exact Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_right hda c, hac⟩
+
+private lemma sigma_ten : ArithmeticFunction.sigma 1 10 = 18 := by
+  rw [ArithmeticFunction.sigma_one_apply]
+  decide
+
+private theorem even_friend : ∀ m : ℕ, 0 < m → Even m → ArithmeticFunction.sigma 1 m * 10 = 18 * m → m = 10 := by
+  intro m hm hev h
+  obtain ⟨k, hk⟩ := hev
+  obtain ⟨c, rfl⟩ : ∃ c, m = 10 * c := ⟨m / 10, by omega⟩
+  have hc : 1 ≤ c := by omega
+  by_contra hne
+  have hc2 : 2 ≤ c := by omega
+  have := sigma_mul_lt 10 c (by norm_num) hc2
+  rw [sigma_ten] at this
+  omega
+
+
+private theorem square_of_odd_sigma {n : ℕ} : Odd n → Odd (ArithmeticFunction.sigma 1 n) → IsSquare n := by
+  induction n using Nat.recOnPosPrimePosCoprime with
+  | zero => simp
+  | one => simp
+  | prime_pow p k hp hk =>
+    intro hn hσ
+    have h (i : ℕ) : Odd (p ^ i) := ((Nat.odd_pow_iff hk.ne').1 hn).pow
+    rw [ArithmeticFunction.sigma_one_apply_prime_pow hp, Finset.odd_sum_iff_odd_card_odd] at hσ
+    simp [h, Nat.odd_iff] at hσ
+    exact ⟨p ^ (k / 2), by rw [← pow_add]; congr 1; omega⟩
+  | coprime a b ha hb hab ihA ihB =>
+    intro hn hσ
+    rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hab] at hσ
+    exact (ihA (Nat.odd_mul.1 hn).1 (Nat.odd_mul.1 hσ).1).mul (ihB (Nat.odd_mul.1 hn).2 (Nat.odd_mul.1 hσ).2)
+
+private lemma pow_even_dvd_of_square {n p k : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
+    (hp : p.Prime) (h : p ^ (2*k+1) ∣ n) : p ^ (2*k+2) ∣ n := by
+  obtain ⟨r, rfl⟩ := hs
+  have hr : r ≠ 0 := by aesop
+  rw [hp.pow_dvd_iff_le_factorization hn, Nat.factorization_mul hr hr,
+    Finsupp.add_apply] at h ⊢
+  omega
+
+private lemma square_dvd {n p : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
+    (hp : p.Prime) (h : p ∣ n) : p ^ 2 ∣ n :=
+  pow_even_dvd_of_square (k := 0) hn hs hp (by simpa using h)
+
+private lemma divisor_abundancy_le {a n : ℕ} (ha : 0 < a) (hna : 0 < n)
+    (hd : a ∣ n) (h : ArithmeticFunction.sigma 1 n * 10 = 18 * n) : ArithmeticFunction.sigma 1 a * 10 ≤ 18 * a := by
+  obtain ⟨c, rfl⟩ := hd
+  have hc : 0 < c := Nat.pos_of_ne_zero (by aesop)
+  have hm : ArithmeticFunction.sigma 1 a * c ≤ ArithmeticFunction.sigma 1 (a*c) := by
+    by_cases he : c = 1
+    · simp [he]
+    · exact (sigma_mul_lt a c ha (by omega)).le
+  apply Nat.le_of_mul_le_mul_right (c := c) _ hc
+  calc
+    ArithmeticFunction.sigma 1 a * 10 * c = ArithmeticFunction.sigma 1 a * c * 10 := by ac_rfl
+    _ ≤ ArithmeticFunction.sigma 1 (a*c) * 10 := Nat.mul_le_mul_right _ hm
+    _ = 18 * a * c := h.trans (by ac_rfl)
+
+private lemma prime_dvd_of_dvd_sigma {p n : ℕ} (hp : p.Prime) (hp18 : ¬ p ∣ 18)
+    (h : ArithmeticFunction.sigma 1 n * 10 = 18 * n) (hd : p ∣ ArithmeticFunction.sigma 1 n) : p ∣ n :=
+  (hp.dvd_mul.mp (h ▸ dvd_mul_of_dvd_left hd 10)).resolve_left hp18
+
+private lemma sigma_power_eval {p e v : ℕ} (hp : p.Prime)
+    (hv : ∑ i ∈ Finset.range (e+1), p^i = v) : ArithmeticFunction.sigma 1 (p^e) = v :=
+  (ArithmeticFunction.sigma_one_apply_prime_pow hp).trans hv
+
+private lemma sigma_product_eval {a b x y : ℕ} (hc : Nat.Coprime a b)
+    (ha : ArithmeticFunction.sigma 1 a = x) (hb : ArithmeticFunction.sigma 1 b = y) : ArithmeticFunction.sigma 1 (a*b) = x*y :=
+  (ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc).trans (congrArg₂ (· * ·) ha hb)
+
+private lemma three_four_five_two_abundant :
+    18 * (3^4 * 5^2) < ArithmeticFunction.sigma 1 (3^4 * 5^2) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (3^4*5^2) = 121*31 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (3^4) (5^2))
+      (sigma_power_eval (p := 3) (e := 4) (v := 121) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma three_two_five_four_abundant :
+    18 * (3^2 * 5^4) < ArithmeticFunction.sigma 1 (3^2 * 5^4) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (3^2*5^4) = 13*781 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (3^2) (5^4))
+      (sigma_power_eval (p := 3) (e := 2) (v := 13) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 5) (e := 4) (v := 781) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma two_two_subindex : ArithmeticFunction.sigma 1 (3^2 * 5^2) = 403 := by
+  have h : ArithmeticFunction.sigma 1 (3^2*5^2) = 13*31 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (3^2) (5^2))
+      (sigma_power_eval (p := 3) (e := 2) (v := 13) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+
+private lemma forced_subindex_abundant :
+    18 * (3^2*5^2*13^2*31^2) < ArithmeticFunction.sigma 1 (3^2*5^2*13^2*31^2) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (3^2*5^2*13^2*31^2) = 13*31*183*993 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (3^2*5^2*13^2) (31^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (3^2*5^2) (13^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (3^2) (5^2))
+      (sigma_power_eval (p := 3) (e := 2) (v := 13) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 31) (e := 2) (v := 993) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma three_not_dvd {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (h5 : 5 ∣ n)
+    (h : ArithmeticFunction.sigma 1 n * 10 = 18 * n) : ¬ 3 ∣ n := by
+  intro h3
+  have h32 := square_dvd hn.ne' hs (by decide : Nat.Prime 3) h3
+  have h52 := square_dvd hn.ne' hs (by decide : Nat.Prime 5) h5
+  have h34 : ¬ 3^4 ∣ n := by
+    intro hd
+    have hm := (by decide : Nat.Coprime (3^4) (5^2)).mul_dvd_of_dvd_of_dvd hd h52
+    exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hm h))
+      three_four_five_two_abundant
+  have h54 : ¬ 5^4 ∣ n := by
+    intro hd
+    have hm := (by decide : Nat.Coprime (3^2) (5^4)).mul_dvd_of_dvd_of_dvd h32 hd
+    exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hm h))
+      three_two_five_four_abundant
+  have h225 := (by decide : Nat.Coprime (3^2) (5^2)).mul_dvd_of_dvd_of_dvd h32 h52
+  obtain ⟨k, hk⟩ := h225
+  have hk3 : ¬ 3 ∣ k := by
+    intro hkd
+    have hd : 3^3 ∣ n := hk ▸ (show 3^3 ∣ 3^2 * 5^2 * k from by
+      obtain ⟨j, rfl⟩ := hkd
+      exact ⟨25*j, by ring⟩)
+    exact h34 (pow_even_dvd_of_square (k := 1) hn.ne' hs (by decide) hd)
+  have hk5 : ¬ 5 ∣ k := by
+    intro hkd
+    have hd : 5^3 ∣ n := hk ▸ (show 5^3 ∣ 3^2 * 5^2 * k from by
+      obtain ⟨j, rfl⟩ := hkd
+      exact ⟨9*j, by ring⟩)
+    exact h54 (pow_even_dvd_of_square (k := 1) hn.ne' hs (by decide) hd)
+  have hcop : Nat.Coprime (3^2 * 5^2) k :=
+    (((by decide : Nat.Prime 3).coprime_iff_not_dvd.mpr hk3).pow_left 2).mul_left
+      (((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr hk5).pow_left 2)
+  have hsig : ArithmeticFunction.sigma 1 n = 403 * ArithmeticFunction.sigma 1 k := by
+    rw [hk, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop, two_two_subindex]
+  have h13 : 13^2 ∣ n := square_dvd hn.ne' hs (by decide)
+    (prime_dvd_of_dvd_sigma (by decide) (by decide) h (by rw [hsig]; exact dvd_mul_of_dvd_left (by decide) _))
+  have h31 : 31^2 ∣ n := square_dvd hn.ne' hs (by decide)
+    (prime_dvd_of_dvd_sigma (by decide) (by decide) h (by rw [hsig]; exact dvd_mul_of_dvd_left (by decide) _))
+  have hd := (by decide : Nat.Coprime (3^2*5^2*13^2) (31^2)).mul_dvd_of_dvd_of_dvd
+    ((by decide : Nat.Coprime (3^2*5^2) (13^2)).mul_dvd_of_dvd_of_dvd
+      ⟨k, hk⟩ h13) h31
+  exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hd h)) forced_subindex_abundant
+
+
+private def envelope (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
+
+private lemma envelope_nonneg {p : ℕ} (hp : 2 ≤ p) : 0 ≤ envelope p := by
+  have hp' : (2 : ℚ) ≤ p := by exact_mod_cast hp
+  unfold envelope
+  exact div_nonneg (by linarith) (by linarith)
+
+private lemma index_le_envelope (n : ℕ) : (ArithmeticFunction.sigma 1 n : ℚ) / (n : ℚ)
+    ≤ ∏ p ∈ n.primeFactors, envelope p := by
+  induction n using Nat.recOnPosPrimePosCoprime with
+  | zero => norm_num
+  | one => norm_num
+  | prime_pow p k hp hk =>
+    rw [Nat.primeFactors_prime_pow hk.ne' hp, Finset.prod_singleton]
+    have hp' : (1 : ℚ) < p := by exact_mod_cast hp.one_lt
+    have hp0 : (0 : ℚ) < p := by positivity
+    rw [Nat.cast_pow, envelope, div_le_div_iff₀ (pow_pos hp0 _) (sub_pos.mpr hp')]
+    have hgeom : (ArithmeticFunction.sigma 1 (p^k) : ℚ) * ((p : ℚ) - 1) + 1 = (p : ℚ)^(k+1) := by
+      have he : (p : ℚ) - 1 + 1 = (p : ℚ) := by ring
+      simpa only [he, ArithmeticFunction.sigma_one_apply_prime_pow hp, Nat.cast_sum, Nat.cast_pow] using
+        geom_sum_mul_add ((p : ℚ)-1) (k+1)
+    rw [pow_succ, mul_comm ((p : ℚ)^k)] at hgeom
+    linarith
+  | coprime a b ha hb hab iha ihb =>
+    rw [hab.primeFactors_mul, Finset.prod_union hab.disjoint_primeFactors,
+      ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hab, Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
+    have hpa : 0 ≤ ∏ p ∈ a.primeFactors, envelope p :=
+      Finset.prod_nonneg fun p hp => envelope_nonneg (Nat.prime_of_mem_primeFactors hp).two_le
+    exact mul_le_mul iha ihb (by positivity) hpa
+
+private def small : Finset ℕ := {5, 7, 11, 13, 17, 19, 23}
+private def case17 : Finset ℕ := {5, 7, 11, 13, 17}
+private def case19 : Finset ℕ := {5, 7, 11, 13, 19}
+private def case23 : Finset ℕ := {5, 7, 11, 13, 23}
+
+private lemma small_table :
+    ∀ a ∈ small.powerset, 5 ∈ a → a.card ≤ 5 →
+      (∏ p ∈ a, envelope p) * (29/28 : ℚ)^(5-a.card) < 9/5 ∨
+        a = case17 ∨ a = case19 ∨ a = case23 := by
+  decide +kernel
+
+private lemma small_prime_or_large {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (h3 : p ≠ 3) :
+    p ∈ small ∨ 29 ≤ p := by
+  by_cases h : 29 ≤ p
+  · exact Or.inr h
+  · have hlow := hp.two_le
+    interval_cases p <;> norm_num [small] at *
+
+private lemma envelope_le_of_ge_29 {p : ℕ} (hp : 29 ≤ p) : envelope p ≤ (29/28 : ℚ) := by
+  have hp' : (29 : ℚ) ≤ p := by exact_mod_cast hp
+  rw [envelope, div_le_div_iff₀ (by linarith) (by norm_num)]
+  linarith
+
+private lemma few_prime_cases {s : Finset ℕ}
+    (hs : ∀ p ∈ s, p.Prime ∧ p ≠ 2 ∧ p ≠ 3) (h5 : 5 ∈ s) (hc : s.card ≤ 5)
+    (hprod : (9/5 : ℚ) ≤ ∏ p ∈ s, envelope p) :
+    s = case17 ∨ s = case19 ∨ s = case23 := by
+  let a := s ∩ small
+  have has : a ⊆ s := Finset.inter_subset_left
+  have h5a : 5 ∈ a := Finset.mem_inter.mpr ⟨h5, by decide⟩
+  have hca : a.card ≤ 5 := (Finset.card_le_card has).trans hc
+  have hbcard : (s \ a).card ≤ 5 - a.card := by
+    have := Finset.card_sdiff_add_card_eq_card has
+    omega
+  have hb : (∏ p ∈ s \ a, envelope p) ≤ (29/28 : ℚ)^(s \ a).card := by
+    rw [← Finset.prod_const]
+    apply Finset.prod_le_prod
+    · intro p hp
+      exact envelope_nonneg (hs p (Finset.mem_sdiff.mp hp).1).1.two_le
+    · intro p hp
+      obtain ⟨hps, hpna⟩ := Finset.mem_sdiff.mp hp
+      obtain ⟨hpprime, hp2, hp3⟩ := hs p hps
+      exact envelope_le_of_ge_29
+        ((small_prime_or_large hpprime hp2 hp3).resolve_left
+          (fun hpm => hpna (Finset.mem_inter.mpr ⟨hps, hpm⟩)))
+  have hpa : 0 ≤ ∏ p ∈ a, envelope p :=
+    Finset.prod_nonneg fun p hp => envelope_nonneg (hs p (has hp)).1.two_le
+  have hle : (∏ p ∈ s, envelope p) ≤ (∏ p ∈ a, envelope p) * (29/28 : ℚ)^(5-a.card) := by
+    rw [← Finset.prod_sdiff has, mul_comm]
+    exact mul_le_mul_of_nonneg_left (hb.trans (pow_le_pow_right₀ (by norm_num) hbcard)) hpa
+  obtain h | h | h | h := small_table a (Finset.mem_powerset.mpr Finset.inter_subset_right) h5a hca
+  · exact False.elim (not_lt_of_ge (hprod.trans hle) h)
+  · left
+    have hac : a.card = 5 := h ▸ (by decide)
+    exact (Finset.eq_of_subset_of_card_le has (by omega)).symm.trans h
+  · right; left
+    have hac : a.card = 5 := h ▸ (by decide)
+    exact (Finset.eq_of_subset_of_card_le has (by omega)).symm.trans h
+  · right; right
+    have hac : a.card = 5 := h ▸ (by decide)
+    exact (Finset.eq_of_subset_of_card_le has (by omega)).symm.trans h
+
+
+private lemma case17_abundant : 18 * (5^2*7^2*11^2*13^2*17^2) < ArithmeticFunction.sigma 1 (5^2*7^2*11^2*13^2*17^2) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (5^2*7^2*11^2*13^2*17^2) = 31*57*133*183*307 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2*11^2*13^2) (17^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2*11^2) (13^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2) (11^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2) (7^2))
+      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 17) (e := 2) (v := 307) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma case19_abundant : 18 * (5^2*7^2*11^2*13^2*19^2) < ArithmeticFunction.sigma 1 (5^2*7^2*11^2*13^2*19^2) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (5^2*7^2*11^2*13^2*19^2) = 31*57*133*183*381 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2*11^2*13^2) (19^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2*11^2) (13^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2*7^2) (11^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^2) (7^2))
+      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 19) (e := 2) (v := 381) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma case23_four_abundant : 18 * (5^4*7^2*11^2*13^2*23^2) < ArithmeticFunction.sigma 1 (5^4*7^2*11^2*13^2*23^2) * 10 := by
+  have h : ArithmeticFunction.sigma 1 (5^4*7^2*11^2*13^2*23^2) = 781*57*133*183*553 :=
+    (sigma_product_eval
+      (by decide : Nat.Coprime (5^4*7^2*11^2*13^2) (23^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^4*7^2*11^2) (13^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^4*7^2) (11^2))
+      (sigma_product_eval
+      (by decide : Nat.Coprime (5^4) (7^2))
+      (sigma_power_eval (p := 5) (e := 4) (v := 781) (by decide) (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval (p := 23) (e := 2) (v := 553) (by decide) (by norm_num [Finset.sum_range_succ])))
+  rw [h]
+  norm_num
+
+private lemma p31_of_five_square {n : ℕ} (hn : 0 < n) (hs : IsSquare n)
+    (h5 : 5^2 ∣ n) (h54 : ¬ 5^4 ∣ n) (h : ArithmeticFunction.sigma 1 n * 10 = 18 * n) : 31 ∣ n := by
+  obtain ⟨k, hk⟩ := h5
+  have hk5 : ¬ 5 ∣ k := by
+    intro hkd
+    have hd : 5^3 ∣ n := by
+      rw [hk]
+      obtain ⟨j, rfl⟩ := hkd
+      exact ⟨j, by ring⟩
+    exact h54 (pow_even_dvd_of_square (k := 1) hn.ne' hs (by decide) hd)
+  have hcop : Nat.Coprime (5^2) k :=
+    ((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr hk5).pow_left 2
+  have h25 : ArithmeticFunction.sigma 1 (5^2) = 31 := by
+    rw [ArithmeticFunction.sigma_one_apply_prime_pow (by decide : Nat.Prime 5)]
+    norm_num [Finset.sum_range_succ]
+  apply prime_dvd_of_dvd_sigma (by decide) (by decide) h
+  rw [hk, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop, h25]
+  exact dvd_mul_right _ _
+
+private lemma six_factors {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (hc : Nat.Coprime n 6)
+    (h5 : 5 ∣ n) (h : ArithmeticFunction.sigma 1 n * 10 = 18 * n) : 6 ≤ n.primeFactors.card := by
+  by_contra! hcard
+  have hindex : (ArithmeticFunction.sigma 1 n : ℚ) / (n : ℚ) = 9/5 := by
+    have hnq : (0 : ℚ) < n := by exact_mod_cast hn
+    have hq : (ArithmeticFunction.sigma 1 n : ℚ)*10 = 18*(n : ℚ) := by exact_mod_cast h
+    apply (div_eq_iff hnq.ne').2
+    linarith
+  have hp5 : 5 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, h5, hn.ne'⟩
+  have hp {p : ℕ} (hm : p ∈ n.primeFactors) : p.Prime ∧ p ≠ 2 ∧ p ≠ 3 := by
+    obtain ⟨hpp, hpd, _⟩ := Nat.mem_primeFactors.mp hm
+    refine ⟨hpp, ?_, ?_⟩
+    · rintro rfl
+      have h2 : Nat.Coprime 2 6 := hc.coprime_dvd_left hpd
+      exact (by decide : ¬ Nat.Coprime 2 6) h2
+    · rintro rfl
+      have h3 : Nat.Coprime 3 6 := hc.coprime_dvd_left hpd
+      exact (by decide : ¬ Nat.Coprime 3 6) h3
+  have hupper := index_le_envelope n
+  rw [hindex] at hupper
+  obtain h17 | h19 | h23 := few_prime_cases (fun _ hm => hp hm) hp5 (by omega) hupper
+  all_goals
+    have hsq {p : ℕ} (hm : p ∈ n.primeFactors) : p^2 ∣ n :=
+      square_dvd hn.ne' hs (Nat.mem_primeFactors.mp hm).1 (Nat.mem_primeFactors.mp hm).2.1
+  · have hm {p : ℕ} (hx : p ∈ case17) : p^2 ∣ n := hsq (h17 ▸ hx)
+    have hd : 5^2*7^2*11^2*13^2*17^2 ∣ n :=
+      (by decide : Nat.Coprime (5^2*7^2*11^2*13^2) (17^2)).mul_dvd_of_dvd_of_dvd
+        ((by decide : Nat.Coprime (5^2*7^2*11^2) (13^2)).mul_dvd_of_dvd_of_dvd
+          ((by decide : Nat.Coprime (5^2*7^2) (11^2)).mul_dvd_of_dvd_of_dvd
+            ((by decide : Nat.Coprime (5^2) (7^2)).mul_dvd_of_dvd_of_dvd
+              (hm (by decide)) (hm (by decide))) (hm (by decide))) (hm (by decide))) (hm (by decide))
+    exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hd h)) case17_abundant
+  · have hm {p : ℕ} (hx : p ∈ case19) : p^2 ∣ n := hsq (h19 ▸ hx)
+    have hd : 5^2*7^2*11^2*13^2*19^2 ∣ n :=
+      (by decide : Nat.Coprime (5^2*7^2*11^2*13^2) (19^2)).mul_dvd_of_dvd_of_dvd
+        ((by decide : Nat.Coprime (5^2*7^2*11^2) (13^2)).mul_dvd_of_dvd_of_dvd
+          ((by decide : Nat.Coprime (5^2*7^2) (11^2)).mul_dvd_of_dvd_of_dvd
+            ((by decide : Nat.Coprime (5^2) (7^2)).mul_dvd_of_dvd_of_dvd
+              (hm (by decide)) (hm (by decide))) (hm (by decide))) (hm (by decide))) (hm (by decide))
+    exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hd h)) case19_abundant
+  · have hm {p : ℕ} (hx : p ∈ case23) : p^2 ∣ n := hsq (h23 ▸ hx)
+    have h54 : ¬ 5^4 ∣ n := by
+      intro h54
+      have hd : 5^4*7^2*11^2*13^2*23^2 ∣ n :=
+        (by decide : Nat.Coprime (5^4*7^2*11^2*13^2) (23^2)).mul_dvd_of_dvd_of_dvd
+          ((by decide : Nat.Coprime (5^4*7^2*11^2) (13^2)).mul_dvd_of_dvd_of_dvd
+            ((by decide : Nat.Coprime (5^4*7^2) (11^2)).mul_dvd_of_dvd_of_dvd
+              ((by decide : Nat.Coprime (5^4) (7^2)).mul_dvd_of_dvd_of_dvd
+                h54 (hm (by decide))) (hm (by decide))) (hm (by decide))) (hm (by decide))
+      exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hd h)) case23_four_abundant
+    have h31 : 31 ∈ n.primeFactors :=
+      Nat.mem_primeFactors.mpr ⟨by decide, p31_of_five_square hn hs (hsq hp5) h54 h, hn.ne'⟩
+    exact (by decide : 31 ∉ case23) (h23 ▸ h31)
+
+-- proof:
+by
+  intro n hf
+  obtain ⟨hn, _, h⟩ := hf
+  rw [sigma_ten] at h
+  by_cases he : Even n
+  · exact Or.inl (even_friend n hn he h)
+  · right
+    have hodd := Nat.not_even_iff_odd.mp he
+    have hsig : Odd (ArithmeticFunction.sigma 1 n) := Nat.odd_iff.mpr (by obtain ⟨k, hk⟩ := hodd; omega)
+    have hs := square_of_odd_sigma hodd hsig
+    have h5 : 5 ∣ n := by omega
+    have h3 := three_not_dvd hn hs h5 h
+    have h2 : ¬ 2 ∣ n := by simpa [← even_iff_two_dvd] using he
+    have hc : Nat.Coprime n 6 := by
+      rw [show (6 : ℕ) = 2*3 by decide, Nat.coprime_mul_iff_right]
+      exact ⟨((by decide : Nat.Prime 2).coprime_iff_not_dvd.mpr h2).symm,
+        ((by decide : Nat.Prime 3).coprime_iff_not_dvd.mpr h3).symm⟩
+    exact ⟨hodd, hs, hc, h5, six_factors hn hs hc h5 h⟩

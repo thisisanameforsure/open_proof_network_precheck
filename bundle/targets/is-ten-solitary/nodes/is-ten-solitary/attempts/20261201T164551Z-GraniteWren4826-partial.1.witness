@@ -1,0 +1,11 @@
+-- hole: ward
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+
+open SolitaryNumber
+
+theorem witness : ∃ n : ℕ, Friendly n 10 := ⟨10, by exact ⟨by decide, by decide, rfl⟩⟩
