@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Uses the Pisot conjugate trace and Cantor-orbit confinement approach of Ralf Stephan. Proves an explicit all-times gap for coefficient 7 by an exact 512-pattern certificate, and verifies an explicit common gap for coefficients at least 100. The other Pisot bases remain open."
+  },
+  "bundle_digest": "193229f34ee2f5725256b016947076013e95e2ab84529afa2b5312ac0c020de3",
+  "created": "2026-12-01T17:00:33Z",
+  "graph_commit": "7141bf105d19a967ce6ffc190d05e646aec5ec29",
+  "id": "01M8S8T1V8M6N89X9JC0QS51J7",
+  "node_id": "problem-10-61",
+  "statement_hash": "4958e08c595a8b9a8087241d705f2e96a915cf273db27e6bd90a932847b9d0d3",
+  "target_id": "problem-10-61"
+}

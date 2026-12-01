@@ -1,0 +1,45 @@
+/-
+Copyright 2026 The Formal Conjectures Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-/
+
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisEquidistributionModOne
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.NumberTheoryPisotNumber
+
+/-! Bugeaud Collection of Conjectures and Open Questions: Pisot orbits on the Cantor set — imported from google-deepmind/formal-conjectures (FormalConjectures/Books/BugeaudDistributionModuloOne/Problem10_61.lean at d8d031d4998c78575159ccab9a7a9e95ce043883, Apache-2.0); stated as the registry states it; the names it takes from its file or the registry's library are ported mechanically under defs/ (R12, F14-T19). Drafted by gate/tools/wave.py (F14-T11) and read by the curator before import (R13). -/
+
+open Bugeaud61
+
+-- hole: cubic_cases
+
+theorem witness : ∃ α : ℝ, IsPisot α ∧ 2 < α := by
+  have hThree : IsPisot (3 : ℝ) := by
+    refine ⟨by norm_num, ?_, ?_⟩
+    · have h := isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := (3 : ℤ))
+      simpa using h
+    · intro z hz hne
+      have hm : minpoly ℚ (3 : ℝ) = Polynomial.X - Polynomial.C 3 := by
+        simpa using minpoly.eq_X_sub_C (A := ℚ) ℝ (3 : ℚ)
+      rw [hm, Polynomial.mem_aroots'] at hz
+      have he : z - 3 = 0 := by simpa using hz.2
+      exact (hne (sub_eq_zero.mp he)).elim
+  exact ⟨3, hThree, by norm_num⟩

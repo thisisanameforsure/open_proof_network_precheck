@@ -1,0 +1,863 @@
+-- hole: cubic_cases
+/- Related work: Ralf Stephan, Lean formalization toward Bugeaud Problem 10.61,
+   https://aixiv.online/abs/2609.01723, especially the paper’s trace splitting and
+   degree-independent covering criterion in Sections 2 and 5. The polynomial family
+   is studied there, with covering threshold m ≥ 8 in degree three. -/
+
+private def digit (ε : ℕ → Bool) (j : ℕ) : ℝ := if ε j then 1 else 0
+
+private theorem digit_nonneg (ε : ℕ → Bool) (j : ℕ) : 0 ≤ digit ε j := by
+  unfold digit
+  split <;> norm_num
+
+private theorem digit_le_one (ε : ℕ → Bool) (j : ℕ) : digit ε j ≤ 1 := by
+  unfold digit
+  split <;> norm_num
+
+private theorem digit_mul_le (ε : ℕ → Bool) (j : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    digit ε j * x ≤ x := by
+  simpa only [one_mul] using mul_le_mul_of_nonneg_right (digit_le_one ε j) hx
+
+private theorem digit_series_summable {α : ℝ} (hα : 1 < α) (ε : ℕ → Bool) :
+    Summable (fun k => digit ε k * α⁻¹ ^ (k + 1)) := by
+  have ha : 0 < α := by linarith
+  have summable : Summable (fun k : ℕ => α⁻¹ ^ (k + 1)) :=
+    (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hα))
+  exact Summable.of_nonneg_of_le (fun n => mul_nonneg (digit_nonneg ε n) (by positivity))
+    (fun n => digit_mul_le ε n (by positivity)) summable
+
+private theorem cantor_bounds {α : ℝ} (hα : 1 < α) (ε : ℕ → Bool) :
+    0 ≤ cantorPoint α ε ∧ cantorPoint α ε ≤ 1 := by
+  have ha : 0 < α := by linarith
+  have hr : 0 ≤ α⁻¹ := by positivity
+  have hr' : α⁻¹ < 1 := inv_lt_one_of_one_lt₀ hα
+  have summable : Summable (fun k : ℕ => α⁻¹ ^ (k + 1)) :=
+    (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one hr hr')
+  have htail : (∑' k : ℕ, α⁻¹ ^ (k + 1)) = (α - 1)⁻¹ := by
+    simp only [pow_succ, tsum_mul_right, tsum_geometric_of_lt_one hr hr']
+    field_simp [ha.ne', show α - 1 ≠ 0 by linarith, show 1 - α⁻¹ ≠ 0 by linarith]
+  have hsum := (digit_series_summable hα ε).tsum_le_tsum
+    (fun n => digit_mul_le ε n (by positivity)) summable
+  change 0 ≤ (α - 1) * (∑' k, digit ε k * α⁻¹ ^ (k + 1)) ∧
+    (α - 1) * (∑' k, digit ε k * α⁻¹ ^ (k + 1)) ≤ 1
+  refine ⟨mul_nonneg (sub_nonneg.mpr hα.le) (tsum_nonneg fun n =>
+    mul_nonneg (digit_nonneg ε n) (by positivity)), ?_⟩
+  rw [htail] at hsum
+  simpa [mul_inv_cancel₀ (show α - 1 ≠ 0 by linarith)] using
+    mul_le_mul_of_nonneg_left hsum (sub_nonneg.mpr hα.le)
+
+private theorem cantor_shift {α : ℝ} (hα : 1 < α) (ε : ℕ → Bool) :
+    cantorPoint α ε * α = digit ε 0 * (α - 1) + cantorPoint α (fun j => ε (j + 1)) := by
+  have ha : α ≠ 0 := by linarith
+  let f (j : ℕ) := digit ε j * α⁻¹ ^ (j + 1)
+  have hf : Summable f := digit_series_summable hα ε
+  have hsplit : (∑' j, f j) = f 0 + (∑' j, f (j + 1)) := by
+    simpa only [Finset.sum_range_one] using (hf.sum_add_tsum_nat_add 1).symm
+  change (α - 1) * (∑' j, f j) * α = _
+  rw [hsplit, mul_assoc, add_mul, mul_add, ← tsum_mul_right]
+  have hterm (k : ℕ) : f (k + 1) * α = digit (fun j => ε (j + 1)) k * α⁻¹ ^ (k + 1) := by
+    unfold f digit
+    rw [show k + 1 + 1 = (k + 1) + 1 by rfl, pow_succ]
+    calc
+      _ = ((if ε (k + 1) then (1 : ℝ) else 0) * α⁻¹ ^ (k + 1)) * (α⁻¹ * α) := by ring
+      _ = _ := by rw [inv_mul_cancel₀ ha, mul_one]
+  simp_rw [hterm]
+  change (α - 1) * (f 0 * α) + cantorPoint α (fun j => ε (j + 1)) = _
+  simp only [f, Nat.zero_add, pow_one, mul_assoc, inv_mul_cancel₀ ha, mul_one]
+  ring
+
+private theorem tail_integer {α : ℝ} (hα : 1 < α) (ε : ℕ → Bool) :
+    ∃ z : ℤ, |cantorPoint α ε - (z : ℝ)| ≤ α⁻¹ := by
+  have ha : 0 < α := by linarith
+  have h := cantor_shift hα ε
+  have hb := cantor_bounds hα ε
+  have hs := cantor_bounds hα (fun j => ε (j + 1))
+  cases he : ε 0
+  · refine ⟨0, ?_⟩
+    simp [digit, he] at h
+    simp only [Int.cast_zero, sub_zero, abs_of_nonneg hb.1, ← one_div]
+    exact (le_div_iff₀ ha).2 (by linarith [hs.2])
+  · refine ⟨1, ?_⟩
+    simp [digit, he] at h
+    simp only [Int.cast_one, abs_of_nonpos (sub_nonpos.mpr hb.2), ← one_div]
+    apply (le_div_iff₀ ha).2
+    rw [neg_sub, sub_mul, one_mul]
+    linarith [hs.1]
+
+private theorem orbit_prefix {α : ℝ} (hα : 1 < α) (a : ℕ → ℤ) (n : ℕ)
+    (ε : ℕ → Bool) : ∃ z : ℤ,
+    |cantorPoint α ε * α ^ n - (z : ℝ) - cantorPoint α (fun j => ε (j + n))| ≤
+      ∑ j ∈ Finset.range n, |(α - 1) * α ^ j - (a j : ℝ)| := by
+  induction n generalizing ε with
+  | zero => exact ⟨0, by simp⟩
+  | succ n ih =>
+    let shifted := fun j => ε (j + 1)
+    obtain ⟨z, hz⟩ := ih shifted
+    let D : ℤ := if ε 0 then a n else 0
+    refine ⟨z + D, ?_⟩
+    have hd : (D : ℝ) = digit ε 0 * (a n : ℝ) := by
+      cases h : ε 0 <;> simp [D, digit, h]
+    have ht : (fun j => shifted (j + n)) = fun j => ε (j + (n + 1)) := by
+      funext j
+      simp [shifted, Nat.add_assoc]
+    rw [ht] at hz
+    have hform : cantorPoint α ε * α ^ (n + 1) =
+        digit ε 0 * ((α - 1) * α ^ n) + cantorPoint α shifted * α ^ n := by
+      calc
+        _ = (cantorPoint α ε * α) * α ^ n := by rw [pow_succ]; ring
+        _ = _ := by rw [cantor_shift hα ε, add_mul, mul_assoc]
+    rw [hform, Int.cast_add, hd, Finset.sum_range_succ]
+    let A := cantorPoint α shifted * α ^ n - (z : ℝ) - cantorPoint α (fun j => ε (j + (n + 1)))
+    let B := (α - 1) * α ^ n - (a n : ℝ)
+    have heq : digit ε 0 * ((α - 1) * α ^ n) + cantorPoint α shifted * α ^ n -
+        ((z : ℝ) + digit ε 0 * (a n : ℝ)) - cantorPoint α (fun j => ε (j + (n + 1))) =
+          A + digit ε 0 * B := by simp only [A, B]; ring
+    rw [heq]
+    refine (abs_add_le ..).trans (add_le_add hz ?_)
+    rw [abs_mul, abs_of_nonneg (digit_nonneg ε 0)]
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right (digit_le_one ε 0) (abs_nonneg B)
+
+private theorem frac_avoids {x : ℝ} {z : ℤ} (h : |x - (z : ℝ)| < 2 / 5) :
+    Int.fract x ∉ Set.Icc (2 / 5) (3 / 5) := by
+  intro hx
+  let a : ℤ := ⌊x⌋ - z
+  have he : x - (z : ℝ) = Int.fract x + (a : ℝ) := by
+    change x - (z : ℝ) = (x - ((⌊x⌋ : ℤ) : ℝ)) + ((⌊x⌋ - z : ℤ) : ℝ)
+    push_cast
+    ring
+  rw [he] at h
+  obtain ⟨hl, hr⟩ := abs_lt.mp h
+  have hxl : (2 / 5 : ℝ) ≤ Int.fract x := hx.1
+  have hxr : Int.fract x ≤ (3 / 5 : ℝ) := hx.2
+  by_cases ha : 0 ≤ a
+  · have har : (0 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
+    linarith
+  · have ha' : a ≤ -1 := by omega
+    have har : (a : ℝ) ≤ -1 := by exact_mod_cast ha'
+    linarith
+
+private theorem uniform_gap_of_prefix_bound {α : ℝ} (hα : 1 < α) (a : ℕ → ℤ) (B : ℝ)
+    (hB : ∀ n : ℕ, (∑ j ∈ Finset.range n, |(α - 1) * α ^ j - (a j : ℝ)|) ≤ B)
+    (hgap : B + α⁻¹ < 2 / 5) :
+    ∀ ξ ∈ pisotCantorSet α, ∀ n : ℕ, Int.fract (ξ * α ^ n) ∉ Set.Icc (2 / 5) (3 / 5) := by
+  rintro ξ ⟨ε, rfl⟩ n
+  obtain ⟨z, hz⟩ := orbit_prefix hα a n ε
+  obtain ⟨w, hw⟩ := tail_integer hα (fun j => ε (j + n))
+  apply frac_avoids (z := z + w)
+  rw [Int.cast_add]
+  have he : cantorPoint α ε * α ^ n - ((z : ℝ) + (w : ℝ)) =
+      (cantorPoint α ε * α ^ n - (z : ℝ) - cantorPoint α (fun j => ε (j + n))) +
+      (cantorPoint α (fun j => ε (j + n)) - (w : ℝ)) := by ring
+  rw [he]
+  exact ((abs_add_le ..).trans (add_le_add (hz.trans (hB n)) hw)).trans_lt hgap
+
+private def traceInt (m : ℕ) : ℕ → ℤ
+  | 0 => 3
+  | 1 => m
+  | 2 => (m : ℤ) ^ 2
+  | n + 3 => (m : ℤ) * traceInt m (n + 2) + traceInt m n
+
+private noncomputable def correction (α : ℝ) : ℕ → ℝ
+  | 0 => 2
+  | 1 => -(α⁻¹ ^ 2)
+  | n + 2 => -(α⁻¹ ^ 2) * correction α (n + 1) - α⁻¹ * correction α n
+
+private theorem root_diff {m : ℕ} {α : ℝ} (ha : α ≠ 0)
+    (hroot : α ^ 3 = (m : ℝ) * α ^ 2 + 1) : α - (m : ℝ) = α⁻¹ ^ 2 := by
+  rw [inv_pow, ← one_div, eq_div_iff (pow_ne_zero _ ha)]
+  nlinarith only [hroot]
+
+private theorem correction_cubic {m : ℕ} {α : ℝ} (ha : α ≠ 0)
+    (hd : α - (m : ℝ) = α⁻¹ ^ 2) (n : ℕ) :
+    correction α (n + 3) = (m : ℝ) * correction α (n + 2) + correction α n := by
+  have hib : α * α⁻¹ = 1 := mul_inv_cancel₀ ha
+  have hic : α * α⁻¹ ^ 2 = α⁻¹ := by
+    calc _ = (α * α⁻¹) * α⁻¹ := by ring
+         _ = _ := by rw [hib, one_mul]
+  have hmul : α * correction α (n + 2) =
+      -α⁻¹ * correction α (n + 1) - correction α n := by
+    change α * (-(α⁻¹ ^ 2) * correction α (n + 1) - α⁻¹ * correction α n) = _
+    calc
+      _ = -(α * α⁻¹ ^ 2) * correction α (n + 1) - (α * α⁻¹) * correction α n := by ring
+      _ = _ := by rw [hic, hib, one_mul]
+  change -(α⁻¹ ^ 2) * correction α (n + 2) - α⁻¹ * correction α (n + 1) = _
+  rw [show (m : ℝ) = α - α⁻¹ ^ 2 by linarith only [hd]]
+  linear_combination -hmul
+
+private theorem trace_identity {m : ℕ} {α : ℝ} (ha : α ≠ 0)
+    (hroot : α ^ 3 = (m : ℝ) * α ^ 2 + 1) (n : ℕ) :
+    (traceInt m n : ℝ) = α ^ n + correction α n := by
+  have hd := root_diff ha hroot
+  have hib : α * α⁻¹ = 1 := mul_inv_cancel₀ ha
+  have hic : α * α⁻¹ ^ 2 = α⁻¹ := by
+    calc _ = (α * α⁻¹) * α⁻¹ := by ring
+         _ = _ := by rw [hib, one_mul]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    match n with
+    | 0 => norm_num [traceInt, correction]
+    | 1 => simp only [traceInt, correction, Int.cast_natCast, pow_one]; linarith only [hd]
+    | 2 =>
+      simp only [traceInt, correction, Int.cast_pow, Int.cast_natCast]
+      rw [show (m : ℝ) = α - α⁻¹ ^ 2 by linarith only [hd]]
+      linear_combination -2 * hic
+    | n + 3 =>
+      have hp : α ^ (n + 3) = (m : ℝ) * α ^ (n + 2) + α ^ n := by
+        rw [pow_add α n 3, hroot, pow_add α n 2]
+        ring
+      rw [traceInt, Int.cast_add, Int.cast_mul, Int.cast_natCast,
+        ih (n + 2) (by omega), ih n (by omega), hp, correction_cubic ha hd]
+      ring
+
+private theorem inverse_le_hundredth {α : ℝ} (ha : 100 ≤ α) : α⁻¹ ≤ 1 / 100 := by
+  rw [← one_div α]
+  exact one_div_le_one_div_of_le (by norm_num) ha
+
+private theorem correction_bound {α : ℝ} (ha : 100 ≤ α) (n : ℕ) :
+    |correction α n| ≤ 2 * (1 / 8 : ℝ) ^ n := by
+  have hr : 0 ≤ α⁻¹ := by positivity
+  have hr' := inverse_le_hundredth ha
+  have hr2 : α⁻¹ ^ 2 ≤ (1 / 100 : ℝ) ^ 2 := pow_le_pow_left₀ hr hr' _
+  have hcoef : α⁻¹ ^ 2 * (1 / 8 : ℝ) + α⁻¹ ≤ (1 / 8 : ℝ) ^ 2 := by linarith only [hr', hr2]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    match n with
+    | 0 => norm_num [correction]
+    | 1 =>
+      simp only [correction, abs_neg, abs_of_nonneg (sq_nonneg (α⁻¹ : ℝ)), pow_one]
+      linarith only [hr2]
+    | n + 2 =>
+      change |-(α⁻¹ ^ 2) * correction α (n + 1) - α⁻¹ * correction α n| ≤ _
+      calc
+        _ ≤ |-(α⁻¹ ^ 2) * correction α (n + 1)| + |α⁻¹ * correction α n| := by
+          simpa only [← sub_eq_add_neg, abs_neg] using
+            abs_add_le (-(α⁻¹ ^ 2) * correction α (n + 1)) (-(α⁻¹ * correction α n))
+        _ = α⁻¹ ^ 2 * |correction α (n + 1)| + α⁻¹ * |correction α n| := by
+          rw [abs_mul, abs_neg, abs_of_nonneg (sq_nonneg (α⁻¹ : ℝ)),
+            abs_mul, abs_of_nonneg hr]
+        _ ≤ α⁻¹ ^ 2 * (2 * (1 / 8 : ℝ) ^ (n + 1)) + α⁻¹ * (2 * (1 / 8 : ℝ) ^ n) :=
+          add_le_add (mul_le_mul_of_nonneg_left (ih (n + 1) (by omega)) (sq_nonneg _))
+            (mul_le_mul_of_nonneg_left (ih n (by omega)) hr)
+        _ = (2 * (1 / 8 : ℝ) ^ n) * (α⁻¹ ^ 2 * (1 / 8) + α⁻¹) := by rw [pow_succ]; ring
+        _ ≤ (2 * (1 / 8 : ℝ) ^ n) * (1 / 8 : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_left hcoef (by positivity)
+        _ = _ := by rw [pow_add]; ring
+
+private def coefficientInt (m : ℕ) : ℕ → ℤ
+  | 0 => (m : ℤ) - 1
+  | n + 1 => traceInt m (n + 2) - traceInt m (n + 1)
+
+private theorem cubic_prefix_bound {m : ℕ} {α : ℝ} (ha : 100 ≤ α)
+    (hroot : α ^ 3 = (m : ℝ) * α ^ 2 + 1) (n : ℕ) :
+    (∑ j ∈ Finset.range n, |(α - 1) * α ^ j - (coefficientInt m j : ℝ)|) ≤ 1 / 3 := by
+  have hα : 0 < α := by linarith
+  have hd := root_diff hα.ne' hroot
+  let f (i : ℕ) := |(α - 1) * α ^ i - (coefficientInt m i : ℝ)|
+  have h0 : f 0 = α⁻¹ ^ 2 := by
+    simp only [f, coefficientInt, pow_zero, mul_one, Int.cast_sub, Int.cast_natCast, Int.cast_one]
+    rw [show α - 1 - ((m : ℝ) - 1) = α - (m : ℝ) by ring, hd, abs_of_nonneg (sq_nonneg _)]
+  have h0' : f 0 ≤ (1 / 100 : ℝ) ^ 2 := by
+    rw [h0]
+    exact pow_le_pow_left₀ (by positivity) (inverse_le_hundredth ha) _
+  let q := (1 / 8 : ℝ)
+  have ht (j : ℕ) : f (j + 1) ≤ 2 * (1 + q) * q ^ (j + 1) := by
+    have heq : (α - 1) * α ^ (j + 1) - (coefficientInt m (j + 1) : ℝ) =
+        correction α (j + 1) - correction α (j + 2) := by
+      simp only [coefficientInt, Int.cast_sub, trace_identity hα.ne' hroot]
+      rw [show j + 2 = (j + 1) + 1 by omega, pow_succ]
+      ring
+    change |(α - 1) * α ^ (j + 1) - (coefficientInt m (j + 1) : ℝ)| ≤ _
+    rw [heq]
+    have htri : |correction α (j + 1) - correction α (j + 2)| ≤
+        |correction α (j + 1)| + |correction α (j + 2)| := by
+      simpa only [← sub_eq_add_neg, abs_neg] using
+        abs_add_le (correction α (j + 1)) (-correction α (j + 2))
+    refine htri.trans ((add_le_add (correction_bound ha (j + 1))
+      (correction_bound ha (j + 2))).trans_eq ?_)
+    change _ = 2 * (1 + (1 / 8 : ℝ)) * (1 / 8 : ℝ) ^ (j + 1)
+    rw [show j + 2 = (j + 1) + 1 by omega, pow_succ]
+    ring
+  have hgeo := hasSum_geometric_of_lt_one (show 0 ≤ q by norm_num [q]) (show q < 1 by norm_num [q])
+  have hsum : HasSum (fun j : ℕ => 2 * (1 + q) * q ^ (j + 1)) (9 / 28) := by
+    have hval : (2 * (1 + q) * q) * (1 - q)⁻¹ = (9 / 28 : ℝ) := by norm_num [q]
+    have hsum' := hgeo.mul_left (2 * (1 + q) * q)
+    rw [hval] at hsum'
+    have he : (fun j : ℕ => 2 * (1 + q) * q * q ^ j) =
+        fun j => 2 * (1 + q) * q ^ (j + 1) := by
+      funext j
+      rw [pow_succ]
+      ring
+    rwa [he] at hsum'
+  change (∑ j ∈ Finset.range n, f j) ≤ _
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Finset.sum_range_succ']
+    have htail : (∑ j ∈ Finset.range n, f (j + 1)) ≤ 9 / 28 := by
+      refine (Finset.sum_le_sum (fun j _ => ht j)).trans ?_
+      rw [← hsum.tsum_eq]
+      exact hsum.summable.sum_le_tsum _ (fun j _ => by positivity)
+    linarith only [htail, h0']
+
+private theorem cubic_gap {m : ℕ} {α : ℝ} (ha : 100 ≤ α)
+    (hroot : α ^ 3 = (m : ℝ) * α ^ 2 + 1) :
+    ∀ ξ ∈ pisotCantorSet α, ∀ n : ℕ, Int.fract (ξ * α ^ n) ∉ Set.Icc (2 / 5) (3 / 5) := by
+  refine uniform_gap_of_prefix_bound (by linarith only [ha]) (coefficientInt m) (1 / 3)
+    (cubic_prefix_bound ha hroot) ?_
+  linarith only [inverse_le_hundredth ha]
+
+private noncomputable def cubicPolynomial (R : Type*) [CommRing R] (m : ℕ) : Polynomial R :=
+  Polynomial.X ^ 3 - Polynomial.C (m : R) * Polynomial.X ^ 2 - 1
+
+private theorem cubic_monic (R : Type*) [CommRing R] [Nontrivial R] (m : ℕ) :
+    (cubicPolynomial R m).Monic := by
+  unfold cubicPolynomial
+  monicity!
+
+private theorem cubic_degree (R : Type*) [CommRing R] [Nontrivial R] (m : ℕ) :
+    (cubicPolynomial R m).natDegree = 3 := by
+  unfold cubicPolynomial
+  compute_degree!
+
+private theorem cubic_aeval (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+    (m : ℕ) (x : S) : Polynomial.aeval x (cubicPolynomial R m) = x ^ 3 - (m : S) * x ^ 2 - 1 := by
+  simp [cubicPolynomial]
+
+private theorem cubic_irreducible (m : ℕ) (hm : 3 ≤ m) :
+    Irreducible (cubicPolynomial ℚ m) := by
+  apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot
+  · rw [cubic_degree]; decide
+  intro r hr
+  have heval : r ^ 3 - (m : ℚ) * r ^ 2 - 1 = 0 := by
+    simpa [cubicPolynomial, Polynomial.IsRoot] using hr
+  have hzroot : Polynomial.aeval r (cubicPolynomial ℤ m) = 0 := by rwa [cubic_aeval]
+  obtain ⟨z, hzr, hzdvd⟩ := exists_integer_of_is_root_of_monic (cubic_monic ℤ m) hzroot
+  have hdiv : z ∣ (-1 : ℤ) := by simpa [cubicPolynomial] using hzdvd
+  have hunit : IsUnit z := isUnit_of_dvd_unit hdiv (by simp)
+  have hm' : (3 : ℚ) ≤ (m : ℚ) := by exact_mod_cast hm
+  rcases Int.isUnit_iff.mp hunit with h | h
+  · rw [h] at hzr
+    simp at hzr
+    rw [hzr] at heval
+    norm_num at heval
+    linarith
+  · rw [h] at hzr
+    simp at hzr
+    rw [hzr] at heval
+    norm_num at heval
+    linarith
+
+private theorem cubic_isPisot {m : ℕ} {α : ℝ} (ha : 3 ≤ α)
+    (hroot : α ^ 3 = (m : ℝ) * α ^ 2 + 1) : IsPisot α := by
+  have hα : 0 < α := by linarith
+  have hri : IsIntegral ℤ α := by
+    refine ⟨cubicPolynomial ℤ m, cubic_monic ℤ m, ?_⟩
+    change Polynomial.aeval α (cubicPolynomial ℤ m) = 0
+    rw [cubic_aeval]
+    linarith only [hroot]
+  refine ⟨by linarith, hri, ?_⟩
+  intro z hz hzne
+  rw [Polynomial.mem_aroots'] at hz
+  have hdvd : minpoly ℚ α ∣ cubicPolynomial ℚ m := by
+    apply minpoly.dvd
+    rw [cubic_aeval]
+    linarith only [hroot]
+  obtain ⟨g, hg⟩ := hdvd
+  have hzpoly : z ^ 3 - (m : ℂ) * z ^ 2 - 1 = 0 := by
+    rw [← cubic_aeval ℚ, hg, map_mul, hz.2, zero_mul]
+  let r := α⁻¹
+  let a := (α : ℂ)
+  have hr : 0 ≤ r := by dsimp [r]; positivity
+  have hr' : r ≤ 1 / 3 := by
+    change α⁻¹ ≤ 1 / 3
+    rw [← one_div α]
+    exact one_div_le_one_div_of_le (by norm_num) ha
+  have hd : a - (m : ℂ) = (r : ℂ) ^ 2 := by
+    dsimp only [a, r]
+    exact_mod_cast root_diff hα.ne' hroot
+  have har : a * (r : ℂ) = 1 := by
+    dsimp only [a, r]
+    exact_mod_cast mul_inv_cancel₀ hα.ne'
+  have har' : a * (r : ℂ) ^ 2 = (r : ℂ) := by
+    calc _ = (a * (r : ℂ)) * (r : ℂ) := by ring
+         _ = _ := by rw [har, one_mul]
+  have hfact : (z - a) * (z ^ 2 + (r : ℂ) ^ 2 * z + (r : ℂ)) = 0 := by
+    linear_combination hzpoly - z ^ 2 * hd - z * har' - har
+  have hq : z ^ 2 = -((r : ℂ) ^ 2 * z + (r : ℂ)) := by
+    have hh := (mul_eq_zero.mp hfact).resolve_left (sub_ne_zero.mpr hzne)
+    linear_combination hh
+  have hnorm : ‖z‖ ^ 2 ≤ r ^ 2 * ‖z‖ + r := by
+    calc
+      _ = ‖z ^ 2‖ := (norm_pow _ _).symm
+      _ = ‖(r : ℂ) ^ 2 * z + (r : ℂ)‖ := by rw [hq, norm_neg]
+      _ ≤ ‖(r : ℂ) ^ 2 * z‖ + ‖(r : ℂ)‖ := norm_add_le _ _
+      _ = _ := by rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr]
+  by_contra! hlarge
+  have hr2 : r ^ 2 ≤ (1 / 3 : ℝ) ^ 2 := pow_le_pow_left₀ hr hr' _
+  have hzz : ‖z‖ ≤ ‖z‖ ^ 2 := by nlinarith only [hlarge, sq_nonneg (‖z‖ - 1)]
+  have hzz' : 1 ≤ ‖z‖ ^ 2 := hlarge.trans hzz
+  nlinarith only [hnorm, mul_le_mul_of_nonneg_right hr2 (norm_nonneg z), hr', hzz, hzz']
+
+private theorem cubic_exists (m : ℕ) (hm : 3 ≤ m) :
+    ∃ α : ℝ, (m : ℝ) < α ∧ α < (m : ℝ) + 1 ∧ α ^ 3 = (m : ℝ) * α ^ 2 + 1 := by
+  let f (x : ℝ) := x ^ 3 - (m : ℝ) * x ^ 2 - 1
+  have hc : Continuous f := by dsimp [f]; fun_prop
+  have hl : f (m : ℝ) < 0 := by dsimp [f]; nlinarith
+  have hm' : (3 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have hu : 0 < f ((m : ℝ) + 1) := by dsimp [f]; nlinarith only [hm', sq_nonneg (m : ℝ)]
+  obtain ⟨α, hp, hz⟩ := intermediate_value_Icc (show (m : ℝ) ≤ (m : ℝ) + 1 by linarith)
+    hc.continuousOn (show (0 : ℝ) ∈ Set.Icc (f (m : ℝ)) (f ((m : ℝ) + 1)) from ⟨hl.le, hu.le⟩)
+  refine ⟨α, lt_of_le_of_ne hp.1 ?_, lt_of_le_of_ne hp.2 ?_, ?_⟩
+  · intro he
+    rw [he, hz] at hl
+    exact (lt_irrefl _ hl)
+  · intro he
+    rw [← he, hz] at hu
+    exact (lt_irrefl _ hu)
+  · dsimp [f] at hz
+    linarith only [hz]
+
+private theorem not_equidistributed_of_middle_gap {s : ℕ → ℝ}
+    (h : ∀ n : ℕ, Int.fract (s n) ∉ Set.Icc (2 / 5) (3 / 5)) :
+    ¬ IsEquidistributedModuloOne s := by
+  intro he
+  have hlim := he (2 / 5) (3 / 5) (by norm_num)
+    (Set.Icc_subset_Icc (by norm_num) (by norm_num))
+  have hzero : (fun n : ℕ => (((Finset.range n).filter fun j => Int.fract (s j) ∈
+      Set.Icc (2 / 5) (3 / 5)).card : ℝ) / (n : ℝ)) = fun _ => 0 := by
+    funext n
+    simp [h]
+  rw [hzero] at hlim
+  have heq := tendsto_nhds_unique hlim (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0))
+  norm_num at heq
+
+/-- An infinite family of cubic Pisot bases has a common interval missed by every Cantor orbit. -/
+private theorem large_family_exists (m : ℕ) (hm : 100 ≤ m) :
+    ∃ α : ℝ, (m : ℝ) < α ∧ α < (m : ℝ) + 1 ∧ α ^ 3 = (m : ℝ) * α ^ 2 + 1 ∧
+      (minpoly ℚ α).natDegree = 3 ∧ IsPisot α ∧
+      ∀ ξ ∈ pisotCantorSet α,
+        (∀ n : ℕ, Int.fract (ξ * α ^ n) ∉ Set.Icc (2 / 5) (3 / 5)) ∧
+        ¬ IsEquidistributedModuloOne (fun n : ℕ => ξ * α ^ (n + 1)) := by
+  obtain ⟨α, hlo, hhi, hroot⟩ := cubic_exists m (by omega)
+  have hm' : (100 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have ha := hm'.trans hlo.le
+  have hmin : cubicPolynomial ℚ m = minpoly ℚ α := by
+    apply minpoly.eq_of_irreducible_of_monic (cubic_irreducible m (by omega)) _ (cubic_monic ℚ m)
+    rw [cubic_aeval]
+    linarith only [hroot]
+  refine ⟨α, hlo, hhi, hroot, ?_, cubic_isPisot (by linarith) hroot, ?_⟩
+  · rw [← hmin, cubic_degree]
+  · intro ξ hξ
+    have hgap := cubic_gap ha hroot ξ hξ
+    exact ⟨hgap, not_equidistributed_of_middle_gap (fun n => hgap (n + 1))⟩
+
+private def sevenShadow (j : Fin 6) : ℤ :=
+  match j.val with
+  | 0 => 20
+  | 1 => 264
+  | 2 => -293
+  | 3 => -32
+  | 4 => 42
+  | _ => 4
+private def sevenCantor : Fin 3 → ℤ := ![858, 122, 17]
+
+private noncomputable def shadowError (α : ℝ) (j : ℕ) : ℝ :=
+  (α - 1) * α ^ j - (coefficientInt 7 j : ℝ)
+
+private noncomputable def inverseCorrection (r : ℝ) : ℕ → ℝ
+  | 0 => 2
+  | 1 => -(r ^ 2)
+  | j + 2 => -(r ^ 2) * inverseCorrection r (j + 1) - r * inverseCorrection r j
+
+private theorem correction_inverse (α : ℝ) (j : ℕ) :
+    correction α j = inverseCorrection α⁻¹ j := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    match j with
+    | 0 | 1 => rfl
+    | j + 2 => simp only [correction, inverseCorrection, ih j (by omega), ih (j+1) (by omega)]
+
+private theorem seven_fraction {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) :
+    (1424/10000 : ℝ) ≤ α⁻¹ ∧ α⁻¹ ≤ 1425/10000 := by
+  have ha' : 0 < α := by linarith
+  have hr : 0 ≤ α⁻¹ := by positivity
+  have hroot : α ^ 3 = (7 : ℕ) * α ^ 2 + 1 := by exact_mod_cast he
+  have hd := root_diff ha'.ne' hroot
+  simp only [Nat.cast_ofNat] at hd
+  have key : 7 * α⁻¹ + α⁻¹ ^ 3 = 1 := by
+    calc
+      _ = (7 + α⁻¹ ^ 2) * α⁻¹ := by ring
+      _ = α * α⁻¹ := by rw [show 7 + α⁻¹ ^ 2 = α by linarith only [hd]]
+      _ = 1 := mul_inv_cancel₀ ha'.ne'
+  constructor
+  · by_contra! hlo
+    have hp := pow_le_pow_left₀ hr hlo.le 3
+    linarith only [hlo, hp, key]
+  · by_contra! hhi
+    have hp := pow_le_pow_left₀ (by norm_num : 0 ≤ (1425/10000 : ℝ)) hhi.le 3
+    linarith only [hhi, hp, key]
+
+private theorem shadow_zero {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) :
+    shadowError α 0 = α⁻¹ ^ 2 := by
+  have hh : α ^ 3 = ((7 : ℕ) : ℝ) * α ^ 2 + 1 := by exact_mod_cast he
+  have hd := root_diff (show α ≠ 0 by linarith) hh
+  norm_num at hd ⊢
+  simp [shadowError, coefficientInt]
+  linarith only [hd]
+
+private theorem shadow_succ {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) (j : ℕ) :
+    shadowError α (j + 1) = inverseCorrection α⁻¹ (j + 1) - inverseCorrection α⁻¹ (j + 2) := by
+  have hh : α ^ 3 = ((7 : ℕ) : ℝ) * α ^ 2 + 1 := by exact_mod_cast he
+  simp only [shadowError, coefficientInt, Int.cast_sub, trace_identity (show α ≠ 0 by linarith) hh,
+    ← correction_inverse, pow_succ α (j + 1)]
+  ring
+
+private theorem rPolyBounds {r : ℝ} (hl : (1424/10000 : ℝ) ≤ r) (hu : r ≤ 1425/10000)
+    (j : ℕ) : (1424/10000 : ℝ) ^ j ≤ r ^ j ∧ r ^ j ≤ (1425/10000 : ℝ) ^ j := by
+  have hr : 0 ≤ r := by linarith
+  exact ⟨pow_le_pow_left₀ (by norm_num) hl j, pow_le_pow_left₀ hr hu j⟩
+
+private theorem shadow_quant {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) (j : Fin 6) :
+    |shadowError α j - ((sevenShadow j : ℤ) : ℝ) / 1000| ≤ 1/1000 := by
+  obtain ⟨hl, hu⟩ := seven_fraction ha he
+  have h2 := rPolyBounds hl hu 2
+  have h3 := rPolyBounds hl hu 3
+  have h4 := rPolyBounds hl hu 4
+  have h5 := rPolyBounds hl hu 5
+  have h6 := rPolyBounds hl hu 6
+  have h7 := rPolyBounds hl hu 7
+  have h8 := rPolyBounds hl hu 8
+  have h9 := rPolyBounds hl hu 9
+  have h10 := rPolyBounds hl hu 10
+  have h11 := rPolyBounds hl hu 11
+  have h12 := rPolyBounds hl hu 12
+  apply abs_le.mpr
+  fin_cases j
+  · change -(1/1000 : ℝ) ≤ shadowError α 0 - 20/1000 ∧ shadowError α 0 - 20/1000 ≤ 1/1000
+    rw [shadow_zero ha he]
+    constructor <;> linarith only [h2.1, h2.2]
+  all_goals
+    simp only [Fin.reduceFinMk]
+    rw [shadow_succ ha he]
+    norm_num [sevenShadow, inverseCorrection]
+    ring_nf at *
+    constructor <;> linarith only [hl, hu, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2,
+      h5.1, h5.2, h6.1, h6.2, h7.1, h7.2, h8.1, h8.2, h9.1, h9.2,
+      h10.1, h10.2, h11.1, h11.2, h12.1, h12.2]
+
+private theorem cantor_quant {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) (j : Fin 3) :
+    |(1 - α⁻¹) * α⁻¹ ^ (j : ℕ) - ((sevenCantor j : ℤ) : ℝ) / 1000| ≤ 1/1000 := by
+  obtain ⟨hl, hu⟩ := seven_fraction ha he
+  have h2 := rPolyBounds hl hu 2
+  have h3 := rPolyBounds hl hu 3
+  apply abs_le.mpr
+  fin_cases j <;> norm_num [sevenCantor] <;> ring_nf at * <;>
+    constructor <;> linarith only [hl, hu, h2.1, h2.2, h3.1, h3.2]
+
+private theorem seven_integer_gap :
+    ∀ (e : Fin 6 → Bool) (f : Fin 3 → Bool),
+      let k := (∑ j, if e j then sevenShadow j else 0) + (∑ j, if f j then sevenCantor j else 0)
+      k % 1000 ≤ 469 ∨ 533 ≤ k % 1000 := by decide +kernel
+
+private theorem exact_shadow {α : ℝ} (ha : 1 < α) (n : ℕ) (ε : ℕ → Bool) :
+    ∃ z : ℤ, cantorPoint α ε * α ^ n = (z : ℝ) + cantorPoint α (fun j => ε (j + n)) +
+      ∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j := by
+  induction n generalizing ε with
+  | zero => exact ⟨0, by simp⟩
+  | succ n ih =>
+    let shifted := fun j => ε (j + 1)
+    obtain ⟨z, hz⟩ := ih shifted
+    let D : ℤ := if ε 0 then coefficientInt 7 n else 0
+    refine ⟨z + D, ?_⟩
+    have hd : (D : ℝ) = digit ε 0 * (coefficientInt 7 n : ℝ) := by
+      cases h : ε 0 <;> simp [D, digit, h]
+    have ht : (fun j => shifted (j + n)) = fun j => ε (j + (n + 1)) := by
+      funext j
+      simp [shifted, Nat.add_assoc]
+    rw [ht] at hz
+    have hform : cantorPoint α ε * α ^ (n + 1) =
+        digit ε 0 * ((α - 1) * α ^ n) + cantorPoint α shifted * α ^ n := by
+      calc
+        _ = (cantorPoint α ε * α) * α ^ n := by rw [pow_succ]; ring
+        _ = _ := by rw [cantor_shift ha, add_mul, mul_assoc]
+    have hindex : (∑ j ∈ Finset.range n, digit shifted (n - (j+1)) * shadowError α j) =
+        ∑ j ∈ Finset.range n, digit ε (n + 1 - (j+1)) * shadowError α j := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hj' := Finset.mem_range.mp hj
+      have hidx : n - (j + 1) + 1 = n + 1 - (j + 1) := by omega
+      simp only [digit, shifted, hidx]
+    rw [hindex] at hz
+    rw [hform, hz, Int.cast_add, hd, Finset.sum_range_succ, Nat.sub_self]
+    unfold shadowError
+    ring
+
+private theorem exact_forward3 {α : ℝ} (ha : 1 < α) (ε : ℕ → Bool) :
+    cantorPoint α ε = (∑ j : Fin 3, digit ε j * ((1 - α⁻¹) * α⁻¹ ^ (j : ℕ))) +
+      α⁻¹ ^ 3 * cantorPoint α (fun j => ε (j + 3)) := by
+  have ha' : α ≠ 0 := by linarith
+  have hstep (f : ℕ → Bool) :
+      cantorPoint α f = digit f 0 * (1 - α⁻¹) + α⁻¹ * cantorPoint α (fun j => f (j + 1)) := by
+    have hs := cantor_shift ha f
+    calc
+      _ = (cantorPoint α f * α) * α⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ ha', mul_one]
+      _ = _ := by rw [hs]; field_simp
+  rw [hstep ε, hstep (fun j => ε (j + 1)), hstep (fun j => ε (j + 1 + 1))]
+  have h3 (n : ℕ) : n + 1 + 1 + 1 = n + 3 := by omega
+  simp only [h3, Fin.sum_univ_three]
+  change _ = digit ε 0 * ((1 - α⁻¹) * α⁻¹ ^ 0) +
+    digit ε 1 * ((1 - α⁻¹) * α⁻¹ ^ 1) + digit ε 2 * ((1 - α⁻¹) * α⁻¹ ^ 2) + _
+  rw [show digit (fun j => ε (j + 1)) 0 = digit ε 1 by rfl,
+      show digit (fun j => ε (j + 1 + 1)) 0 = digit ε 2 by rfl]
+  ring
+
+private theorem seven_correction_bound {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1) (n : ℕ) :
+    |inverseCorrection α⁻¹ n| ≤ 2 * (39 / 100 : ℝ) ^ n := by
+  obtain ⟨_, hr'⟩ := seven_fraction ha he
+  have hr : 0 ≤ α⁻¹ := by positivity
+  have hr2 : α⁻¹ ^ 2 ≤ (1425 / 10000 : ℝ) ^ 2 := pow_le_pow_left₀ hr hr' _
+  have hcoef : α⁻¹ ^ 2 * (39 / 100 : ℝ) + α⁻¹ ≤ (39 / 100 : ℝ) ^ 2 := by linarith only [hr', hr2]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    match n with
+    | 0 => norm_num [inverseCorrection]
+    | 1 =>
+      simp only [inverseCorrection, abs_neg, abs_of_nonneg (sq_nonneg (α⁻¹ : ℝ)), pow_one]
+      linarith only [hr2]
+    | n + 2 =>
+      change |-(α⁻¹ ^ 2) * inverseCorrection α⁻¹ (n + 1) - α⁻¹ * inverseCorrection α⁻¹ n| ≤ _
+      calc
+        _ ≤ |-(α⁻¹ ^ 2) * inverseCorrection α⁻¹ (n + 1)| + |α⁻¹ * inverseCorrection α⁻¹ n| :=
+          abs_sub _ _
+        _ = α⁻¹ ^ 2 * |inverseCorrection α⁻¹ (n + 1)| + α⁻¹ * |inverseCorrection α⁻¹ n| := by
+          rw [abs_mul, abs_neg, abs_of_nonneg (sq_nonneg (α⁻¹ : ℝ)), abs_mul, abs_of_nonneg hr]
+        _ ≤ α⁻¹ ^ 2 * (2 * (39 / 100 : ℝ) ^ (n + 1)) + α⁻¹ * (2 * (39 / 100 : ℝ) ^ n) :=
+          add_le_add (mul_le_mul_of_nonneg_left (ih (n + 1) (by omega)) (sq_nonneg _))
+            (mul_le_mul_of_nonneg_left (ih n (by omega)) hr)
+        _ = (2 * (39 / 100 : ℝ) ^ n) * (α⁻¹ ^ 2 * (39 / 100) + α⁻¹) := by rw [pow_succ]; ring
+        _ ≤ (2 * (39 / 100 : ℝ) ^ n) * (39 / 100 : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_left hcoef (by positivity)
+        _ = _ := by rw [pow_add]; ring
+
+private theorem seven_shadow_tail {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1)
+    (n : ℕ) (ε : ℕ → Bool) :
+    ∃ f : Fin 6 → Bool,
+      |(∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) -
+        (∑ j : Fin 6, if f j then shadowError α j else 0)| ≤ 17 / 1000 := by
+  let v (j : ℕ) := if j < n then digit ε (n - (j + 1)) * shadowError α j else 0
+  refine ⟨fun j => if (j : ℕ) < n then ε (n - (j + 1)) else false, ?_⟩
+  have heq : (∑ j ∈ Finset.range n, digit ε (n - (j+1)) * shadowError α j) =
+      ∑ j ∈ Finset.range (6+n), v j := by
+    trans ∑ j ∈ Finset.range n, v j
+    · apply Finset.sum_congr rfl
+      intro j hj
+      simp [v, Finset.mem_range.mp hj]
+    · apply Finset.sum_subset (Finset.range_mono (by omega : n ≤ 6+n))
+      intro j _ hNot
+      have hj : ¬ j < n := fun h => hNot (Finset.mem_range.mpr h)
+      exact if_neg hj
+  rw [heq, Finset.sum_range_add]
+  have hfirst : (∑ j : Fin 6, if (if (j : ℕ) < n then ε (n - (j + 1)) else false)
+      then shadowError α j else 0) = ∑ j ∈ Finset.range 6, v j := by
+    trans ∑ j : Fin 6, v j.val
+    · apply Finset.sum_congr rfl
+      intro j _
+      by_cases hj : (j : ℕ) < n
+      · cases hj' : ε (n - (j+1)) <;> simp [v, digit, hj, hj']
+      · simp [v, hj]
+    · exact Fin.sum_univ_eq_sum_range v 6
+  rw [hfirst, add_sub_cancel_left]
+  let q : ℝ := 39/100
+  calc
+    _ ≤ ∑ j ∈ Finset.range n, |v (6+j)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j ∈ Finset.range n, (2 * (1+q) * q^6) * q^j := by
+      apply Finset.sum_le_sum
+      intro j _
+      have hj : |shadowError α (6+j)| ≤ 2 * (1+q) * q^(6+j) := by
+        rw [show 6+j = (5+j)+1 by omega, shadow_succ ha he]
+        have h := abs_sub (inverseCorrection α⁻¹ (5+j+1)) (inverseCorrection α⁻¹ (5+j+2))
+        refine h.trans (le_trans (add_le_add (seven_correction_bound ha he _) (seven_correction_bound ha he _)) ?_)
+        change 2 * q^(5+j+1) + 2 * q^(5+j+2) ≤ 2 * (1+q) * q^(5+j+1)
+        rw [show 5+j+2 = (5+j+1)+1 by omega, pow_succ]
+        exact le_of_eq (by ring)
+      rw [pow_add] at hj
+      rw [show (2 * (1+q) * q^6) * q^j = 2 * (1+q) * (q^6 * q^j) by ring]
+      by_cases hh : 6+j < n
+      · simp only [v, if_pos hh, abs_mul, abs_of_nonneg (digit_nonneg ε _)]
+        exact (digit_mul_le ε _ (abs_nonneg _)).trans hj
+      · simp only [v, if_neg hh, abs_zero]
+        positivity
+    _ ≤ 17/1000 := by
+      have hgeo := hasSum_geometric_of_lt_one (show 0 ≤ q by norm_num [q]) (show q < 1 by norm_num [q])
+      have hg := hgeo.mul_left (2*(1+q)*q^6)
+      exact (hg.summable.sum_le_tsum _ (fun j _ => by positivity)).trans
+        (by rw [hg.tsum_eq]; norm_num [q])
+
+private theorem sum_round {ι : Type*} [Fintype ι] (d : ι → Bool)
+    (x : ι → ℝ) (c : ι → ℤ) (hc : ∀ j, |x j - (c j : ℝ) / 1000| ≤ 1/1000) :
+    |(∑ j, if d j then x j else 0) - ((∑ j, if d j then c j else 0 : ℤ) : ℝ) / 1000| ≤
+      (Fintype.card ι : ℝ) / 1000 := by
+  rw [Int.cast_sum, Finset.sum_div, ← Finset.sum_sub_distrib]
+  calc
+    _ ≤ ∑ j, |(if d j then x j else 0) - ((if d j then c j else 0 : ℤ) : ℝ) / 1000| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _ : ι, (1 / 1000 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro j _
+      cases hj : d j
+      · simp
+      · simpa [hj] using hc j
+    _ = _ := by simp [div_eq_mul_inv]
+
+private theorem fold_mod_integer (k : ℤ) :
+    (k : ℝ) / 1000 = ((k / 1000 : ℤ) : ℝ) + ((k % 1000 : ℤ) : ℝ) / 1000 := by
+  have h := Int.emod_add_mul_ediv k 1000
+  have hc : ((k % 1000 : ℤ) : ℝ) + 1000 * ((k / 1000 : ℤ) : ℝ) = (k : ℝ) := by exact_mod_cast h
+  linarith only [hc]
+
+private theorem frac_of_small_rounding {x : ℝ} {w : ℤ} {z : ℤ}
+    (hz0 : 0 ≤ z) (hz1 : z < 1000) (hsep : z ≤ 469 ∨ 533 ≤ z)
+    (hx : |x - (w : ℝ) - (z : ℝ) / 1000| ≤ 29 / 1000) :
+    Int.fract x ∉ Set.Icc (499 / 1000) (501 / 1000) := by
+  intro h
+  let b : ℤ := ⌊x⌋ - w
+  have hf : x - (w : ℝ) = Int.fract x + (b : ℝ) := by
+    change x - (w : ℝ) = x - (⌊x⌋ : ℝ) + ((⌊x⌋ - w : ℤ) : ℝ)
+    push_cast
+    ring
+  rw [hf] at hx
+  obtain ⟨hl, hh⟩ := abs_le.mp hx
+  have hab : (499 / 1000 : ℝ) ≤ Int.fract x := h.1
+  have hba : Int.fract x ≤ (501 / 1000 : ℝ) := h.2
+  have hz0' : (0 : ℝ) ≤ (z : ℝ) := by exact_mod_cast hz0
+  have hz1' : (z : ℝ) < 1000 := by exact_mod_cast hz1
+  have hb : b = 0 := by
+    by_contra hne
+    rcases (show b ≤ -1 ∨ 1 ≤ b by omega) with hneg | hpos
+    · have hneg' : (b : ℝ) ≤ -1 := by exact_mod_cast hneg
+      linarith only [hneg', hl, hba, hz0']
+    · have hpos' : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hpos
+      linarith only [hpos', hh, hab, hz1']
+  rw [hb, Int.cast_zero, add_zero] at hl hh
+  rcases hsep with hsmall | hbig
+  · have hs : (z : ℝ) ≤ 469 := by exact_mod_cast hsmall
+    linarith only [hh, hab, hs]
+  · have hs : (533 : ℝ) ≤ (z : ℝ) := by exact_mod_cast hbig
+    linarith only [hl, hba, hs]
+
+private theorem cubic_seven_gap {α : ℝ} (ha : 2 < α) (he : α ^ 3 = 7 * α ^ 2 + 1)
+    {ξ : ℝ} (hξ : ξ ∈ pisotCantorSet α) (n : ℕ) :
+    Int.fract (ξ * α ^ n) ∉ Set.Icc (499 / 1000) (501 / 1000) := by
+  obtain ⟨ε, rfl⟩ := hξ
+  have hα : 1 < α := by linarith
+  let σ : ℕ → Bool := fun j => ε (j+n)
+  obtain ⟨z, hz⟩ := exact_shadow hα n ε
+  obtain ⟨f, hf⟩ := seven_shadow_tail ha he n ε
+  let g : Fin 3 → Bool := fun j => σ j
+  let F : ℤ := ∑ j, if f j then sevenShadow j else 0
+  let G : ℤ := ∑ j, if g j then sevenCantor j else 0
+  have hF : |(∑ j : Fin 6, if f j then shadowError α j else 0) - (F : ℝ) / 1000| ≤ 6/1000 := by
+    simpa [F] using sum_round f (fun j => shadowError α j) sevenShadow (shadow_quant ha he)
+  have hG : |(∑ j : Fin 3, if g j then (1 - α⁻¹) * α⁻¹ ^ (j : ℕ) else 0) - (G : ℝ) / 1000| ≤ 3/1000 := by
+    simpa [G] using sum_round g (fun j => (1 - α⁻¹) * α⁻¹ ^ (j : ℕ)) sevenCantor (cantor_quant ha he)
+  have hforward := exact_forward3 hα σ
+  have hdigit : (∑ j : Fin 3, digit σ j * ((1-α⁻¹)*α⁻¹ ^ (j : ℕ))) =
+      (∑ j : Fin 3, if g j then (1 - α⁻¹) * α⁻¹ ^ (j : ℕ) else 0) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    cases h : σ j <;> simp [digit, g, h]
+  rw [hdigit] at hforward
+  have hbound := cantor_bounds hα (fun j => σ (j+3))
+  have ht : |α⁻¹ ^ 3 * cantorPoint α (fun j => σ (j+3))| ≤ 3/1000 := by
+    have hnon : 0 ≤ (α⁻¹ : ℝ)^3 := by positivity
+    rw [abs_of_nonneg (mul_nonneg hnon hbound.1)]
+    have hv := (rPolyBounds (seven_fraction ha he).1 (seven_fraction ha he).2 3).2
+    exact (mul_le_of_le_one_right hnon hbound.2).trans (hv.trans (by norm_num))
+  have hS := abs_add_le ((∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) -
+        ∑ j : Fin 6, if f j then shadowError α j else 0)
+    ((∑ j : Fin 6, if f j then shadowError α j else 0) - (F : ℝ) / 1000)
+  have hT := abs_add_le (α⁻¹ ^ 3 * cantorPoint α (fun j => σ (j+3)))
+    ((∑ j : Fin 3, if g j then (1 - α⁻¹) * α⁻¹ ^ (j : ℕ) else 0) - (G : ℝ) / 1000)
+  have hS' : |(∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) - (F : ℝ) / 1000| ≤ 23/1000 := by
+    rw [show (∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) - (F : ℝ) / 1000 =
+      ((∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) -
+        ∑ j : Fin 6, if f j then shadowError α j else 0) +
+      ((∑ j : Fin 6, if f j then shadowError α j else 0) - (F : ℝ) / 1000) by ring]
+    linarith only [hS, hf, hF]
+  have hT' : |cantorPoint α σ - (G : ℝ) / 1000| ≤ 6/1000 := by
+    rw [hforward, add_comm (∑ j : Fin 3, if g j then (1 - α⁻¹) * α⁻¹ ^ (j : ℕ) else 0), add_sub_assoc]
+    linarith only [hT, ht, hG]
+  have htotal : |cantorPoint α ε * α ^ n - (z : ℝ) - ((F + G : ℤ) : ℝ) / 1000| ≤ 29/1000 := by
+    rw [hz, Int.cast_add]
+    have h := abs_add_le ((∑ j ∈ Finset.range n, digit ε (n - (j + 1)) * shadowError α j) - (F : ℝ) / 1000)
+      (cantorPoint α σ - (G : ℝ) / 1000)
+    change |(z : ℝ) + cantorPoint α σ + (∑ j ∈ Finset.range n, digit ε (n-(j+1)) * shadowError α j) -
+      (z : ℝ) - ((F : ℝ) + (G : ℝ))/1000| ≤ _
+    rw [show (z : ℝ) + cantorPoint α σ + (∑ j ∈ Finset.range n, digit ε (n-(j+1)) * shadowError α j) -
+        (z : ℝ) - ((F : ℝ) + (G : ℝ)) / 1000 =
+        ((∑ j ∈ Finset.range n, digit ε (n-(j+1)) * shadowError α j) - (F : ℝ) / 1000) +
+        (cantorPoint α σ - (G : ℝ) / 1000) by ring]
+    linarith only [h, hS', hT']
+  let k : ℤ := F + G
+  have hcon : |cantorPoint α ε * α ^ n - ((z + k / 1000 : ℤ) : ℝ) -
+      ((k % 1000 : ℤ) : ℝ) / 1000| ≤ 29/1000 := by
+    change |cantorPoint α ε * α ^ n - (z : ℝ) - (k : ℝ) / 1000| ≤ _ at htotal
+    rw [fold_mod_integer k] at htotal
+    rw [Int.cast_add, ← sub_sub, sub_sub]
+    exact htotal
+  exact frac_of_small_rounding (Int.emod_nonneg _ (by decide)) (Int.emod_lt_of_pos _ (by decide))
+    (seven_integer_gap f g) hcon
+
+private theorem not_equidistributed_of_seven_gap {s : ℕ → ℝ}
+    (h : ∀ n : ℕ, Int.fract (s n) ∉ Set.Icc (499 / 1000) (501 / 1000)) :
+    ¬ IsEquidistributedModuloOne s := by
+  intro he
+  have hlim := he (499/1000) (501/1000) (by norm_num)
+    (Set.Icc_subset_Icc (by norm_num) (by norm_num))
+  have hzero : (fun n : ℕ => (((Finset.range n).filter fun j => Int.fract (s j) ∈
+      Set.Icc (499 / 1000) (501 / 1000)).card : ℝ) / (n : ℝ)) = fun _ => 0 := by
+    funext n
+    simp [h]
+  rw [hzero] at hlim
+  have heq := tendsto_nhds_unique hlim (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0))
+  norm_num at heq
+
+/-- At the coefficient seven, an exact finite digit certificate gives a common gap. -/
+private theorem seven_case :
+    (∃ β : ℝ, 7 < β ∧ β < 8 ∧ β ^ 3 = 7 * β ^ 2 + 1 ∧
+      (minpoly ℚ β).natDegree = 3 ∧ IsPisot β) ∧
+    ∀ α : ℝ, 2 < α → α ^ 3 = 7 * α ^ 2 + 1 →
+      ∀ ξ ∈ pisotCantorSet α,
+        (∀ n : ℕ, Int.fract (ξ * α ^ n) ∉ Set.Icc (499 / 1000) (501 / 1000)) ∧
+        ¬ IsEquidistributedModuloOne (fun n : ℕ => ξ * α ^ (n + 1)) := by
+  constructor
+  · obtain ⟨α, hlo, hhi, hroot⟩ := cubic_exists 7 (by decide)
+    norm_num at hlo hhi
+    have hmin : cubicPolynomial ℚ 7 = minpoly ℚ α := by
+      apply minpoly.eq_of_irreducible_of_monic (cubic_irreducible 7 (by decide)) _ (cubic_monic ℚ 7)
+      rw [cubic_aeval]
+      linarith only [hroot]
+    have hdeg : (minpoly ℚ α).natDegree = 3 := by rw [← hmin, cubic_degree]
+    exact ⟨α, hlo, hhi, by exact_mod_cast hroot, hdeg, cubic_isPisot (by linarith) hroot⟩
+  · intro α ha he ξ hξ
+    have h := cubic_seven_gap ha he hξ
+    exact ⟨h, not_equidistributed_of_seven_gap (fun n => h (n + 1))⟩
+
+-- proof:
+by
+  intro _ _ _
+  refine ⟨seven_case, ?_⟩
+  intro k
+  have hm : 100 ≤ k + 100 := by omega
+  obtain ⟨β, hlo, hhi, hroot, hdeg, hPisot, _⟩ := large_family_exists (k + 100) hm
+  refine ⟨⟨β, hlo, hhi, hroot, hdeg, hPisot⟩, ?_⟩
+  intro a ha hc ξ hξ
+  have hpos : 0 < a ^ 2 := by positivity
+  have hlarge : ((k + 100 : ℕ) : ℝ) < a := by
+    by_contra! h
+    have hmul := mul_le_mul_of_nonneg_right h hpos.le
+    have heq : a * a ^ 2 = a ^ 3 := by ring
+    linarith only [hc, heq, hmul]
+  have hm' : (100 : ℝ) ≤ ((k + 100 : ℕ) : ℝ) := by exact_mod_cast hm
+  have hgap := cubic_gap (hm'.trans hlarge.le) hc ξ hξ
+  exact ⟨hgap, not_equidistributed_of_middle_gap (fun n => hgap (n + 1))⟩
