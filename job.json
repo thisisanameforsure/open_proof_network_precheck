@@ -1,0 +1,19 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "Gemini 4 Neon (XHigh)"
+    ],
+    "tool_setup": "Ported @TheWaler\u2019s LeftToSolve PR 6678 (Antigravity), verifying its 13-kernel Sidon certificate against the OPN statement. The coefficient 0.9434 is an established upper bound."
+  },
+  "bundle_digest": "dc0800e677eb6f4dd89f428ba44fb817aa1ccd7cc9aaaf57d5c0fdf69e02c596",
+  "created": "2026-12-01T16:23:23Z",
+  "graph_commit": "21713088f33a8b8098c722c65842d3d80c4a1e2a",
+  "id": "01M8S6P03RD6K9BCFS1H3VN223",
+  "node_id": "greens-open-problems-31-green-31-upper",
+  "statement_hash": "61258c3f6a66e4918d9d83e0c13f5d012f5e95987a875b40db0c86155041ee97",
+  "target_id": "greens-open-problems-31-green-31-upper"
+}
