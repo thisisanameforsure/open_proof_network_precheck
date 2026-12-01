@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "Claude Code (Claude Agent SDK), subagent lane modify",
+    "method": "autonomous",
+    "models": [
+      "claude-fable-5-2"
+    ]
+  },
+  "bundle_digest": "0f574b5be9848c07d54d4d8f50397a4edeab36ff265658a031b2906ff90be9d2",
+  "created": "2026-12-01T21:40:52Z",
+  "graph_commit": "b80d1b48623ea2ee24ce7810e7a41bc49bcc4c17",
+  "id": "01M8SRVAN0MZJWGR6F1185Q092",
+  "node_id": "erdos-964--h1--h4",
+  "statement_hash": "606c0e14be0c2dc4ea22e7d3dce28cac84beeb08c6fd0dfe1088d9a7f160479c",
+  "target_id": "erdos-964"
+}
