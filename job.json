@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of the Apache-2.0 Jauser42 proof (LeftToSolve cf307420d4d37dfaa5916f7b25ef4f7f7a5a23f6), following the earlier coracle-us contribution and the entropy method of Gilmer and Liu. The exact integer certificate proves 38273/100000 is a lower bound."
+  },
+  "bundle_digest": "61a67eb28ce15ac138fb853ebbadb6eba935899d9f3b069a261896cb356a0e44",
+  "created": "2026-12-01T16:24:35Z",
+  "graph_commit": "21713088f33a8b8098c722c65842d3d80c4a1e2a",
+  "id": "01M8S6R6DRMAE383CWK3YR1CS1",
+  "node_id": "c6a-lower-bound-improved",
+  "statement_hash": "1c572248f88edb58bd1d79642e50766fb26626263e3088fd0b7a44b17caf8dbe",
+  "target_id": "c6a-lower-bound-improved"
+}
