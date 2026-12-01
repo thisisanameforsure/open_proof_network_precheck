@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Adaptation of JamesSlash\u2019s existing Lean formalization of the Kruer\u2013Kohlmeyer\u2013Price construction disproving a linear bound for convex unit distances. Original author, paper and immutable code are credited in the proof."
+  },
+  "bundle_digest": "892e076169904641c8b5fe4920f6d74b119132a41dfbfa420848021d367bc89e",
+  "created": "2026-12-01T15:48:22Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S4NWBGWGWFSE7T99NW79TV",
+  "node_id": "erdos-96",
+  "statement_hash": "adc0f5d0119b4d1d954be2c9e7c97c3abf882794b6115454030fd5f9080abdf1",
+  "target_id": "erdos-96"
+}
