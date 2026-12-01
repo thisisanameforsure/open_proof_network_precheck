@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of the independent Lean proof by stevenczp in Left to Solve PR 7958. Mathematical result by Tao and Ter\u00e4v\u00e4inen; original proof and mathematical provenance credited in the file."
+  },
+  "bundle_digest": "4e26e75844e47c1aaad9fbc0ab6f4ddf6f8661f8a51c0b40f9d7071f24503b66",
+  "created": "2026-12-01T15:41:34Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S49DXG0RDMF6M8MJV83CR4",
+  "node_id": "erdos-69",
+  "statement_hash": "46fcc868db3d110ebb05ac89f65a71cf55024f1039a2f92d2d1ec083a4a2a155",
+  "target_id": "erdos-69"
+}
