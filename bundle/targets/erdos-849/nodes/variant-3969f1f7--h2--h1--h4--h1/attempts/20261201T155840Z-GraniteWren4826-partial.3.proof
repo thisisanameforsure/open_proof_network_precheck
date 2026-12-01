@@ -1,0 +1,195 @@
+-- hole: h_high
+
+private theorem choose_le_half {n r k : ℕ} (hrk : r ≤ k) (hk : k ≤ n / 2) :
+    n.choose r ≤ n.choose k := by
+  induction k with
+  | zero => have h : r = 0 := by omega
+            simp [h]
+  | succ k ih =>
+      rcases lt_or_eq_of_le hrk with hrk | rfl
+      · exact (ih (by omega) (by omega)).trans
+          (Nat.choose_le_succ_of_lt_half_left (by omega))
+      · exact le_rfl
+
+private def bounds : List ℕ :=
+  [2568, 2155, 1835, 1583, 1382, 1218, 1085, 974, 882, 803, 737, 680,
+  631, 588, 551, 518, 489, 463, 440, 420, 401, 385, 370, 357,
+  344, 333, 323, 314, 305, 297, 290, 283, 277, 272, 266, 262,
+  257, 253, 249, 245, 242, 239, 236, 233, 231, 229, 226, 224,
+  223, 221, 219, 218, 216, 215, 214, 213, 212, 211, 210, 209,
+  208, 207, 207, 206, 206, 205, 205, 205, 204, 204, 204, 203,
+  203, 203, 203, 203, 203]
+
+private def cutoff : ℕ := 10 ^ 60
+
+private theorem col_bound : ∀ offset : Fin 77,
+    cutoff < Nat.fast_choose (bounds.getD offset.val 0 + 1) (offset.val + 25) := by decide +kernel
+
+private theorem central_bound : cutoff < Nat.fast_choose 204 102 := by decide
+
+private theorem coords_bounded {n k : ℕ} (hk : 25 ≤ k) (hn : 2 * k ≤ n)
+    (hv : n.choose k ≤ cutoff) : k < 102 ∧ n ≤ bounds.getD (k - 25) 0 := by
+  have hk' : k < 102 := by
+    by_contra h
+    have hc := central_bound
+    rw [← congrFun (congrFun Nat.choose_eq_fast_choose 204) 102] at hc
+    exact (not_le_of_gt hc) ((Nat.choose_le_choose 102 (by omega : 204 ≤ n)).trans
+      ((choose_le_half (by omega : 102 ≤ k) (by omega)).trans hv))
+  refine ⟨hk', ?_⟩
+  by_contra h
+  have hc := col_bound ⟨k - 25, by omega⟩
+  change cutoff < Nat.fast_choose (bounds.getD (k - 25) 0 + 1) (k - 25 + 25) at hc
+  rw [show k - 25 + 25 = k by omega, ← congrFun (congrFun Nat.choose_eq_fast_choose _) _] at hc
+  exact (not_le_of_gt hc) ((Nat.choose_le_choose k (by omega)).trans hv)
+
+private def knownEntries : List (ℕ × ℕ) := [(104, 39), (103, 40)]
+
+private def modulus : ℕ := 4294967291
+
+/-- Enumerate a fixed column by the exact binomial recurrence, storing only the residue. -/
+private def column (bucket k row value : ℕ) : ℕ → List (ℕ × (ℕ × ℕ))
+  | 0 => []
+  | count + 1 =>
+    let residue := value % modulus
+    let rest := column bucket k (row + 1) (value * (row + 1) / (row + 1 - k)) count
+    if residue % 16 = bucket then (residue / 16, (row, k)) :: rest else rest
+
+private theorem mem_column (bucket k row count n : ℕ) (hk : k ≤ row) (hn : row ≤ n)
+    (hc : n < row + count) (hb : n.choose k % modulus % 16 = bucket) :
+    (n.choose k % modulus / 16, (n, k)) ∈ column bucket k row (row.choose k) count := by
+  induction count generalizing row with
+  | zero => omega
+  | succ count ih =>
+    rw [column, Nat.choose_mul_succ_eq, Nat.mul_div_cancel _ (by omega)]
+    by_cases h : n = row
+    · subst n
+      simp [hb]
+    · have hmem := ih (row + 1) (by omega) (by omega) (by omega)
+      split <;> simp [hmem]
+
+private def weightedEntries (bucket : ℕ) : List (ℕ × (ℕ × ℕ)) :=
+  (List.range' 25 77).flatMap fun k =>
+    column bucket k (2 * k) (Nat.fast_choose (2 * k) k) (bounds.getD (k - 25) 0 + 1 - 2 * k)
+
+private theorem mem_weightedEntries {n k : ℕ} (hk : 25 ≤ k) (hn : 2 * k ≤ n)
+    (hv : n.choose k ≤ cutoff) : (n.choose k % modulus / 16, (n, k)) ∈ weightedEntries (n.choose k % modulus % 16) := by
+  obtain ⟨hk', hb⟩ := coords_bounded hk hn hv
+  apply List.mem_flatMap.mpr
+  refine ⟨k, List.mem_range'.mpr ⟨k - 25, by omega, by simp; omega⟩, ?_⟩
+  rw [← congrFun (congrFun Nat.choose_eq_fast_choose _) _]
+  exact mem_column _ k (2 * k) _ n (by omega) hn (by omega) rfl
+
+/-- Equal values always go to the same child. Check both children recursively, and accept a
+remaining group with repeated values only if every entry in the group is on the known list. -/
+private def checkUnique : ℕ → List (ℕ × (ℕ × ℕ)) → Bool
+  | _, [] | _, [_] => true
+  | 0, xs => xs.all fun t => decide (t.2 ∈ knownEntries)
+  | bits + 1, xs =>
+    checkUnique bits (xs.filter fun t => t.1.testBit bits) &&
+      checkUnique bits (xs.filter fun t => !t.1.testBit bits)
+
+private theorem checkUnique_sound (bits : ℕ) (xs : List (ℕ × (ℕ × ℕ)))
+    (h : checkUnique bits xs = true) {a b : ℕ × (ℕ × ℕ)}
+    (ha : a ∈ xs) (hb : b ∈ xs) (hne : a ≠ b) (heq : a.1 = b.1) :
+    a.2 ∈ knownEntries ∧ b.2 ∈ knownEntries := by
+  induction bits generalizing xs with
+  | zero =>
+    cases xs with
+    | nil => simp at ha
+    | cons x xs =>
+      cases xs with
+      | nil =>
+        apply False.elim
+        exact hne ((List.mem_singleton.mp ha).trans (List.mem_singleton.mp hb).symm)
+      | cons y xs =>
+        change (x :: y :: xs).all (fun t => decide (t.2 ∈ knownEntries)) = true at h
+        exact ⟨of_decide_eq_true (List.all_eq_true.mp h a ha),
+          of_decide_eq_true (List.all_eq_true.mp h b hb)⟩
+  | succ bits ih =>
+    cases xs with
+    | nil => simp at ha
+    | cons x xs =>
+      cases xs with
+      | nil =>
+        apply False.elim
+        exact hne ((List.mem_singleton.mp ha).trans (List.mem_singleton.mp hb).symm)
+      | cons y xs =>
+        change (checkUnique bits ((x :: y :: xs).filter fun t => t.1.testBit bits) &&
+          checkUnique bits ((x :: y :: xs).filter fun t => !t.1.testBit bits)) = true at h
+        rw [Bool.and_eq_true] at h
+        cases ht : a.1.testBit bits
+        · have ht' : b.1.testBit bits = false := heq ▸ ht
+          exact ih _ h.2 (List.mem_filter.mpr ⟨ha, by simp [ht]⟩)
+            (List.mem_filter.mpr ⟨hb, by simp [ht']⟩)
+        · have ht' : b.1.testBit bits = true := heq ▸ ht
+          exact ih _ h.1 (List.mem_filter.mpr ⟨ha, ht⟩) (List.mem_filter.mpr ⟨hb, ht'⟩)
+
+private theorem checkedBucket0 : checkUnique 28 (weightedEntries 0) = true := by decide +kernel
+
+private theorem checkedBucket1 : checkUnique 28 (weightedEntries 1) = true := by decide +kernel
+
+private theorem checkedBucket2 : checkUnique 28 (weightedEntries 2) = true := by decide +kernel
+
+private theorem checkedBucket3 : checkUnique 28 (weightedEntries 3) = true := by decide +kernel
+
+private theorem checkedBucket4 : checkUnique 28 (weightedEntries 4) = true := by decide +kernel
+
+private theorem checkedBucket5 : checkUnique 28 (weightedEntries 5) = true := by decide +kernel
+
+private theorem checkedBucket6 : checkUnique 28 (weightedEntries 6) = true := by decide +kernel
+
+private theorem checkedBucket7 : checkUnique 28 (weightedEntries 7) = true := by decide +kernel
+
+private theorem checkedBucket8 : checkUnique 28 (weightedEntries 8) = true := by decide +kernel
+
+private theorem checkedBucket9 : checkUnique 28 (weightedEntries 9) = true := by decide +kernel
+
+private theorem checkedBucket10 : checkUnique 28 (weightedEntries 10) = true := by decide +kernel
+
+private theorem checkedBucket11 : checkUnique 28 (weightedEntries 11) = true := by decide +kernel
+
+private theorem checkedBucket12 : checkUnique 28 (weightedEntries 12) = true := by decide +kernel
+
+private theorem checkedBucket13 : checkUnique 28 (weightedEntries 13) = true := by decide +kernel
+
+private theorem checkedBucket14 : checkUnique 28 (weightedEntries 14) = true := by decide +kernel
+
+private theorem checkedBucket15 : checkUnique 28 (weightedEntries 15) = true := by decide +kernel
+
+private theorem checkedEntries (i : Fin 16) : checkUnique 28 (weightedEntries i.val) = true := by
+  fin_cases i
+  · exact checkedBucket0
+  · exact checkedBucket1
+  · exact checkedBucket2
+  · exact checkedBucket3
+  · exact checkedBucket4
+  · exact checkedBucket5
+  · exact checkedBucket6
+  · exact checkedBucket7
+  · exact checkedBucket8
+  · exact checkedBucket9
+  · exact checkedBucket10
+  · exact checkedBucket11
+  · exact checkedBucket12
+  · exact checkedBucket13
+  · exact checkedBucket14
+  · exact checkedBucket15
+
+-- proof:
+by
+  intro n k m l hk hn hm hkl hval hmax
+  have hmax' : m.choose l ≤ cutoff := hval ▸ hmax
+  have ha := mem_weightedEntries hk hn hmax
+  have hb := mem_weightedEntries (by omega : 25 ≤ l) hm hmax'
+  have hbucket : n.choose k % modulus % 16 = m.choose l % modulus % 16 :=
+    congrArg (fun v => v % modulus % 16) hval
+  rw [← hbucket] at hb
+  have hvalid := checkedEntries ⟨n.choose k % modulus % 16, Nat.mod_lt _ (by decide)⟩
+  have hne : (n.choose k % modulus / 16, (n, k)) ≠ (m.choose l % modulus / 16, (m, l)) := by
+    intro h
+    exact hkl.ne (congrArg (fun t : ℕ × (ℕ × ℕ) => t.2.2) h)
+  obtain ⟨ha', hb'⟩ := checkUnique_sound 28 _ hvalid ha hb hne
+    (congrArg (fun v => v % modulus / 16) hval)
+  simp only [knownEntries, List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at ha' hb'
+  rcases ha' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases hb' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> omega

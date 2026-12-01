@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Original Lean finite verification across the full 10^60 coefficient cap for all pairs with upper column at least 25. Uses a kernel-checked residue sieve for mixed pairs and a sorted collision check for two high columns. One smaller-column case remains open."
+  },
+  "bundle_digest": "e76df2db3d7834975b214254fec945f09b9b840b043c432c2aac03ad66e12bb6",
+  "created": "2026-12-01T15:58:47Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S58YPRS35HH8Y1C8FZ17DJ",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h1",
+  "statement_hash": "00f8b8799edfc64bc48634d2547b5f537d0a01521fa1fd09d3efde69c326cbb4",
+  "target_id": "erdos-849"
+}
