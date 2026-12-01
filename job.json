@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Parameterized extension of the Left to Solve union-closed entropy coupling proof: exact rational endpoint 15501/40501, certified by the Lean kernel. Jon McBee and subsequent contributors credited."
+  },
+  "bundle_digest": "b5bcd4bfc7356d63ec80ce70396bf483e509cde5c57210a4d24396a73d088e6e",
+  "created": "2026-12-01T18:21:20Z",
+  "graph_commit": "9fa49362fc6ba7353524256247e830f4257d6ae9",
+  "id": "01M8SDDZ80S1CBHMM4952B3CKS",
+  "node_id": "c6a-lower-bound-improved",
+  "statement_hash": "1c572248f88edb58bd1d79642e50766fb26626263e3088fd0b7a44b17caf8dbe",
+  "target_id": "c6a-lower-bound-improved"
+}
