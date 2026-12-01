@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "GPT-6.2 Astra"
+    ],
+    "tool_setup": "OPN adaptation of miraleung Formal Conjectures PR 8879, following Gu, with an independent boundary proof for k=1."
+  },
+  "bundle_digest": "a622106302140107ce4520c9a0716422c45afe6004510da34958233fbba67845",
+  "created": "2026-12-01T17:36:32Z",
+  "graph_commit": "9fa49362fc6ba7353524256247e830f4257d6ae9",
+  "id": "01M8SAVY807RG1TRVAVSZBQJZG",
+  "node_id": "variant-6d8b8f65",
+  "statement_hash": "2e68a4690d6fe384035731d6717c07344279e7623270110ef2cd88354edb14bd",
+  "target_id": "erdos-1075"
+}
