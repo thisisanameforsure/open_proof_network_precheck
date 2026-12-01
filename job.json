@@ -1,0 +1,19 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "Claude Opus 5.5"
+    ],
+    "tool_setup": "Attributed integration of Yohann Bearzi\u2019s existing Apache-licensed formalization, already registered with Palomar. Prior solutions of Bagayoko and Lupini and the specific source used are identified in Proof.lean."
+  },
+  "bundle_digest": "8fa213e5a34eb0e47688be4c8cd4e5115a80b6606d5841351b55dccc2948571a",
+  "created": "2026-12-01T16:06:28Z",
+  "graph_commit": "574d4fc6408d927141894dcd7d8c31bf53abebc4",
+  "id": "01M8S5Q0X0F71S3HS3WDQ2W80K",
+  "node_id": "kourovka-1-35c",
+  "statement_hash": "e71b63e87f9f997164cf474ae8e91cc21883d3962f1d1b23861919ced2e35e07",
+  "target_id": "kourovka-1-35c"
+}
