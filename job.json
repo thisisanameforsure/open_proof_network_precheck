@@ -1,0 +1,23 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "New 8-Lipschitz construction using the Kohlmeyer\u2013Kruer substitution and reachable-state argument previously formalized by AkiRA-COM-FP; new tags and step bounds are credited and explained in the proof."
+  },
+  "bundle_digest": "cf6c87c022975e0acf014acbd4019c54ba4cd9f0e4b4e8906ec6f93571e3a34c",
+  "created": "2026-12-01T15:50:32Z",
+  "graph_commit": "917189d7e995f06e3ddde26c19c807dae3f9e5d6",
+  "id": "01M8S4SVA02TYNSJ1MW5WPC9Q9",
+  "node_id": "variant-ed2ec479",
+  "proposal": {
+    "head_sha": "917189d7e995f06e3ddde26c19c807dae3f9e5d6",
+    "pr_number": 2318,
+    "pr_url": "https://github.com/thisisanameforsure/open_proof_network_graph/pull/2318"
+  },
+  "statement_hash": "aedd31f748378b7992129c9ed40c8528d99b9feb598c1699f3d2c1455811d3f4",
+  "target_id": "green-15"
+}
