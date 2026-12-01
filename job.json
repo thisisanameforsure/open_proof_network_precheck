@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Adaptation of PetrouilFan\u2019s existing Apache-2.0 Lean formalization of Johan Land\u2019s infinite graph counterexample. Source and mathematical contributors are credited in Proof.lean."
+  },
+  "bundle_digest": "8071fe0dc9a02419033d721448a66b58a2da9bc3e5809412deaf1372415cf712",
+  "created": "2026-12-01T15:48:43Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S4PGVR6HKP3CNJ8HX2SMQ5",
+  "node_id": "erdos-740",
+  "statement_hash": "e5db800b5b93ec13a6c202e02490aa7d4174ccc9024198d92f7cdc417781ea13",
+  "target_id": "erdos-740"
+}
