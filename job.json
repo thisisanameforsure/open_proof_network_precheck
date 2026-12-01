@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Haowei Li with Codex. Independent certified short-prime cover verifies 139047 selected primes by exact gcd and a common-multiple proof. It proves the optimal uniform ratio 2010881/2010760 and the largest strict integer denominator 16617. Adjacent certificates are grouped to reduce concurrent declarations after a runner thread-creation failure."
+  },
+  "bundle_digest": "d7818cba2e02f7494b336efd4020f2663cd36847d93eb43a5c192c67cfe261b0",
+  "created": "2026-12-01T21:00:32Z",
+  "graph_commit": "cb521986fbc4a0cbea7670ad86384459cd19edfb",
+  "id": "01M8SPHFC0BR0YBK2K63MGDQDE",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h2--h3--h2--h2--h1--h2",
+  "statement_hash": "a1186269424b7b49dac4ad7ffa5c1f816dde49ea3e637de5b66f1030e3b45947",
+  "target_id": "erdos-849"
+}
