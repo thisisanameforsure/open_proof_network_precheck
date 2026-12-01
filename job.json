@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "A port of the Howe\u2013Huffman\u2013Kohlmeyer\u2013Kruer construction (Hexagon 2611.00749), using the Apache-licensed Lean proof by dk8827. This proves the quantitative variant with its fixed 1/100000 gap."
+  },
+  "bundle_digest": "f2a2ceb24866c763cb131032c68a3e2a698cded89667665852a4d4f8d05c5645",
+  "created": "2026-12-01T16:07:55Z",
+  "graph_commit": "574d4fc6408d927141894dcd7d8c31bf53abebc4",
+  "id": "01M8S5SNVR1FF16EP2Y4KR0PXP",
+  "node_id": "variant-6a7e81a5",
+  "statement_hash": "b4be76026e4ee2312fdcde1195e4043215b70a24814ff5f3e3bae6e46fc1d5a7",
+  "target_id": "erdos-573"
+}
