@@ -1,0 +1,162 @@
+-- hole: hC
+/-- (Lean only; the paper uses it silently) d(∏ pᵢ^eᵢ) = ∏ (eᵢ + 1) for distinct primes pᵢ. -/
+private theorem Opn.card_divisors_prod_prime_pow (k : ℕ) (P : Fin k → ℕ) (e : Fin k → ℕ)
+    (hP : ∀ i, (P i).Prime) (hinj : Function.Injective P) :
+    (∏ i, P i ^ e i).divisors.card = ∏ i, (e i + 1) := by
+  rw [← ArithmeticFunction.sigma_zero_apply,
+    ArithmeticFunction.isMultiplicative_sigma.map_prod]
+  · exact Finset.prod_congr rfl fun i _ => ArithmeticFunction.sigma_zero_apply_prime_pow (hP i)
+  · intro i _ j _ hij
+    exact Nat.Coprime.pow _ _ ((Nat.coprime_primes (hP i) (hP j)).mpr fun h => hij (hinj h))
+
+/-- (Lean only) a product of powers of numbers each coprime to n is coprime to n. -/
+private theorem Opn.coprime_prod_pow_left (k : ℕ) (P : Fin k → ℕ) (e : Fin k → ℕ) (n : ℕ)
+    (h : ∀ i, Nat.Coprime (P i) n) : Nat.Coprime (∏ i, P i ^ e i) n :=
+  Nat.Coprime.prod_left fun i _ => Nat.Coprime.pow_left _ (h i)
+
+/-- The four divisor counts of the paper's display (lines 176–180) that split, with a = 2b,
+b = 2AB: d is multiplicative on coprime factors, d(2) = 2 and d(4) = 3. The two counts
+d(a+1), d(a/2+1) are left alone: they cancel. -/
+private theorem Opn.split_counts (b A B r₂ r₃ : ℕ) (hb : b = 2 * (A * B))
+    (hA : Nat.Coprime A 2) (hB : Nat.Coprime B 2) (h2 : Nat.Coprime r₂ 2) (h3 : Nat.Coprime r₃ 2)
+    (hAB : Nat.Coprime (A * r₂) B) (hAB3 : Nat.Coprime A (B * r₃))
+    (hr2 : Nat.Coprime r₂ (b + 1)) (hr3 : Nat.Coprime r₃ (2 * b + 1)) :
+    ((2 * b + 2) * r₂).divisors.card = 2 * ((b + 1).divisors.card * r₂.divisors.card) ∧
+    (b * r₃).divisors.card = 2 * (A.divisors.card * (B * r₃).divisors.card) ∧
+    (2 * b * r₂).divisors.card = 3 * ((A * r₂).divisors.card * B.divisors.card) ∧
+    ((2 * b + 1) * r₃).divisors.card = (2 * b + 1).divisors.card * r₃.divisors.card := by
+  have d2 : (Nat.divisors 2).card = 2 := by decide
+  have d4 : (Nat.divisors 4).card = 3 := by decide
+  -- a/2 + 1 = b + 1 is odd, because b is even
+  have hb1 : Nat.Coprime 2 (b + 1) :=
+    Nat.isCoprime_iff_coprime.mp ⟨-(A * B : ℤ), 1, by rw [hb]; push_cast; ring⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · -- d((a+2) r₂) = d(2) d(a/2+1) d(r₂)
+    have e : (2 * b + 2) * r₂ = 2 * ((b + 1) * r₂) := by ring
+    rw [e, Nat.Coprime.card_divisors_mul (Nat.Coprime.mul_right hb1 h2.symm),
+      Nat.Coprime.card_divisors_mul hr2.symm, d2]
+  · -- d((a/2) r₃) = d(2) d(A) d(B r₃)
+    have e : b * r₃ = 2 * (A * (B * r₃)) := by rw [hb]; ring
+    rw [e, Nat.Coprime.card_divisors_mul
+        (Nat.Coprime.mul_right hA.symm (Nat.Coprime.mul_right hB.symm h3.symm)),
+      Nat.Coprime.card_divisors_mul hAB3, d2]
+  · -- d(a r₂) = d(4) d(A r₂) d(B)
+    have e : 2 * b * r₂ = 4 * ((A * r₂) * B) := by rw [hb]; ring
+    have h4 : ∀ n : ℕ, Nat.Coprime n 2 → Nat.Coprime 4 n := fun n hn =>
+      (Nat.Coprime.pow_left 2 hn.symm : Nat.Coprime (2 ^ 2) n)
+    rw [e, Nat.Coprime.card_divisors_mul
+        (Nat.Coprime.mul_right (Nat.Coprime.mul_right (h4 A hA) (h4 r₂ h2)) (h4 B hB)),
+      Nat.Coprime.card_divisors_mul hAB, d4]
+  · -- d((a+1) r₃) = d(a+1) d(r₃)
+    exact Nat.Coprime.card_divisors_mul hr3.symm
+
+/-- The cancellation in the paper's display (lines 176–180): the unknown counts D₁ = d(a+1) and
+D = d(a/2+1) appear once above and once below. -/
+private theorem Opn.quotient_cancel (D₁ D d₂ d₃ dA dB dA₂ dB₃ : ℚ) (hD₁ : D₁ ≠ 0) (hD : D ≠ 0)
+    (h₃ : d₃ ≠ 0) (hA₂ : dA₂ ≠ 0) (hB : dB ≠ 0) :
+    D₁ * (2 * (D * d₂)) * (2 * (dA * dB₃)) / ((3 * (dA₂ * dB)) * (D₁ * d₃) * D) =
+      4 / 3 * (dA * d₂ / dA₂) * (dB₃ / (dB * d₃)) := by
+  field_simp
+  ring
+
+-- proof:
+by
+  intro k l P Q x y u v hP hQ hPinj hQinj hPQ hxy huv b r₂ r₃ hb hr₂ hr₃
+  -- Paper (line 168): p₁..p_k, q₁..q_l distinct odd primes; a = 4∏pᵢ^xᵢ∏qⱼ^uⱼ, i.e. b = a/2 = 2AB.
+  have hPp : ∀ i, (P i).Prime := fun i => (hP i).1
+  have hQp : ∀ j, (Q j).Prime := fun j => (hQ j).1
+  -- (Lean only) an odd prime is coprime to 2
+  have hP2 : ∀ i, Nat.Coprime (P i) 2 := fun i =>
+    (Nat.coprime_primes (hPp i) Nat.prime_two).mpr (hP i).2
+  have hQ2 : ∀ j, Nat.Coprime (Q j) 2 := fun j =>
+    (Nat.coprime_primes (hQp j) Nat.prime_two).mpr (hQ j).2
+  have hPQc : ∀ i j, Nat.Coprime (P i) (Q j) := fun i j =>
+    (Nat.coprime_primes (hPp i) (hQp j)).mpr (hPQ i j)
+  -- (Lean only) every pᵢ and qⱼ divides b, since xᵢ, uⱼ ≥ 1
+  have hPb : ∀ i, P i ∣ b := by
+    intro i
+    rw [hb]
+    exact Dvd.dvd.mul_left (Dvd.dvd.mul_right (Dvd.dvd.trans (dvd_pow_self _ (hxy i).1.ne')
+      (Finset.dvd_prod_of_mem (fun i => P i ^ x i) (Finset.mem_univ i))) _) _
+  have hQb : ∀ j, Q j ∣ b := by
+    intro j
+    rw [hb]
+    exact Dvd.dvd.mul_left (Dvd.dvd.mul_left (Dvd.dvd.trans (dvd_pow_self _ (huv j).1.ne')
+      (Finset.dvd_prod_of_mem (fun j => Q j ^ u j) (Finset.mem_univ j))) _) _
+  -- a = 2b is coprime to a + 1, and a/2 = b is coprime to a/2 + 1 (consecutive integers)
+  have hb1 : Nat.Coprime b (2 * b + 1) :=
+    Nat.isCoprime_iff_coprime.mp ⟨-2, 1, by push_cast; ring⟩
+  have hb2 : Nat.Coprime b (b + 1) :=
+    Nat.isCoprime_iff_coprime.mp ⟨-1, 1, by push_cast; ring⟩
+  -- Paper (line 173): "(rᵢ, aᵢ) = (rᵢ, 2) = (rᵢ, rⱼ) = 1 for i ≠ j, as required."
+  have c22 : Nat.Coprime r₂ 2 := by
+    rw [hr₂]; exact Opn.coprime_prod_pow_left k P y 2 hP2
+  have c32 : Nat.Coprime r₃ 2 := by
+    rw [hr₃]; exact Opn.coprime_prod_pow_left l Q v 2 hQ2
+  have c23 : Nat.Coprime r₂ r₃ := by
+    rw [hr₂, hr₃]
+    exact Opn.coprime_prod_pow_left k P y _ fun i =>
+      (Opn.coprime_prod_pow_left l Q v _ fun j => (hPQc i j).symm).symm
+  have c2a : Nat.Coprime r₂ (2 * b + 1) := by
+    rw [hr₂]
+    exact Opn.coprime_prod_pow_left k P y _ fun i => Nat.Coprime.coprime_dvd_left (hPb i) hb1
+  have c2b : Nat.Coprime r₂ (b + 1) := by
+    rw [hr₂]
+    exact Opn.coprime_prod_pow_left k P y _ fun i => Nat.Coprime.coprime_dvd_left (hPb i) hb2
+  have c3a : Nat.Coprime r₃ (2 * b + 1) := by
+    rw [hr₃]
+    exact Opn.coprime_prod_pow_left l Q v _ fun j => Nat.Coprime.coprime_dvd_left (hQb j) hb1
+  have c3b : Nat.Coprime r₃ (2 * b + 2) := by
+    rw [hr₃]
+    refine Opn.coprime_prod_pow_left l Q v _ fun j => ?_
+    have e : 2 * b + 2 = 2 * (b + 1) := by ring
+    rw [e]
+    exact Nat.Coprime.mul_right (hQ2 j) (Nat.Coprime.coprime_dvd_left (hQb j) hb2)
+  refine ⟨⟨Nat.coprime_two_right.mp c22, Nat.coprime_two_right.mp c32, c23, c2a, c3b⟩, ?_⟩
+  -- Paper (lines 176–180): the displayed identity. First the six divisor counts.
+  have hA2 : Nat.Coprime (∏ i, P i ^ x i) 2 := Opn.coprime_prod_pow_left k P x 2 hP2
+  have hB2 : Nat.Coprime (∏ j, Q j ^ u j) 2 := Opn.coprime_prod_pow_left l Q u 2 hQ2
+  -- A·r₂ = ∏ pᵢ^(xᵢ+yᵢ) and B·r₃ = ∏ qⱼ^(uⱼ+vⱼ)
+  have eA : (∏ i, P i ^ x i) * r₂ = ∏ i, P i ^ (x i + y i) := by
+    rw [hr₂, ← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun i _ => (pow_add _ _ _).symm
+  have eB : (∏ j, Q j ^ u j) * r₃ = ∏ j, Q j ^ (u j + v j) := by
+    rw [hr₃, ← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun j _ => (pow_add _ _ _).symm
+  have hAB : Nat.Coprime ((∏ i, P i ^ x i) * r₂) (∏ j, Q j ^ u j) := by
+    rw [eA]
+    exact Opn.coprime_prod_pow_left k P _ _ fun i =>
+      (Opn.coprime_prod_pow_left l Q u _ fun j => (hPQc i j).symm).symm
+  have hAB3 : Nat.Coprime (∏ i, P i ^ x i) ((∏ j, Q j ^ u j) * r₃) := by
+    rw [eB]
+    exact Opn.coprime_prod_pow_left k P _ _ fun i =>
+      (Opn.coprime_prod_pow_left l Q _ _ fun j => (hPQc i j).symm).symm
+  obtain ⟨s1, s2, s3, s4⟩ :=
+    Opn.split_counts b _ _ r₂ r₃ hb hA2 hB2 c22 c32 hAB hAB3 c2b c3a
+  -- d of a product of distinct prime powers: ∏ (exponent + 1)
+  have dA := Opn.card_divisors_prod_prime_pow k P x hPp hPinj
+  have dr₂ := Opn.card_divisors_prod_prime_pow k P y hPp hPinj
+  have dA₂ := Opn.card_divisors_prod_prime_pow k P (fun i => x i + y i) hPp hPinj
+  have dB := Opn.card_divisors_prod_prime_pow l Q u hQp hQinj
+  have dr₃ := Opn.card_divisors_prod_prime_pow l Q v hQp hQinj
+  have dB₃ := Opn.card_divisors_prod_prime_pow l Q (fun j => u j + v j) hQp hQinj
+  rw [← hr₂] at dr₂
+  rw [← hr₃] at dr₃
+  rw [eA, dA₂, dB] at s3
+  rw [dA, eB, dB₃] at s2
+  rw [dr₂] at s1
+  rw [dr₃] at s4
+  rw [mul_one, mul_one, s1, s2, s3, s4]
+  push_cast
+  -- the unknown counts d(a+1), d(a/2+1) cancel
+  rw [Opn.quotient_cancel]
+  · -- what is left is 4/3 ∏ f(xᵢ,yᵢ) ∏ f(uⱼ,vⱼ)⁻¹, factor by factor
+    congr 1
+    · congr 1
+      rw [Finset.prod_div_distrib, Finset.prod_mul_distrib]
+    · rw [Finset.prod_div_distrib, Finset.prod_mul_distrib]
+  · exact Nat.cast_ne_zero.mpr (Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr (by omega)⟩).ne'
+  · exact Nat.cast_ne_zero.mpr (Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr (by omega)⟩).ne'
+  · exact Finset.prod_ne_zero_iff.mpr fun j _ => by positivity
+  · exact Finset.prod_ne_zero_iff.mpr fun i _ => by positivity
+  · exact Finset.prod_ne_zero_iff.mpr fun j _ => by positivity

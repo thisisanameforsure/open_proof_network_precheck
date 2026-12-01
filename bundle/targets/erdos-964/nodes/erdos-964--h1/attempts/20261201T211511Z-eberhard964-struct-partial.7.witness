@@ -1,0 +1,8 @@
+-- hole: hP
+import Mathlib
+
+theorem witness : ∃ (k : ℕ) (l : ℕ) (x : Fin k → ℕ) (y : Fin k → ℕ) (u : Fin l → ℕ) (v : Fin l → ℕ),
+  (∀ (i : Fin k), (0 : ℕ) < x i ∧ (0 : ℕ) < y i) ∧ ∀ (j : Fin l), (0 : ℕ) < u j ∧ (0 : ℕ) < v j :=
+  -- one factor of each kind, all exponents 1 (the value 4/3 · f(1,1) / f(1,1))
+  ⟨1, 1, fun _ => 1, fun _ => 1, fun _ => 1, fun _ => 1,
+    fun _ => ⟨Nat.one_pos, Nat.one_pos⟩, fun _ => ⟨Nat.one_pos, Nat.one_pos⟩⟩

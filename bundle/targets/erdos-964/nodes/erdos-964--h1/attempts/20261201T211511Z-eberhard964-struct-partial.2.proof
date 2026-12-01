@@ -1,0 +1,65 @@
+-- hole: hS
+-- proof:
+by
+  intro b r₁ r₂ r₃ C x hb hr₁ hr₂ hr₃ hC
+  -- (Lean only; the paper uses it silently in each displayed equality.)  If every prime factor
+  -- of `m` is at most `C` and `p₁ ≠ p₂` are primes above `C`, then d(m p₁ p₂) = 4 d(m):
+  -- d is multiplicative on coprime arguments and d(p) = 2 for a prime p.
+  have key : ∀ m p₁ p₂ : ℕ, (∀ p : ℕ, p.Prime → p ∣ m → p ≤ C) →
+      p₁.Prime → p₂.Prime → p₁ ≠ p₂ → C < p₁ → C < p₂ →
+      (m * (p₁ * p₂)).divisors.card = m.divisors.card * 4 := by
+    intro m p₁ p₂ hm h₁ h₂ hne hC₁ hC₂
+    have c₁ : Nat.Coprime m p₁ :=
+      ((Nat.Prime.coprime_iff_not_dvd h₁).2 fun hd => absurd (hm p₁ h₁ hd) (by omega)).symm
+    have c₂ : Nat.Coprime m p₂ :=
+      ((Nat.Prime.coprime_iff_not_dvd h₂).2 fun hd => absurd (hm p₂ h₂ hd) (by omega)).symm
+    have c₁₂ : Nat.Coprime p₁ p₂ := (Nat.coprime_primes h₁ h₂).2 hne
+    rw [Nat.Coprime.card_divisors_mul (Nat.Coprime.mul_right c₁ c₂),
+      Nat.Coprime.card_divisors_mul c₁₂, h₁.divisors, h₂.divisors,
+      Finset.card_pair h₁.ne_one.symm, Finset.card_pair h₂.ne_one.symm]
+  -- (Lean only.)  The quotient form: both sides pick up the same factor 4, which cancels.
+  have ratio : ∀ N D m m' p₁ p₂ q₁ q₂ : ℕ,
+      (∀ p : ℕ, p.Prime → p ∣ m → p ≤ C) → (∀ p : ℕ, p.Prime → p ∣ m' → p ≤ C) →
+      p₁.Prime → p₂.Prime → p₁ ≠ p₂ → C < p₁ → C < p₂ →
+      q₁.Prime → q₂.Prime → q₁ ≠ q₂ → C < q₁ → C < q₂ →
+      N = m * (p₁ * p₂) → D = m' * (q₁ * q₂) →
+      (N.divisors.card : ℚ) / (D.divisors.card : ℚ) =
+        (m.divisors.card : ℚ) / (m'.divisors.card : ℚ) := by
+    intro N D m m' p₁ p₂ q₁ q₂ hm hm' h₁ h₂ hne hC₁ hC₂ k₁ k₂ kne kC₁ kC₂ hN hD
+    rw [hN, hD, key m p₁ p₂ hm h₁ h₂ hne hC₁ hC₂, key m' q₁ q₂ hm' k₁ k₂ kne kC₁ kC₂]
+    push_cast
+    exact mul_div_mul_right _ _ (by norm_num)
+  -- "let C be the largest prime factor of a₁a₂a₃r₁r₂r₃" (line 129): a prime dividing a product
+  -- of some of these six numbers divides the whole product, so is at most C.
+  have sub : ∀ m : ℕ, m ∣ (2 * b) * (2 * b + 1) * (2 * b + 2) * r₁ * r₂ * r₃ →
+      ∀ p : ℕ, p.Prime → p ∣ m → p ≤ C := fun m hm p hp hpm => hC p hp (hpm.trans hm)
+  refine ⟨?_, ?_, ?_⟩
+  · -- Lines 130–133: L₁/r₁, L₂/r₂ ∈ E₂(C), n = a₁ L₂(x); n + 1 = a₂ L₁(x) because
+    -- a₂ L₁ − a₁ L₂ = 1 (line 127).
+    rintro ⟨⟨p₁, p₂, h₁, h₂, hne, hC₁, hC₂, e₁⟩, ⟨q₁, q₂, k₁, k₂, kne, kC₁, kC₂, e₂⟩⟩
+    refine ratio _ _ ((2 * b + 1) * r₁) (2 * b * r₂) p₁ p₂ q₁ q₂
+      (sub _ ⟨2 * b * (2 * b + 2) * r₂ * r₃, by ring⟩)
+      (sub _ ⟨(2 * b + 1) * (2 * b + 2) * r₁ * r₃, by ring⟩)
+      h₁ h₂ hne hC₁ hC₂ k₁ k₂ kne kC₁ kC₂ ?_ ?_
+    · -- d(n+1) = d(a₂ L₁(x)) = d(a₂ r₁ p₁ p₂)
+      rw [mul_assoc (2 * b + 1) r₁, ← e₁]; ring
+    · -- d(n) = d(a₁ L₂(x)) = d(a₁ r₂ q₁ q₂)
+      rw [mul_assoc (2 * b) r₂, ← e₂]
+  · -- Lines 134–137: L₂/r₂, L₃/r₃ ∈ E₂(C), n = a₂ L₃(x); n + 1 = a₃ L₂(x) because
+    -- a₃ L₂ − a₂ L₃ = 1.
+    rintro ⟨⟨p₁, p₂, h₁, h₂, hne, hC₁, hC₂, e₁⟩, ⟨q₁, q₂, k₁, k₂, kne, kC₁, kC₂, e₂⟩⟩
+    refine ratio _ _ ((2 * b + 2) * r₂) ((2 * b + 1) * r₃) p₁ p₂ q₁ q₂
+      (sub _ ⟨2 * b * (2 * b + 1) * r₁ * r₃, by ring⟩)
+      (sub _ ⟨2 * b * (2 * b + 2) * r₁ * r₂, by ring⟩)
+      h₁ h₂ hne hC₁ hC₂ k₁ k₂ kne kC₁ kC₂ ?_ ?_
+    · rw [mul_assoc (2 * b + 2) r₂, ← e₁]; ring
+    · rw [mul_assoc (2 * b + 1) r₃, ← e₂]
+  · -- Lines 138–141: L₁/r₁, L₃/r₃ ∈ E₂(C), n = ½a₁ L₃(x); n + 1 = ½a₃ L₁(x) because
+    -- ½a₃ L₁ − ½a₁ L₃ = 1.  Here ½a₁ = b and ½a₃ = b + 1, which divide a₁ and a₃.
+    rintro ⟨⟨p₁, p₂, h₁, h₂, hne, hC₁, hC₂, e₁⟩, ⟨q₁, q₂, k₁, k₂, kne, kC₁, kC₂, e₂⟩⟩
+    refine ratio _ _ ((b + 1) * r₁) (b * r₃) p₁ p₂ q₁ q₂
+      (sub _ ⟨2 * (2 * b) * (2 * b + 1) * r₂ * r₃, by ring⟩)
+      (sub _ ⟨2 * (2 * b + 1) * (2 * b + 2) * r₁ * r₂, by ring⟩)
+      h₁ h₂ hne hC₁ hC₂ k₁ k₂ kne kC₁ kC₂ ?_ ?_
+    · rw [mul_assoc (b + 1) r₁, ← e₁]; ring
+    · rw [mul_assoc b r₃, ← e₂]

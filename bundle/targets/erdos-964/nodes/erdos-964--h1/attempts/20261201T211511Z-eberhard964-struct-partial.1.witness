@@ -1,0 +1,12 @@
+-- hole: hT
+import Mathlib
+
+theorem witness : ∃ (a : Fin (3 : ℕ) → ℕ) (r : Fin (3 : ℕ) → ℕ) (C : ℕ),
+  (∀ (i : Fin (3 : ℕ)), (0 : ℕ) < a i) ∧
+    (∀ (i : Fin (3 : ℕ)), (0 : ℕ) < r i) ∧
+      (∀ (i : Fin (3 : ℕ)), (r i).gcd (a i) = (1 : ℕ)) ∧
+        (∀ (i j : Fin (3 : ℕ)), i ≠ j → (↑(r i) : ℤ).gcd ((↑(a i) : ℤ) - (↑(a j) : ℤ)) = (1 : ℕ)) ∧
+          ∀ (i j : Fin (3 : ℕ)), i ≠ j → (r i).gcd (r j) = (1 : ℕ) :=
+  -- the forms x + 1, 2x + 1, 3x + 1 with r₁ = r₂ = r₃ = 1 and C = 0: every gcd is gcd(1, ·) = 1
+  ⟨fun i => i.val + 1, fun _ => 1, 0, fun i => Nat.succ_pos _, fun _ => Nat.one_pos,
+    fun _ => by simp, fun _ _ _ => by simp, fun _ _ _ => by simp⟩

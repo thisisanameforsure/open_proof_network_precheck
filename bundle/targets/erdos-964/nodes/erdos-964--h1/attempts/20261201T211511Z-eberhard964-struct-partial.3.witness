@@ -1,0 +1,15 @@
+-- hole: hO
+import Mathlib
+
+theorem witness : ∃ (b : ℕ) (r₁ : ℕ) (r₂ : ℕ) (r₃ : ℕ),
+  (0 : ℕ) < b ∧
+    Odd r₁ ∧
+      Odd r₂ ∧
+        Odd r₃ ∧
+          r₁.Coprime r₂ ∧
+            r₁.Coprime r₃ ∧
+              r₂.Coprime r₃ ∧
+                r₁.Coprime ((2 : ℕ) * b) ∧ r₂.Coprime ((2 : ℕ) * b + (1 : ℕ)) ∧ r₃.Coprime ((2 : ℕ) * b + (2 : ℕ)) :=
+  -- b = 1 (so a = 2, 3, 4) and r₁ = r₂ = r₃ = 1
+  ⟨1, 1, 1, 1, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    by decide, by decide, by decide⟩

@@ -1,0 +1,103 @@
+-- hole: hQ
+-- The paper's f(x, y) = (x+1)(y+1)/(x+y+1) at the pair z = (x, y) (line 170), as a function.
+private def Opn.gf (z : ℕ × ℕ) : ℚ :=
+  (((z.1 : ℚ) + 1) * ((z.2 : ℚ) + 1)) / ((z.1 : ℚ) + (z.2 : ℚ) + 1)
+
+-- "q is in G": q is a product of values of f divided by another such product (line 181).
+private def Opn.Rep (q : ℚ) : Prop :=
+  ∃ N D : List (ℕ × ℕ), (∀ z ∈ N, 0 < z.1 ∧ 0 < z.2) ∧ (∀ z ∈ D, 0 < z.1 ∧ 0 < z.2) ∧
+    q = (N.map Opn.gf).prod / (D.map Opn.gf).prod
+
+-- G is a subgroup: it contains 1 (not said in the paper; the Lean's bookkeeping).
+private theorem Opn.rep_one : Opn.Rep 1 :=
+  ⟨[], [], by simp, by simp, by simp⟩
+
+-- G is a subgroup: closed under products (concatenate the lists).
+private theorem Opn.rep_mul {a b : ℚ} (ha : Opn.Rep a) (hb : Opn.Rep b) : Opn.Rep (a * b) := by
+  obtain ⟨N₁, D₁, hN₁, hD₁, rfl⟩ := ha
+  obtain ⟨N₂, D₂, hN₂, hD₂, rfl⟩ := hb
+  refine ⟨N₁ ++ N₂, D₁ ++ D₂, ?_, ?_, ?_⟩
+  · intro z hz
+    rcases List.mem_append.mp hz with h | h
+    · exact hN₁ z h
+    · exact hN₂ z h
+  · intro z hz
+    rcases List.mem_append.mp hz with h | h
+    · exact hD₁ z h
+    · exact hD₂ z h
+  · rw [List.map_append, List.map_append, List.prod_append, List.prod_append, div_mul_div_comm]
+
+-- G is a subgroup: closed under inverses (swap the two lists).
+private theorem Opn.rep_inv {a : ℚ} (ha : Opn.Rep a) : Opn.Rep a⁻¹ := by
+  obtain ⟨N, D, hN, hD, rfl⟩ := ha
+  exact ⟨D, N, hD, hN, by rw [inv_div]⟩
+
+-- every value f(x, y), x, y ≥ 1, is in G (a generator).
+private theorem Opn.rep_f (x y : ℕ) (hx : 0 < x) (hy : 0 < y) :
+    Opn.Rep ((((x : ℚ) + 1) * ((y : ℚ) + 1)) / ((x : ℚ) + (y : ℚ) + 1)) :=
+  ⟨[(x, y)], [], by simp [hx, hy], by simp, by simp [Opn.gf]⟩
+
+-- Paper, last paragraph: "It suffices to prove that G contains every prime number p, which
+-- we prove by induction on p."
+-- Stated for every positive integer n so that the paper's "x + 1 is a product of primes
+-- smaller than p" is the strong induction hypothesis itself.
+private theorem Opn.rep_nat : ∀ n : ℕ, 0 < n → Opn.Rep (n : ℚ) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    -- n = 1: the empty product (not in the paper)
+    by_cases h1 : n = 1
+    · subst h1
+      simpa using Opn.rep_one
+    -- "First, 2 = f(2,3) ∈ G."
+    by_cases h2 : n = 2
+    · subst h2
+      have h := Opn.rep_f 2 3 (by norm_num) (by norm_num)
+      convert h using 1
+      norm_num
+    by_cases hp : n.Prime
+    · -- "Next, if p = 2x+1 > 2 then, since x+1 is a product of primes smaller than p, we have
+      -- p = (x+1)^2 / f(x, x) ∈ G by induction." An odd prime is 2x + 1 with x ≥ 1.
+      obtain ⟨x, hx⟩ := hp.odd_of_ne_two h2
+      have hx1 : 0 < x := by omega
+      -- x + 1 < p, so x + 1 ∈ G by the induction hypothesis
+      have ih1 := ih (x + 1) (by omega) (by omega)
+      -- p = (x+1)^2 / f(x, x)
+      have h := Opn.rep_mul (Opn.rep_mul ih1 ih1) (Opn.rep_inv (Opn.rep_f x x hx1 hx1))
+      convert h using 1
+      subst hx
+      push_cast
+      field_simp
+      ring
+    · -- n composite: a product of two smaller positive integers (the paper's reduction to
+      -- primes, which it does not write out)
+      have h2n : 2 ≤ n := by omega
+      have hlt : n.minFac < n := (Nat.not_prime_iff_minFac_lt h2n).mp hp
+      have hm2 : 2 ≤ n.minFac := (Nat.minFac_prime h1).two_le
+      have hdvd : n.minFac ∣ n := Nat.minFac_dvd n
+      have hk0 : 0 < n / n.minFac := Nat.div_pos (Nat.le_of_dvd hn hdvd) (by omega)
+      have hkn : n / n.minFac < n := Nat.div_lt_self hn (by omega)
+      have hprod : n = n.minFac * (n / n.minFac) := (Nat.mul_div_cancel' hdvd).symm
+      have h := Opn.rep_mul (ih n.minFac hlt (by omega)) (ih (n / n.minFac) hkn hk0)
+      convert h using 1
+      exact_mod_cast hprod
+
+-- Paper, last paragraph: "We claim that G = Q_{>0}" — a positive rational is a quotient of two
+-- positive integers, each a product of primes (the paper leaves this step unsaid).
+private theorem Opn.rep_rat (q : ℚ) (hq : 0 < q) : Opn.Rep q := by
+  have hnum : 0 < q.num := Rat.num_pos.mpr hq
+  have h1 := Opn.rep_nat q.num.toNat (by omega)
+  have h2 := Opn.rep_inv (Opn.rep_nat q.den q.den_pos)
+  have h := Opn.rep_mul h1 h2
+  convert h using 1
+  have e : ((q.num.toNat : ℕ) : ℚ) = (q.num : ℚ) := by
+    have h3 : ((q.num.toNat : ℕ) : ℤ) = q.num := Int.toNat_of_nonneg hnum.le
+    exact_mod_cast congrArg (Int.cast : ℤ → ℚ) h3
+  rw [e, ← div_eq_mul_inv, Rat.num_div_den]
+-- proof:
+by
+  -- Paper, last paragraph: "We claim that G = Q_{>0}". The helper `Opn.rep_rat` above; `Opn.Rep` unfolds to the
+  -- statement.
+  intro q hq
+  exact Opn.rep_rat q hq

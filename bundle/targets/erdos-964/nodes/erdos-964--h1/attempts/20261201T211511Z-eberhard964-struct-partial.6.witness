@@ -1,0 +1,21 @@
+-- hole: hC
+import Mathlib
+
+theorem witness : ∃ (k : ℕ) (l : ℕ) (P : Fin k → ℕ) (Q : Fin l → ℕ) (x : Fin k → ℕ) (y : Fin k → ℕ) (u : Fin l → ℕ) (v : Fin l → ℕ) (b :
+  ℕ) (r₂ : ℕ) (r₃ : ℕ),
+  (∀ (i : Fin k), Nat.Prime (P i) ∧ P i ≠ (2 : ℕ)) ∧
+    (∀ (j : Fin l), Nat.Prime (Q j) ∧ Q j ≠ (2 : ℕ)) ∧
+      Function.Injective P ∧
+        Function.Injective Q ∧
+          (∀ (i : Fin k) (j : Fin l), P i ≠ Q j) ∧
+            (∀ (i : Fin k), (0 : ℕ) < x i ∧ (0 : ℕ) < y i) ∧
+              (∀ (j : Fin l), (0 : ℕ) < u j ∧ (0 : ℕ) < v j) ∧
+                b = (2 : ℕ) * ((∏ i : Fin k, P i ^ x i) * ∏ j : Fin l, Q j ^ u j) ∧
+                  r₂ = ∏ i : Fin k, P i ^ y i ∧ r₃ = ∏ j : Fin l, Q j ^ v j :=
+  -- one prime of each kind, p₁ = 3 and q₁ = 5, all exponents 1: a = 4·3·5 = 60 (b = 30),
+  -- (r₁, r₂, r₃) = (1, 3, 5)
+  ⟨1, 1, fun _ => 3, fun _ => 5, fun _ => 1, fun _ => 1, fun _ => 1, fun _ => 1, 30, 3, 5,
+    fun _ => ⟨Nat.prime_three, by norm_num⟩, fun _ => ⟨Nat.prime_five, by norm_num⟩,
+    Function.injective_of_subsingleton _, Function.injective_of_subsingleton _,
+    fun _ _ => by norm_num, fun _ => ⟨Nat.one_pos, Nat.one_pos⟩, fun _ => ⟨Nat.one_pos, Nat.one_pos⟩,
+    by simp, by simp, by simp⟩

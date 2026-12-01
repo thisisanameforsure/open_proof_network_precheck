@@ -1,0 +1,13 @@
+-- hole: hS
+import Mathlib
+
+theorem witness : ∃ (b : ℕ) (r₁ : ℕ) (r₂ : ℕ) (r₃ : ℕ) (C : ℕ) (x : ℕ),
+  (0 : ℕ) < b ∧
+    (0 : ℕ) < r₁ ∧
+      (0 : ℕ) < r₂ ∧
+        (0 : ℕ) < r₃ ∧
+          ∀ (p : ℕ),
+            Nat.Prime p → p ∣ (2 : ℕ) * b * ((2 : ℕ) * b + (1 : ℕ)) * ((2 : ℕ) * b + (2 : ℕ)) * r₁ * r₂ * r₃ → p ≤ C :=
+  -- b = 1 (a = 2), r₁ = r₂ = r₃ = 1, C = 24 = 2·3·4, x = 0: a prime dividing 24 is at most 24
+  ⟨1, 1, 1, 1, 24, 0, Nat.one_pos, Nat.one_pos, Nat.one_pos, Nat.one_pos,
+    fun p _ hd => Nat.le_of_dvd (by norm_num) hd⟩
