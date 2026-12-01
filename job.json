@@ -1,0 +1,19 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "claude-fable-5-2"
+    ],
+    "tool_setup": "Port of sho-404\u2019s existing Lean proof, Left to Solve PR 520, originally produced using Claude Code. This proves the formal ratio-floor variant of Bugeaud 10.6. See the proof for attribution and source."
+  },
+  "bundle_digest": "4c5f8c8aaebfb5017b73620d0441989e722ca8f74122c043fcbb0ef6ee04f1a9",
+  "created": "2026-12-01T15:31:33Z",
+  "graph_commit": "fca7ced8c6c6ff971e8d4f95646ccb96dda07c5c",
+  "id": "01M8S3Q3086FK1MV366HJE9K25",
+  "node_id": "problem-10-6-variant-1",
+  "statement_hash": "c78f90c144ae5705ab3c13b62404b183c4e6a0bb4845c5ef130066c7d51b827c",
+  "target_id": "problem-10-6-variant-1"
+}
