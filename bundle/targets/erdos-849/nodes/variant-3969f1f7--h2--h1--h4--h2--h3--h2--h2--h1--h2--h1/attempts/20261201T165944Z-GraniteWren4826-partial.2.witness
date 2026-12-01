@@ -1,0 +1,5 @@
+import Mathlib
+
+-- hole: h_lower
+
+theorem witness : ∃ q : ℕ, 1427 < q ∧ q ≤ 10 ^ 19 ∧ Nat.Prime q := ⟨1429, by norm_num⟩

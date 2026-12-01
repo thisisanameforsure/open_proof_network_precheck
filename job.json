@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Mathlib formalization reducing the B\u00fcthe interval statement to finite prime-jump, left-limit and terminal-endpoint checks. The three numerical bounds remain unproved."
+  },
+  "bundle_digest": "12caeae54b4a2c73fc25abf9cfd3960b143cc0cd9e1e905c1e04e9b893be94de",
+  "created": "2026-12-01T16:59:52Z",
+  "graph_commit": "7141bf105d19a967ce6ffc190d05e646aec5ec29",
+  "id": "01M8S8RST0NPMG1E5G327JZ09Z",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h2--h3--h2--h2--h1--h2--h1",
+  "statement_hash": "a803c11feafdc348c4bcf92587c20a1765173513dae85c9179fd10e6760dd6bc",
+  "target_id": "erdos-849"
+}
