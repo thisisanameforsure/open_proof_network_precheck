@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Full registered Erd\u0151s 156 theorem, with credit to the Conjectures.io small maximal Sidon set construction and Left to Solve port. Haowei Li with Codex ported the four records and added the parity-sensitive count 2N+2M <= t^3+t for every maximal set of size t, where M counts mixed-parity pairs, and the resulting bound for the minimum."
+  },
+  "bundle_digest": "0cca637f8cce006212b2ea7b445f8e8fc4e507d7290d2aeb48e0186145d280e4",
+  "created": "2026-12-01T21:53:54Z",
+  "graph_commit": "b80d1b48623ea2ee24ce7810e7a41bc49bcc4c17",
+  "id": "01M8SSK6AGQ456QHQSHCDT3APD",
+  "node_id": "erdos-156",
+  "statement_hash": "4da05f2eb3a4915c171ede59d17c8c922e46b057b8e31ae4c44c0560265832b4",
+  "target_id": "erdos-156"
+}
