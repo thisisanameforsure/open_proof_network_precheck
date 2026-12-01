@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "The finite graph construction is by Liam Kruer and Jensen Kohlmeyer, incorporating work of Ema Skottov\u00e1 and Raphael Steiner; upstream Lean adaptation by @MrSeizy. Haowei Li with Codex ported the three records, verified the exact registered theorem and proved the degree lower bound (k-1)(r+1), neighborhood-color multiplicity, and corresponding order and edge lower bounds for every witness."
+  },
+  "bundle_digest": "d301e415375a0c63fdb9dedafe4b804b4eee0122c806e44c3f6f9b45715f8cdb",
+  "created": "2026-12-01T21:15:15Z",
+  "graph_commit": "cb521986fbc4a0cbea7670ad86384459cd19edfb",
+  "id": "01M8SQCDNRZ5J8R247E55W9326",
+  "node_id": "erdos-944",
+  "statement_hash": "ea904dcb8bcf1348dba18729da33fdcca3be81ea1cf3a77331d4a7e8174fe377",
+  "target_id": "erdos-944"
+}
