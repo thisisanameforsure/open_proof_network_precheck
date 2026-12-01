@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port and extension of the LeftToSolve R2 reduction by @paynebrowning (Apache-2.0). Reduces the exact real-speed statement to a single restricted integer-speed case; the carried witness establishes that the case is nonempty."
+  },
+  "bundle_digest": "acc0bae18f40bab05c059c26eefb5e94e58a284e356010e8d0b0d85dfcd52b07",
+  "created": "2026-12-01T16:48:06Z",
+  "graph_commit": "87c2b650a35018e595f7ed4c24b42f911770e2ec",
+  "id": "01M8S838BG29S2DAC0D974ZJEE",
+  "node_id": "lonely-runner-conjecture",
+  "statement_hash": "ac87b96a2ee2db94d6879f4eac6533be2898f1cc538b18afca5907566fc39994",
+  "target_id": "lonely-runner-conjecture"
+}

@@ -1,0 +1,18 @@
+import Mathlib
+
+-- hole: h_integral
+
+theorem witness : ∃ (n : ℕ) (speed : Fin n ↪ ℝ) (lonely : Fin n → ℝ → Prop)
+    (r : Fin n) (k : ℕ) (w : Fin k → ℕ),
+    (∀ (r : Fin n) (t : ℝ), lonely r t ↔
+      ∀ (r2 : Fin n), r2 ≠ r → dist (t * speed r : UnitAddCircle) (t * speed r2) ≥ 1 / (n : ℝ)) ∧
+    4 ≤ k ∧ (∀ i : Fin k, 0 < w i) ∧ StrictMono w ∧
+    Finset.univ.gcd w = 1 ∧
+    (∀ i₀ : Fin k, (Finset.univ.erase i₀).gcd w = 1) ∧
+    (∃ i : Fin k, (k + 1) ∣ w i) ∧
+    (∃ i j : Fin k, i.val + 1 = j.val ∧ j.val + 1 < k ∧ (k - 1) * w j < 2 * k * w i) := by
+  refine ⟨1, ⟨fun _ => 0, fun a b _ => Subsingleton.elim a b⟩, _, 0, 4, ![1, 2, 3, 5],
+    fun _ _ => Iff.rfl, by decide, by decide, ?_, by decide, by decide,
+    ⟨3, by decide⟩, ⟨0, 1, by decide, by decide, by decide⟩⟩
+  change ∀ i j : Fin 4, i < j → (![1, 2, 3, 5] : Fin 4 → ℕ) i < (![1, 2, 3, 5] : Fin 4 → ℕ) j
+  decide
