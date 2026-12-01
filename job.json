@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "GPT-6.2 Astra"
+    ]
+  },
+  "bundle_digest": "00f0ed35e4ee11931c8dedddff2b9c8502bd26f6a6ff127f0bab6285c57f73fc",
+  "created": "2026-12-01T17:12:34Z",
+  "graph_commit": "7141bf105d19a967ce6ffc190d05e646aec5ec29",
+  "id": "01M8S9G1YGDJ5R2PKV6ECJ0X1N",
+  "node_id": "erdos-1050--h1-v2--h1",
+  "statement_hash": "d213eca70958b38863a41cab1df234430dd3907b92acb6963e95862e25e97b1d",
+  "target_id": "erdos-1050"
+}
