@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Pinned local Lean 4.33.1 and mathlib, compiler-resolved private helpers. Extends the credited OpenAI and AItoBit independence estimate by a shared constant for all smaller clique sizes and the edge-endpoint bound, including empty graphs."
+  },
+  "bundle_digest": "a5375c908fd890e141d1e483eb21df7f70b891a48a26c8684248266489d930ab",
+  "created": "2026-12-01T19:00:52Z",
+  "graph_commit": "c1e145ce8fe03f094a0f4e25ff701da759d33c2a",
+  "id": "01M8SFPBN0EVBYYWWZ4C8EWJY7",
+  "node_id": "erdos-802",
+  "statement_hash": "d6f80141c515e6e052aaeb012b561b78490f43119fb473f9a86ca68ce913bcc8",
+  "target_id": "erdos-802"
+}
