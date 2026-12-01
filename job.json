@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of PetrouilFan\u2019s formalization of Johan Land\u2019s graph construction, with uncountable chromatic number and all triangle-free subgraphs countably colorable. Original paper and immutable LTS source are credited in the file."
+  },
+  "bundle_digest": "95002915d059a637294d452c735dab6e4187b9251b19333ec5f58257163d7000",
+  "created": "2026-12-01T16:19:58Z",
+  "graph_commit": "21713088f33a8b8098c722c65842d3d80c4a1e2a",
+  "id": "01M8S6FQXGRP9HWJJP2W1RFACA",
+  "node_id": "variant-58e58aea",
+  "statement_hash": "4d5d763a90982bc468180551f987ec9a595311cfa3adf6390fdc8bcdd8ef9637",
+  "target_id": "erdos-740"
+}
