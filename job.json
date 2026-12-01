@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "An 8-Lipschitz construction using new tags and a parity invariant in the Kohlmeyer\u2013Kruer substitution. Credits to the original mathematical authors and AkiRA-COM-FP in Proof.lean."
+  },
+  "bundle_digest": "c76f67c70ce9ab00900b54ba8de7104f09e1d976b3e702e52e1d8279cf3c7443",
+  "created": "2026-12-01T16:06:32Z",
+  "graph_commit": "574d4fc6408d927141894dcd7d8c31bf53abebc4",
+  "id": "01M8S5Q4T0BNZAVAHZXPQNFARQ",
+  "node_id": "variant-ed2ec479",
+  "statement_hash": "aedd31f748378b7992129c9ed40c8528d99b9feb598c1699f3d2c1455811d3f4",
+  "target_id": "green-15"
+}
