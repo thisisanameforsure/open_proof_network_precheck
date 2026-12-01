@@ -1,0 +1,22 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Lai-Lim-Ren and Maxence Faldor / marcusbuffett, with original Lean proof of dimension monotonicity by coordinate projection and a section, and OPN adaptation."
+  },
+  "bundle_digest": "f175ddc4fcb618dc2488c1d1464abea59559f0addefa800392a01d4a8c9d454b",
+  "created": "2026-12-01T18:41:45Z",
+  "graph_commit": "ce2628a8e7c71adcdeb3826ad4c93e6fb9c7745e",
+  "id": "01M8SEKBH8H8BNHX1YRAXBM2E9",
+  "node_id": "variant-b272bcdc",
+  "proposal": {
+    "head_sha": "ce2628a8e7c71adcdeb3826ad4c93e6fb9c7745e",
+    "pr_number": 2336,
+    "pr_url": "https://github.com/thisisanameforsure/open_proof_network_graph/pull/2336"
+  },
+  "statement_hash": "067f31ffe23dc3328285cda5818757a6c62f6f05b3a7cb125d1ace8b4e20b8d7",
+  "target_id": "pierce-birkhoff-conjecture"
+}
