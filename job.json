@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Qiyuan Gu's quantitative finite hypergraph counterexample. Adapted with attribution from Marcus Buffett's LeftToSolve formalization at 245bd2f90e5161f93c97f65e1e07c889bec65fd7."
+  },
+  "bundle_digest": "f48baa2bfbf1b9389bcf0e7def134faa18b8bdc75d196eb7382944cf2c93af76",
+  "created": "2026-12-01T16:38:36Z",
+  "graph_commit": "188696412b79253796273f741f14a89423029eee",
+  "id": "01M8S7HVQ086ZBN208N40WHB31",
+  "node_id": "variant-6d8b8f65",
+  "statement_hash": "2e68a4690d6fe384035731d6717c07344279e7623270110ef2cd88354edb14bd",
+  "target_id": "erdos-1075"
+}
