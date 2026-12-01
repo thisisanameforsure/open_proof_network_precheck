@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Howe, Huffman, Kohlmeyer and Kruer provided the upstream proof. Haowei Li with OpenAI Codex integrated it with the registry, factored estimates into kernel-sized lemmas and proved a quantitative double-counting lower bound for rainbow subsets."
+  },
+  "bundle_digest": "48dd19032d7c495fa7d2d061b604850aa06920234499e28855ce9fba714a1d6c",
+  "created": "2026-12-01T20:07:20Z",
+  "graph_commit": "a601d0332e65af7747942121c106f31066e68171",
+  "id": "01M8SKG260M83BMREE194ZYNZ8",
+  "node_id": "erdos-1088",
+  "statement_hash": "15b917f64cfce48125afd89025892cff52b994a46e50a3c3d761c0dfc42fe06e",
+  "target_id": "erdos-1088"
+}
