@@ -1,0 +1,3 @@
+-- hole: h_sparse
+
+theorem witness : ∃ n : ℕ, 343868 ≤ n := ⟨343868, le_rfl⟩

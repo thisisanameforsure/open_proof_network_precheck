@@ -1,0 +1,20 @@
+-- hole: h_criterion
+import Mathlib
+import Defs.Local
+
+open PollocksConjecture
+
+/-- The criterion applies to 17 using the residual interval `[16, 16]`.
+Here 16 is the sum of the tetrahedral numbers 10, 4, 1 and 1. -/
+theorem witness :
+    ∃ n lo hi start : ℕ, lo ≤ hi ∧ hi ≤ n ∧ n ≤ hi + tetrahedral start ∧
+      lo + tetrahedral (start + (Set.Icc lo hi ∩ NotSumOfFourTetrahedral).ncard) ≤ n := by
+  have h16 : (16 : ℕ) ∉ NotSumOfFourTetrahedral := by
+    intro h
+    exact h ![3, 2, 1, 1] (by decide)
+  have hempty : Set.Icc (16 : ℕ) 16 ∩ NotSumOfFourTetrahedral = ∅ := by
+    ext m
+    simp [h16]
+  refine ⟨17, 16, 16, 1, by decide, by decide, by decide, ?_⟩
+  rw [hempty, Set.ncard_empty]
+  decide

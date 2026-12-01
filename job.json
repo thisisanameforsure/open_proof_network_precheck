@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "An exception-count reduction using disjoint tetrahedral shifts, with the finite five-term verification through 343867 adapted from @Genbox, LeftToSolve PR 275. See also @ppleskov PR 27912 and the literature of Chou\u2013Deng and Lin et al. The infinite bound on four-term exceptions remains open."
+  },
+  "bundle_digest": "b8bca2d7240ccd9025a899177a10637b304583b0993ced7fc13a1a181cd3f99c",
+  "created": "2026-12-01T16:50:24Z",
+  "graph_commit": "87c2b650a35018e595f7ed4c24b42f911770e2ec",
+  "id": "01M8S87F40VS5Y7J84TCCCNPW0",
+  "node_id": "pollock-tetrahedral",
+  "statement_hash": "eba6a2f0dfcb1b60f9043fb7198ab2358f2eb66199a498215284ab10e2e805e1",
+  "target_id": "pollock-tetrahedral"
+}

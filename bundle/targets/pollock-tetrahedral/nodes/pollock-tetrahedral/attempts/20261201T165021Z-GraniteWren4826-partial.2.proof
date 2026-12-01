@@ -1,0 +1,68 @@
+-- hole: h_initial
+
+/-
+Shift-and-OR bitset construction adapted from Left to Solve (https://lefttosolve.com).
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Original construction credited to GitHub @Genbox, using Claude Opus 5.5 in Claude Code.
+https://github.com/lefttosolve2/open-math-agents/pull/275
+https://github.com/lefttosolve2/open-math-agents/blob/a67f78214a5b7e2ae04f896a9794dafe8aa42944/proofs/PollocksConjecture.pollock_tetrahedral.ncard_exceptions.lean
+Changes: use five rounds to decide five-term coverage directly, without enumerating
+four-term exceptions, and use the Open Proof Network's definition of tetrahedral numbers.
+The same finite range was certified independently by @ppleskov (Claude Opus 5.5, Claude Code)
+at https://github.com/lefttosolve2/open-math-agents/pull/27912.
+-/
+
+private def extendTetrahedralSums (bits : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => extendTetrahedralSums bits k ||| (bits <<< PollocksConjecture.tetrahedral k)
+
+private theorem extendTetrahedralSums_bit (bits bound n : ℕ) :
+    (extendTetrahedralSums bits bound).testBit n = true ↔
+      ∃ k < bound, PollocksConjecture.tetrahedral k ≤ n ∧
+        bits.testBit (n - PollocksConjecture.tetrahedral k) = true := by
+  induction bound with
+  | zero => simp [extendTetrahedralSums]
+  | succ bound ih =>
+    simp only [extendTetrahedralSums, Nat.testBit_lor, Bool.or_eq_true, ih,
+      Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
+    constructor
+    · rintro (⟨k, hk, h⟩ | ⟨hle, hbit⟩)
+      · exact ⟨k, by omega, h⟩
+      · exact ⟨bound, by omega, hle, hbit⟩
+    · rintro ⟨k, hk, h⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+      · exact Or.inl ⟨k, hk, h⟩
+      · exact Or.inr h
+
+private def tetrahedralSumsMask : ℕ → ℕ
+  | 0 => 1
+  | r + 1 => extendTetrahedralSums (tetrahedralSumsMask r) 127
+
+private theorem tetrahedralSumsMask_sound (r n : ℕ) (h : (tetrahedralSumsMask r).testBit n = true) :
+    ∃ f : Fin r → ℕ, n = ∑ i, PollocksConjecture.tetrahedral (f i) := by
+  induction r generalizing n with
+  | zero =>
+    refine ⟨Fin.elim0, ?_⟩
+    change (1 : ℕ).testBit n = true at h
+    rw [show (1 : ℕ) = 2 ^ 0 from rfl, Nat.testBit_two_pow, decide_eq_true_eq] at h
+    simpa using h.symm
+  | succ r ih =>
+    rw [tetrahedralSumsMask, extendTetrahedralSums_bit] at h
+    obtain ⟨k, _, hk, hrest⟩ := h
+    obtain ⟨f, hf⟩ := ih _ hrest
+    refine ⟨Fin.snoc f k, ?_⟩
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.snoc_castSucc, Fin.snoc_last]
+    omega
+
+private theorem tetrahedralSumsMask_initial :
+    tetrahedralSumsMask 5 &&& (2 ^ 343868 - 1) = 2 ^ 343868 - 1 := by
+  decide +kernel
+
+-- proof:
+by
+  intro n hn
+  apply tetrahedralSumsMask_sound 5 n
+  have h := congrArg (fun m : ℕ => m.testBit n) tetrahedralSumsMask_initial
+  simpa [Nat.testBit_land, Nat.testBit_two_pow_sub_one, show n < 343868 by omega] using h
