@@ -1,0 +1,5 @@
+import Mathlib
+
+-- hole: h_pell
+
+theorem witness : ∃ n m : ℕ, 4 ≤ n ∧ 8 ≤ m ∧ n.choose 2 = m.choose 4 ∧ n.choose 2 ≤ 10 ^ 60 := ⟨21, 10, by decide +kernel⟩

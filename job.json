@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Original low-column reduction carrying the (2,4) Pell proof and nearby-row classification. One far-row hole remains."
+  },
+  "bundle_digest": "11b4d3ab114cfb78a94313bcd9aea9757582e64daa23dcf869263b1f82a8a0ba",
+  "created": "2026-12-01T16:45:19Z",
+  "graph_commit": "87c2b650a35018e595f7ed4c24b42f911770e2ec",
+  "id": "01M8S7Y58RS5SNRZK6GEFCRQVT",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h1--h1",
+  "statement_hash": "a536d2fcb95f5c932ae76efd9008fc8c91099fce3bf0da14e084217c2d0cad79",
+  "target_id": "erdos-849"
+}

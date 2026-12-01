@@ -1,0 +1,255 @@
+-- hole: h_near
+
+private theorem choose_le_half {n r k : ℕ} (hrk : r ≤ k) (hk : k ≤ n / 2) :
+    n.choose r ≤ n.choose k := by
+  induction k with
+  | zero => have h : r = 0 := by omega
+            simp [h]
+  | succ k ih =>
+      rcases lt_or_eq_of_le hrk with hrk | rfl
+      · exact (ih (by omega) (by omega)).trans
+          (Nat.choose_le_succ_of_lt_half_left (by omega))
+      · exact le_rfl
+
+
+/-- A row increment contributes at most the final entry of the previous column. -/
+private theorem choose_gap_le (m d j : ℕ) :
+    (m + d).choose (j + 1) ≤ m.choose (j + 1) + d * (m + d).choose j := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [Nat.add_succ, Nat.choose_succ_succ]
+    calc
+      _ ≤ (m + d).choose j + (m.choose (j + 1) + d * (m + d).choose j) :=
+        Nat.add_le_add_left ih _
+      _ = m.choose (j + 1) + (d + 1) * (m + d).choose j := by ring
+      _ ≤ _ := Nat.add_le_add_left
+        (Nat.mul_le_mul_left _ (Nat.choose_le_choose j (Nat.le_succ _))) _
+
+private theorem next_choose_gt_multiple {m k t : ℕ}
+    (h : t * (k + 1) < m - k) (hk : k ≤ m) :
+    t * m.choose k < m.choose (k + 1) := by
+  have hp : 0 < m.choose k := Nat.choose_pos hk
+  have hmul : (t * m.choose k) * (k + 1) < m.choose (k + 1) * (k + 1) := by
+    rw [Nat.choose_succ_right_eq]
+    calc
+      _ = m.choose k * (t * (k + 1)) := by ring
+      _ < _ := Nat.mul_lt_mul_of_pos_left h hp
+  exact Nat.lt_of_mul_lt_mul_right hmul
+
+private theorem smaller_column_larger_row {n k m l : ℕ} (hkl : k < l)
+    (hm : 2 * l ≤ m) (heq : n.choose k = m.choose l) : m < n := by
+  by_contra! hnm
+  have h1 : m.choose k < m.choose (k + 1) := by
+    simpa using next_choose_gt_multiple (m := m) (k := k) (t := 1) (by omega) (by omega)
+  exact (Nat.ne_of_lt ((Nat.choose_le_choose k hnm).trans_lt
+    (h1.trans_le (choose_le_half (by omega : k + 1 ≤ l) (by omega))))) heq
+
+private theorem choose_gap_le_twice_of_factor {m d k : ℕ}
+    (hk : 2 ≤ k) (hs : 0 < m + d - (k - 1)) (hfactor : 2 * d * k ≤ m + d - (k - 1)) :
+    (m + d).choose k ≤ 2 * m.choose k := by
+  have hindex : k - 1 + 1 = k := by omega
+  have hratio := Nat.choose_succ_right_eq (m + d) (k - 1)
+  rw [hindex] at hratio
+  have hprev : 2 * (d * (m + d).choose (k - 1)) ≤ (m + d).choose k := by
+    apply Nat.le_of_mul_le_mul_right _ hs
+    calc
+      _ = (2 * d) * ((m + d).choose (k - 1) * (m + d - (k - 1))) := by ring
+      _ = (m + d).choose k * (2 * d * k) := by rw [← hratio]; ring
+      _ ≤ _ := Nat.mul_le_mul_left _ hfactor
+  have hsum := choose_gap_le m d (k - 1)
+  rw [hindex] at hsum
+  omega
+
+
+private theorem choose_gap_le_twice {m d k : ℕ}
+    (hk : 2 ≤ k) (hd : d ≤ k) (hm : (2 * k + 1) * k ≤ m) :
+    (m + d).choose k ≤ 2 * m.choose k := by
+  have hm' : 2 * k * k + k ≤ m := by
+    convert hm using 1; ring
+  apply choose_gap_le_twice_of_factor hk (by omega)
+  have hprod := Nat.mul_le_mul_right k (Nat.mul_le_mul_left 2 hd)
+  omega
+
+private theorem relative_closeness_reduces {n k m l : ℕ}
+    (hk : 2 ≤ k) (hkl : k < l) (hm : 2 * l ≤ m) (heq : n.choose k = m.choose l)
+    (hrel : 2 * (n - m) * k + k ≤ n + 1) : n ≤ m + k := by
+  have hmn := smaller_column_larger_row hkl hm heq
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn.le
+  have hrel' : 2 * d * k + k ≤ m + d + 1 := by simpa using hrel
+  have hlarge : m < 3 * k + 3 := by
+    by_contra! hfar
+    have hle := choose_gap_le_twice_of_factor (m := m) (d := d) hk (by omega) (by omega)
+    have hnxt := next_choose_gt_multiple (m := m) (k := k) (t := 2) (by omega) (by omega)
+    exact (Nat.ne_of_lt (hle.trans_lt (hnxt.trans_le
+      (choose_le_half (by omega : k + 1 ≤ l) (by omega))))) heq
+  have hd : d ≤ k := by
+    by_contra! hdk
+    have hdk' : k + 1 ≤ d := hdk
+    have hprod := Nat.mul_le_mul_right d hk
+    nlinarith only [hrel', hlarge, hdk', hprod, hk]
+  omega
+
+private def rowBound (k : ℕ) : ℕ := (2 * k + 2) * k
+
+private theorem rowBound_mono {k l : ℕ} (h : k ≤ l) : rowBound k ≤ rowBound l :=
+  Nat.mul_le_mul (by omega) h
+
+private theorem close_rows_bounded {n k m l : ℕ} (hk : 2 ≤ k) (hkl : k < l)
+    (hm : 2 * l ≤ m) (hnear : n ≤ m + k) (heq : n.choose k = m.choose l) :
+    n < rowBound k ∧ m < rowBound l := by
+  have hmn := smaller_column_larger_row hkl hm heq
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn.le
+  have hd : d ≤ k := by omega
+  have hsmall : m < (2 * k + 1) * k := by
+    by_contra! hlarge
+    have hthree : 3 * k + 3 ≤ m := by
+      have hkk := Nat.mul_le_mul_left k hk
+      nlinarith only [hkk, hlarge, hk]
+    have hnxt := next_choose_gt_multiple (m := m) (k := k) (t := 2) (by omega) (by omega)
+    have hle := choose_gap_le_twice hk hd hlarge
+    exact (Nat.ne_of_lt (hle.trans_lt (hnxt.trans_le
+      (choose_le_half (by omega : k + 1 ≤ l) (by omega))))) heq
+  have hrow : m + d < rowBound k := by
+    rw [rowBound, show (2 * k + 2) * k = (2 * k + 1) * k + k by ring]
+    omega
+  exact ⟨hrow, (Nat.le_add_right m d).trans_lt (hrow.trans_le (rowBound_mono hkl.le))⟩
+
+private def knownEntries : List (ℕ × ℕ) := [(15, 5), (14, 6)]
+
+private def modulus : ℕ := 1073741789
+
+/-- Enumerate a fixed column by the exact binomial recurrence, storing only the residue. -/
+private def column (bucket k row value : ℕ) : ℕ → List (ℕ × (ℕ × ℕ))
+  | 0 => []
+  | count + 1 =>
+    let residue := value % modulus
+    let rest := column bucket k (row + 1) (value * (row + 1) / (row + 1 - k)) count
+    if residue % 8 = bucket then (residue / 8, (row, k)) :: rest else rest
+
+private theorem mem_column (bucket k row count n : ℕ) (hk : k ≤ row) (hn : row ≤ n)
+    (hc : n < row + count) (hb : n.choose k % modulus % 8 = bucket) :
+    (n.choose k % modulus / 8, (n, k)) ∈ column bucket k row (row.choose k) count := by
+  induction count generalizing row with
+  | zero => omega
+  | succ count ih =>
+    rw [column, Nat.choose_mul_succ_eq, Nat.mul_div_cancel _ (by omega)]
+    by_cases h : n = row
+    · subst n
+      simp [hb]
+    · have hmem := ih (row + 1) (by omega) (by omega) (by omega)
+      split <;> simp [hmem]
+
+
+private def weightedEntries (bucket : ℕ) : List (ℕ × (ℕ × ℕ)) :=
+  (List.range' 2 23).flatMap fun k =>
+    column bucket k (2 * k) (Nat.fast_choose (2 * k) k) (rowBound k - 2 * k)
+
+private theorem mem_weightedEntries {n k : ℕ} (hk : 2 ≤ k) (hk' : k < 25)
+    (hn : 2 * k ≤ n) (hBound : n < rowBound k) :
+    (n.choose k % modulus / 8, (n, k)) ∈ weightedEntries (n.choose k % modulus % 8) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨k, List.mem_range'.mpr ⟨k - 2, by omega, by simp; omega⟩, ?_⟩
+  rw [← congrFun (congrFun Nat.choose_eq_fast_choose _) _]
+  exact mem_column _ k (2 * k) _ n (by omega) hn (by omega) rfl
+
+/-- Equal values always go to the same child. Check both children recursively, and accept a
+remaining group with repeated values only if every entry in the group is on the known list. -/
+private def checkUnique : ℕ → List (ℕ × (ℕ × ℕ)) → Bool
+  | _, [] | _, [_] => true
+  | 0, xs => xs.all fun t => decide (t.2 ∈ knownEntries)
+  | bits + 1, xs =>
+    checkUnique bits (xs.filter fun t => t.1.testBit bits) &&
+      checkUnique bits (xs.filter fun t => !t.1.testBit bits)
+
+private theorem checkUnique_sound (bits : ℕ) (xs : List (ℕ × (ℕ × ℕ)))
+    (h : checkUnique bits xs = true) {a b : ℕ × (ℕ × ℕ)}
+    (ha : a ∈ xs) (hb : b ∈ xs) (hne : a ≠ b) (heq : a.1 = b.1) :
+    a.2 ∈ knownEntries ∧ b.2 ∈ knownEntries := by
+  induction bits generalizing xs with
+  | zero =>
+    cases xs with
+    | nil => simp at ha
+    | cons x xs =>
+      cases xs with
+      | nil =>
+        apply False.elim
+        exact hne ((List.mem_singleton.mp ha).trans (List.mem_singleton.mp hb).symm)
+      | cons y xs =>
+        change (x :: y :: xs).all (fun t => decide (t.2 ∈ knownEntries)) = true at h
+        exact ⟨of_decide_eq_true (List.all_eq_true.mp h a ha),
+          of_decide_eq_true (List.all_eq_true.mp h b hb)⟩
+  | succ bits ih =>
+    cases xs with
+    | nil => simp at ha
+    | cons x xs =>
+      cases xs with
+      | nil =>
+        apply False.elim
+        exact hne ((List.mem_singleton.mp ha).trans (List.mem_singleton.mp hb).symm)
+      | cons y xs =>
+        change (checkUnique bits ((x :: y :: xs).filter fun t => t.1.testBit bits) &&
+          checkUnique bits ((x :: y :: xs).filter fun t => !t.1.testBit bits)) = true at h
+        rw [Bool.and_eq_true] at h
+        cases ht : a.1.testBit bits
+        · have ht' : b.1.testBit bits = false := heq ▸ ht
+          exact ih _ h.2 (List.mem_filter.mpr ⟨ha, by simp [ht]⟩)
+            (List.mem_filter.mpr ⟨hb, by simp [ht']⟩)
+        · have ht' : b.1.testBit bits = true := heq ▸ ht
+          exact ih _ h.1 (List.mem_filter.mpr ⟨ha, ht⟩) (List.mem_filter.mpr ⟨hb, ht'⟩)
+
+private theorem checkedBucket0 : checkUnique 27 (weightedEntries 0) = true := by decide +kernel
+
+private theorem checkedBucket1 : checkUnique 27 (weightedEntries 1) = true := by decide +kernel
+
+private theorem checkedBucket2 : checkUnique 27 (weightedEntries 2) = true := by decide +kernel
+
+private theorem checkedBucket3 : checkUnique 27 (weightedEntries 3) = true := by decide +kernel
+
+private theorem checkedBucket4 : checkUnique 27 (weightedEntries 4) = true := by decide +kernel
+
+private theorem checkedBucket5 : checkUnique 27 (weightedEntries 5) = true := by decide +kernel
+
+private theorem checkedBucket6 : checkUnique 27 (weightedEntries 6) = true := by decide +kernel
+
+private theorem checkedBucket7 : checkUnique 27 (weightedEntries 7) = true := by decide +kernel
+
+private theorem checkedEntries (i : Fin 8) : checkUnique 27 (weightedEntries i.val) = true := by
+  fin_cases i
+  · exact checkedBucket0
+  · exact checkedBucket1
+  · exact checkedBucket2
+  · exact checkedBucket3
+  · exact checkedBucket4
+  · exact checkedBucket5
+  · exact checkedBucket6
+  · exact checkedBucket7
+
+/-- A small-column collision between sufficiently close rows is the first Lind collision. -/
+
+-- proof:
+by
+  intro n k m l hk hn hm hkl hl hnear_sum hval
+  have hmn := smaller_column_larger_row hkl hm hval
+  have split_row : 2 * n * k = 2 * (n - m) * k + 2 * m * k := by
+    calc
+      _ = 2 * (n - m + m) * k := by rw [Nat.sub_add_cancel hmn.le]
+      _ = _ := by ring
+  have hnear : n ≤ m + k ∨ 2 * (n - m) * k + k ≤ n + 1 :=
+    hnear_sum.imp id (fun h => by omega)
+  have hnear' : n ≤ m + k := hnear.elim id (relative_closeness_reduces hk hkl hm hval)
+  obtain ⟨hnBound, hmBound⟩ := close_rows_bounded hk hkl hm hnear' hval
+  have ha := mem_weightedEntries hk (hkl.trans hl) hn hnBound
+  have hb := mem_weightedEntries (by omega : 2 ≤ l) hl hm hmBound
+  have hbucket : n.choose k % modulus % 8 = m.choose l % modulus % 8 :=
+    congrArg (fun v => v % modulus % 8) hval
+  rw [← hbucket] at hb
+  have hvalid := checkedEntries ⟨n.choose k % modulus % 8, Nat.mod_lt _ (by decide)⟩
+  have hne : (n.choose k % modulus / 8, (n, k)) ≠ (m.choose l % modulus / 8, (m, l)) := by
+    intro h
+    exact hkl.ne (congrArg (fun t : ℕ × (ℕ × ℕ) => t.2.2) h)
+  obtain ⟨ha', hb'⟩ := checkUnique_sound 27 _ hvalid ha hb hne
+    (congrArg (fun v => v % modulus / 8) hval)
+  simp only [knownEntries, List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at ha' hb'
+  rcases ha' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases hb' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> omega

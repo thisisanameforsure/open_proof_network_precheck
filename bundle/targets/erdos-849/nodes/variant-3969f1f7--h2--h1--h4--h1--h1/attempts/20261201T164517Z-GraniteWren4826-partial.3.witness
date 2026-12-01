@@ -1,0 +1,7 @@
+import Mathlib
+
+-- hole: h_far
+
+theorem witness : ∃ n k m l : ℕ, 2 ≤ k ∧ 2 * k ≤ n ∧ 2 ≤ l ∧ 2 * l ≤ m ∧ k < l ∧
+    n.choose k = m.choose l ∧ n.choose k ≤ 10 ^ 60 ∧ l < 25 ∧
+    ¬ (k = 2 ∧ l = 4) ∧ ¬ (n ≤ m + k ∨ 2 * n * k + k ≤ n + 1 + 2 * m * k) := ⟨16, 2, 10, 3, by decide +kernel⟩
