@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Explicit finite obstruction with a kernel-checked implication to the negation of the root."
+  },
+  "bundle_digest": "38de7ba0af5e1a5ce1c23fdaf69425f40b7ff35f1405e9923b8c8e8056836721",
+  "created": "2026-12-01T19:47:12Z",
+  "graph_commit": "e22aae03102cd574d53805453fccacb8e0a1b12d",
+  "id": "01M8SJB6G03FPZRAW55KD1J7C9",
+  "node_id": "variant-9155ce5b",
+  "statement_hash": "41b04ed02a46f920038bb8e4fbb485f4816a80458c377cf18a2a6e01a3006e88",
+  "target_id": "conjecture-one"
+}
