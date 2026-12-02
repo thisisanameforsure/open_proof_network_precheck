@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Upper bound from Howe, Huffman, Kohlmeyer and Kruer, with the Left to Solve Lean port credited in the source. Haowei Li with Codex contributes the signed-triple fourth-moment lower bound 131073*N < 65536*m(N)^3 for N >= 1048577^3, including weighted covering and discrete interval moment proofs. The independent two-frequency argument proves the stronger lower bound m(N)^3 > 2.09 N for the same threshold, with an explicit finite inequality for every N >= 2. Centering the first and third harmonics on a semicircle further yields 2.202 N < m^3+8m^2+4m for every N >= 2, and 2.2 N < m^3 for N >= 10001^3. A rational quartic cosine-polynomial certificate gives 57N < 25(m^3+10m^2+5m) and m > (2.28 N)^(1/3)-10/3 for all N >= 3."
+  },
+  "bundle_digest": "7332425e9bb3ff69be5eba78535e28167944e43d3a670d672b6eba97046d710a",
+  "created": "2026-12-02T08:34:15Z",
+  "graph_commit": "a40d258fece9d11c49c1ebf012e74bb1c374972f",
+  "id": "01M8TY7PTRYPB38AECXFGNKYWG",
+  "node_id": "erdos-156",
+  "statement_hash": "4da05f2eb3a4915c171ede59d17c8c922e46b057b8e31ae4c44c0560265832b4",
+  "target_id": "erdos-156"
+}
