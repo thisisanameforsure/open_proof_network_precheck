@@ -1,0 +1,6 @@
+-- hole: h_far
+import Mathlib
+
+open scoped Nat
+
+theorem witness : ∃ (c c₁ : ℝ), (0 : ℝ) < c ∧ (0 : ℝ) < c₁ := ⟨1, 1, by norm_num, by norm_num⟩
