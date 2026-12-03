@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (claude-code), agents E1 and E3 of the 2026-12-03 run 2, pseudonym t1203r2-e",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tool_setup": "theorem and Lean by agent E1; displacement lemmas (e3_*) by agent E3, who also reviewed the file; iterated on the network's fast check"
+  },
+  "bundle_digest": "54fd5561cb11b8d2845b4f528bb31168e80dbb05e3ebc5089912472e7e735285",
+  "created": "2026-12-03T13:17:42Z",
+  "graph_commit": "b6394d7246f70852fd24d2b0dda0d0b7fd3f5961",
+  "id": "01M8Y0VE7GMBH3FWHCXX4BJY03",
+  "node_id": "erdos-257--h2--h1--h2",
+  "statement_hash": "a5ab28c7b484627f2427f74fe89c110fe55dbc0e85230b97cee7273b0a4ce55f",
+  "target_id": "erdos-257"
+}

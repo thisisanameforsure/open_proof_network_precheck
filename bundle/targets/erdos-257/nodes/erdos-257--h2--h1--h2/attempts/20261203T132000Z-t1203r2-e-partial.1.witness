@@ -1,0 +1,80 @@
+-- hole: h_windows
+import Mathlib
+
+/-- The greedy walk of `r = 2` takes every `n ≥ 1`, since `∑_{a ≤ n} 1/(2^a-1) ≤ 2 - 2(1/2)^n < 2`,
+and the harmonic series diverges. For `m ≥ 1` the element `Q m + 1` does not divide `Q` and divides
+`Q m + 1`, so no window is missed and the counted set is empty (`C = 2`). -/
+theorem witness : ∃ (r : ℚ) (G : Set ℕ),
+  (0 : ℕ) ∉ G ∧
+    (∀ (n : ℕ),
+      (1 : ℕ) ≤ n →
+        (n ∈ G ↔
+          (1 : ℝ) / ((2 : ℝ) ^ n - (1 : ℝ)) ≤
+            (↑r : ℝ) - ∑' (a : (↑(G ∩ Set.Iio n) : Type)), (1 : ℝ) / ((2 : ℝ) ^ (↑a : ℕ) - (1 : ℝ)))) ∧
+    (¬Summable fun (a : (↑G : Type)) => (1 : ℝ) / (↑(↑a : ℕ) : ℝ)) ∧
+    (∀ (k : ℕ), (1 : ℕ) ≤ k → ∃ (C : ℕ), ∀ (Q : ℕ), (1 : ℕ) ≤ Q →
+      k * Set.ncard {m : ℕ | (1 : ℕ) ≤ m ∧ m ≤ Q ∧ ∀ (a : ℕ), a ∈ G → ¬ a ∣ Q → ∀ (j : ℕ), (1 : ℕ) ≤ j →
+        (2 : ℕ) ^ j < (C * (Nat.log (2 : ℕ) Q + (1 : ℕ))) ^ (3 : ℕ) → ¬ a ∣ Q * m + j} ≤ Q) := by
+  have hterm : ∀ a : ℕ, (1 : ℝ) / ((2 : ℝ) ^ a - 1) ≤ 2 * (1 / 2 : ℝ) ^ a := by
+    intro a
+    rcases Nat.eq_zero_or_pos a with rfl | ha
+    · norm_num
+    · have h1 : (2 : ℝ) ≤ 2 ^ a := by
+        calc (2 : ℝ) = 2 ^ 1 := by norm_num
+          _ ≤ 2 ^ a := pow_le_pow_right₀ (by norm_num) ha
+      have hpos : (0 : ℝ) < 2 ^ a - 1 := by linarith
+      rw [div_le_iff₀ hpos, one_div_pow, mul_comm]
+      have h2 : (2 : ℝ) ^ a * (1 / 2 ^ a) = 1 := by field_simp
+      have h3 : 0 < (1 : ℝ) / 2 ^ a := by positivity
+      nlinarith
+  -- partial sums over Ico 1 (n+1) are below 2 - 2 (1/2)^n
+  have hsum : ∀ n : ℕ, ∑ a ∈ Finset.Ico 1 (n + 1), (1 : ℝ) / ((2 : ℝ) ^ a - 1)
+      ≤ 2 - 2 * (1 / 2 : ℝ) ^ n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ k ih =>
+      rw [Finset.sum_Ico_succ_top (by omega)]
+      have := hterm (k + 1)
+      have e : (1 / 2 : ℝ) ^ (k + 1) = (1 / 2 : ℝ) ^ k * (1 / 2) := pow_succ _ _
+      rw [e] at this ⊢
+      linarith
+  refine ⟨2, Set.Ici 1, by simp, fun n hn => ?_, ?_, ?_⟩
+  · have hmem : n ∈ Set.Ici 1 := hn
+    simp only [hmem, true_iff]
+    have hset : (Set.Ici 1 ∩ Set.Iio n : Set ℕ) = ↑(Finset.Ico 1 n) := by
+      ext a; simp [Finset.mem_Ico]
+    rw [hset, Finset.tsum_subtype' (Finset.Ico 1 n) (fun a : ℕ => (1 : ℝ) / ((2 : ℝ) ^ a - 1))]
+    have h := hsum n
+    rw [Finset.sum_Ico_succ_top hn] at h
+    have hp : (0 : ℝ) < 2 * (1 / 2 : ℝ) ^ n := by positivity
+    push_cast
+    linarith
+  · intro hs
+    have hs' : Summable ((fun a : ℕ => (1 : ℝ) / (a : ℝ)) ∘ (Subtype.val : (↑(Set.Ici 1 : Set ℕ) : Type) → ℕ)) := hs
+    rw [summable_subtype_iff_indicator] at hs'
+    clear hs
+    have hs := hs'
+    have heq : (Set.Ici 1 : Set ℕ).indicator (fun a : ℕ => (1 : ℝ) / (a : ℝ))
+        = fun a : ℕ => (1 : ℝ) / (a : ℝ) := by
+      ext a
+      rcases Nat.eq_zero_or_pos a with rfl | ha
+      · simp
+      · simp [Set.indicator_of_mem (show a ∈ Set.Ici 1 from ha)]
+    rw [heq] at hs
+    exact Real.not_summable_one_div_natCast hs
+  · intro k _
+    refine ⟨2, fun Q hQ => ?_⟩
+    have he : {m : ℕ | (1 : ℕ) ≤ m ∧ m ≤ Q ∧ ∀ (a : ℕ), a ∈ Set.Ici 1 → ¬ a ∣ Q → ∀ (j : ℕ), (1 : ℕ) ≤ j →
+        (2 : ℕ) ^ j < (2 * (Nat.log (2 : ℕ) Q + (1 : ℕ))) ^ (3 : ℕ) → ¬ a ∣ Q * m + j} = ∅ := by
+      ext m
+      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      rintro ⟨hm, -, h⟩
+      refine h (Q * m + 1) (Set.mem_Ici.mpr (by omega)) (fun hd => ?_) 1 le_rfl ?_ dvd_rfl
+      · have h1 := Nat.le_of_dvd hQ hd
+        have h2 : Q * 1 ≤ Q * m := Nat.mul_le_mul_left Q hm
+        omega
+      · calc (2 : ℕ) ^ 1 < (2 * 1) ^ 3 := by norm_num
+          _ ≤ _ := Nat.pow_le_pow_left (Nat.mul_le_mul_left 2 (Nat.le_add_left 1 _)) 3
+    rw [he]
+    simp
