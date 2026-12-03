@@ -1,0 +1,21 @@
+-- hole: sun
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst_1 : Fintype β) (inst_2 : DecidableEq α) (inst_3 : DecidableEq β)
+  (G : SimpleGraph α) (H : SimpleGraph β), G.dominationNumber = 3 := by
+  refine ⟨Fin 3, Fin 1, inferInstance, inferInstance, inferInstance, inferInstance, ⊥, ⊥, le_antisymm ?_ ?_⟩
+  · exact SimpleGraph.dominationNumber_le_of_isDominating _ (Finset.univ : Finset (Fin 3))
+      (fun v => Or.inl (Finset.mem_coe.mpr (Finset.mem_univ v)))
+  · obtain ⟨D, hD, hc⟩ := SimpleGraph.exists_isNDominatingSet_dominationNumber (⊥ : SimpleGraph (Fin 3))
+    rw [← hc]
+    have hsub : (Finset.univ : Finset (Fin 3)) ⊆ D := by
+      intro i _
+      rcases hD i with h | ⟨y, _, hadj⟩
+      · exact Finset.mem_coe.mp h
+      · exact absurd hadj (by simp)
+    simpa using Finset.card_le_card hsub
