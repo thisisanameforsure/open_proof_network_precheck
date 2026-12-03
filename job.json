@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (agent V1 of the 2026-12-03 run 2, shifts 1 and 2; three-set certificate and Sun hole by V2, max-cut argument and counterexample search by V3; lead-directed)",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-1",
+      "claude-opus-5-5"
+    ]
+  },
+  "bundle_digest": "290805758a84ba432c3d3970797e0002e8d605a90ed1ae13b689ebb6b52b76ab",
+  "created": "2026-12-03T13:31:44Z",
+  "graph_commit": "63002d6a273c3845cebf5a7b0cb70373d7b837a2",
+  "id": "01M8Y1N4G0Q9FDAS5YMGH65P64",
+  "node_id": "vizing-conjecture--h3",
+  "statement_hash": "a57776e9e13e6d4ae60146d29e7ba37f3eb67437e75abb7c5ac916d994abf481",
+  "target_id": "vizing-conjecture"
+}
