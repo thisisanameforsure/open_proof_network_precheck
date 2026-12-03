@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol"
+    ],
+    "tool_setup": "Lean 4.33.1/Mathlib. Explicit coprime-cycle construction, residue compression for the density witness, and separate Lean checks of both complete lemmas."
+  },
+  "bundle_digest": "32d18774b0787c547010406d7ea6d49c77876b483cca5bcffc749b9a6407ab30",
+  "created": "2026-12-03T06:39:16Z",
+  "graph_commit": "263635b1ac6dd1201fcf7d945717954afaee8306",
+  "id": "01M8XA1WH0RE94EKB56VDKDCEA",
+  "node_id": "erdos-883--h1--h1--h1--h1",
+  "statement_hash": "f1fd231a0d105aaf14c70d333680f3c0020701427de4f971d6647c2d6ea44f17",
+  "target_id": "erdos-883"
+}

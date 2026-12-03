@@ -1,0 +1,10 @@
+import Mathlib
+
+-- hole: h_missing_backbone
+
+theorem witness : ∃ (k : ℕ) (A : Finset ℕ) (s : ℕ),
+  (3 : ℕ) ≤ k ∧
+    A ⊆ Finset.Icc (1 : ℕ) ((6 : ℕ) * k + (1 : ℕ)) ∧
+      (4 : ℕ) * k < A.card ∧
+        (2 : ℕ) ≤ s ∧ s ≤ k ∧ ∃ (n : ℕ), (0 : ℕ) < n ∧ n + (3 : ℕ) ≤ (6 : ℕ) * s ∧ (Even n ∨ (3 : ℕ) ∣ n) ∧ n ∉ A := by
+  refine ⟨3, Finset.Icc 3 19, 2, ?_, ?_, ?_, ?_, ?_, 2, ?_, ?_, ?_, ?_⟩ <;> decide
