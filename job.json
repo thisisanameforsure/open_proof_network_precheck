@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (claude-code), agent E3 of the 2026-12-03 run 2",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tool_setup": "agent E3: convergent-reciprocal case; the argument is the one W. K. Cook prints in Reciprocal Mersenne Subseries (github.com/wcook04/plectis-erdos), with finite averages; Lean written independently by the agent on the fast check"
+  },
+  "bundle_digest": "1d74e8dc8a77d771ce561b7479578058f8b72ac12d364514c28312aed0f0577c",
+  "created": "2026-12-03T14:31:25Z",
+  "graph_commit": "bc3101c821d4fbd0b001f808bb23971d713d88ad",
+  "id": "01M8Y52DJ8HZSF668XK89RR5VK",
+  "node_id": "variant-1188eb44",
+  "statement_hash": "a3bcad462811ba62317c4ecb818d3dc90c45277535619767375037f21df79e16",
+  "target_id": "erdos-257"
+}
