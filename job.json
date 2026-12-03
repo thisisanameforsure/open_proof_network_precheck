@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (claude-code), agent E1 of the 2026-12-03 run 2, pseudonym t1203r2-e",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-1"
+    ],
+    "tool_setup": "agent E1: skeleton proposals in E1/skeletons.md; Lean iterated on the network's fast check (check_lean); witnesses pre-flighted in witness mode"
+  },
+  "bundle_digest": "312d08a2d0ff1ef3a58c2417ffab3217acac28fad5d496854285307d14af9cd5",
+  "created": "2026-12-03T12:33:22Z",
+  "graph_commit": "9f9518121d943903fc2fd8dbb7ea75faf7aed547",
+  "id": "01M8XYA8JGS4K8DJ5HZYTDP5G6",
+  "node_id": "erdos-257--h2--h1",
+  "statement_hash": "a091f4914d1ab1da99d4d1ae766fcadd72a497439d148b522296c36439c94481",
+  "target_id": "erdos-257"
+}
