@@ -1,0 +1,775 @@
+-- hole: h_bk
+
+/-- One rounding step on average: `x ∈ [0,1]`, `|s| ≤ 1`. -/
+private theorem t6_avg (x s : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hs : |s| ≤ 1) :
+    (1 - x) * Real.exp (-x * s) + x * Real.exp ((1 - x) * s) ≤ Real.exp (x * s ^ 2) := by
+  have hb : ∀ u : ℝ, |u| ≤ 1 → Real.exp u ≤ 1 + u + u ^ 2 := by
+    intro u hu
+    have h := Real.abs_exp_sub_one_sub_id_le hu
+    have := (abs_le.mp h).2
+    linarith
+  have h1 : |-x * s| ≤ 1 := by
+    rw [abs_mul, abs_neg, abs_of_nonneg hx0]
+    nlinarith [abs_nonneg s]
+  have h2 : |(1 - x) * s| ≤ 1 := by
+    rw [abs_mul, abs_of_nonneg (by linarith : 0 ≤ 1 - x)]
+    nlinarith [abs_nonneg s]
+  have e1 := mul_le_mul_of_nonneg_left (hb _ h1) (by linarith : 0 ≤ 1 - x)
+  have e2 := mul_le_mul_of_nonneg_left (hb _ h2) hx0
+  have e3 := Real.add_one_le_exp (x * s ^ 2)
+  have e4 : x * (1 - x) * s ^ 2 ≤ x * s ^ 2 := by
+    apply mul_le_mul_of_nonneg_right _ (sq_nonneg s)
+    nlinarith
+  nlinarith
+
+/-- Derandomised rounding: integers within `1` of the `a d` whose errors against `J` test vectors are
+controlled by an exponential potential. -/
+private theorem t6_round (J : ℕ) (v : ℕ → ℕ → ℝ) (hv : ∀ d j, |v d j| ≤ 1) (a : ℕ → ℝ) (ha : ∀ d, 0 ≤ a d)
+    (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (D : ℕ) :
+    ∃ m : ℕ → ℕ, (∀ d, |(m d : ℝ) - a d| ≤ 1) ∧
+      ∑ j ∈ Finset.range J, (Real.exp (t * ∑ d ∈ Finset.range D, ((m d : ℝ) - a d) * v d j) +
+        Real.exp (-(t * ∑ d ∈ Finset.range D, ((m d : ℝ) - a d) * v d j))) ≤
+      2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range D, a d) := by
+  induction D with
+  | zero =>
+    refine ⟨fun d => ⌊a d⌋₊, ?_, ?_⟩
+    · intro d
+      have h1 := Nat.floor_le (ha d)
+      have h2 := Nat.lt_floor_add_one (a d)
+      rw [abs_le]
+      constructor <;> linarith
+    · simp
+      linarith
+  | succ D ih =>
+    obtain ⟨m, hm1, hm2⟩ := ih
+    obtain ⟨E, hE⟩ : ∃ E : ℕ → ℝ, ∀ j, E j = ∑ d ∈ Finset.range D, ((m d : ℝ) - a d) * v d j :=
+      ⟨_, fun _ => rfl⟩
+    simp only [← hE] at hm2
+    obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, ∀ e, F e = ∑ j ∈ Finset.range J,
+        (Real.exp (t * (E j + e * v D j)) + Real.exp (-(t * (E j + e * v D j)))) := ⟨_, fun _ => rfl⟩
+    -- any choice of `m D` gives a new `m`
+    have hupd : ∀ c : ℕ, |(c : ℝ) - a D| ≤ 1 → F ((c : ℝ) - a D) ≤ 2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range (D + 1), a d) →
+        ∃ m : ℕ → ℕ, (∀ d, |(m d : ℝ) - a d| ≤ 1) ∧
+          ∑ j ∈ Finset.range J, (Real.exp (t * ∑ d ∈ Finset.range (D + 1), ((m d : ℝ) - a d) * v d j) +
+            Real.exp (-(t * ∑ d ∈ Finset.range (D + 1), ((m d : ℝ) - a d) * v d j))) ≤
+          2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range (D + 1), a d) := by
+      intro c hc hFc
+      refine ⟨Function.update m D c, ?_, ?_⟩
+      · intro d
+        by_cases hd : d = D
+        · subst hd
+          rw [Function.update_self]
+          exact hc
+        · rw [Function.update_of_ne hd]
+          exact hm1 d
+      · have hS : ∀ j, ∑ d ∈ Finset.range (D + 1), ((Function.update m D c d : ℝ) - a d) * v d j
+            = E j + ((c : ℝ) - a D) * v D j := by
+          intro j
+          rw [Finset.sum_range_succ, Function.update_self, hE]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro d hd
+          rw [Function.update_of_ne (Finset.mem_range.mp hd).ne]
+        simp only [hS]
+        rw [hF] at hFc
+        exact hFc
+    obtain ⟨x, hx⟩ : ∃ x, x = a D - ⌊a D⌋₊ := ⟨_, rfl⟩
+    have hx0 : 0 ≤ x := by
+      have := Nat.floor_le (ha D)
+      linarith
+    have hx1 : x ≤ 1 := by
+      have := Nat.lt_floor_add_one (a D)
+      linarith
+    have havg : (1 - x) * F (-x) + x * F (1 - x) ≤ 2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range (D + 1), a d) := by
+      have hterm : ∀ j, (1 - x) * (Real.exp (t * (E j + -x * v D j)) + Real.exp (-(t * (E j + -x * v D j)))) +
+          x * (Real.exp (t * (E j + (1 - x) * v D j)) + Real.exp (-(t * (E j + (1 - x) * v D j)))) ≤
+          (Real.exp (t * E j) + Real.exp (-(t * E j))) * Real.exp (t ^ 2 * a D) := by
+        intro j
+        have hs : |t * v D j| ≤ 1 := by
+          rw [abs_mul, abs_of_nonneg ht0]
+          nlinarith [hv D j, abs_nonneg (v D j)]
+        have hs' : |-(t * v D j)| ≤ 1 := by rw [abs_neg]; exact hs
+        have hsq : Real.exp (x * (t * v D j) ^ 2) ≤ Real.exp (t ^ 2 * a D) := by
+          apply Real.exp_le_exp.mpr
+          have hxa : x ≤ a D := by
+            rw [hx]
+            have : (0 : ℝ) ≤ (⌊a D⌋₊ : ℝ) := Nat.cast_nonneg _
+            linarith
+          rw [mul_comm (t ^ 2)]
+          apply mul_le_mul hxa _ (sq_nonneg _) (ha D)
+          rw [mul_pow]
+          have : v D j ^ 2 ≤ 1 := by
+            rw [← sq_abs]
+            nlinarith [hv D j, abs_nonneg (v D j)]
+          nlinarith [sq_nonneg t]
+        have h1 := le_trans (t6_avg x _ hx0 hx1 hs) hsq
+        have h2 := t6_avg x _ hx0 hx1 hs'
+        rw [neg_sq] at h2
+        have h2' := le_trans h2 hsq
+        have e1 : Real.exp (t * (E j + -x * v D j)) = Real.exp (t * E j) * Real.exp (-x * (t * v D j)) := by
+          rw [← Real.exp_add]; congr 1; ring
+        have e2 : Real.exp (t * (E j + (1 - x) * v D j)) = Real.exp (t * E j) * Real.exp ((1 - x) * (t * v D j)) := by
+          rw [← Real.exp_add]; congr 1; ring
+        have e3 : Real.exp (-(t * (E j + -x * v D j))) = Real.exp (-(t * E j)) * Real.exp (-x * -(t * v D j)) := by
+          rw [← Real.exp_add]; congr 1; ring
+        have e4 : Real.exp (-(t * (E j + (1 - x) * v D j))) = Real.exp (-(t * E j)) * Real.exp ((1 - x) * -(t * v D j)) := by
+          rw [← Real.exp_add]; congr 1; ring
+        rw [e1, e2, e3, e4]
+        have p1 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (t * E j)).le
+        have p2 := mul_le_mul_of_nonneg_left h2' (Real.exp_pos (-(t * E j))).le
+        linarith
+      have hsum := Finset.sum_le_sum (fun j (_ : j ∈ Finset.range J) => hterm j)
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul, ← hF, ← hF] at hsum
+      calc (1 - x) * F (-x) + x * F (1 - x) ≤ _ := hsum
+        _ ≤ (2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range D, a d)) * Real.exp (t ^ 2 * a D) :=
+            mul_le_mul_of_nonneg_right hm2 (Real.exp_pos _).le
+        _ = 2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range (D + 1), a d) := by
+            rw [mul_assoc, ← Real.exp_add]
+            congr 2
+            rw [Finset.sum_range_succ]
+            ring
+    by_cases hcase : F (-x) ≤ 2 * (J : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range (D + 1), a d)
+    · apply hupd ⌊a D⌋₊
+      · rw [abs_le]; constructor <;> linarith
+      · have : ((⌊a D⌋₊ : ℕ) : ℝ) - a D = -x := by rw [hx]; ring
+        rw [this]
+        exact hcase
+    · apply hupd (⌊a D⌋₊ + 1)
+      · push_cast
+        rw [abs_le]; constructor <;> linarith
+      · have : ((⌊a D⌋₊ + 1 : ℕ) : ℝ) - a D = 1 - x := by rw [hx]; push_cast; ring
+        rw [this]
+        by_contra h2
+        have h1 := not_le.mp hcase
+        have h3 := not_le.mp h2
+        have p1 := mul_nonneg (by linarith : 0 ≤ 1 - x) (sub_nonneg.mpr h1.le)
+        rcases hx0.eq_or_lt with h0 | h0
+        · rw [← h0] at havg h1
+          linarith
+        · have p2 := mul_pos h0 (sub_pos.mpr h3)
+          linarith
+
+/-- The same, read off: each test vector's error is at most `(log (2 M) + t² Σ a) / t`. -/
+private theorem t6_round' (M : ℕ) (v : ℕ → ℕ → ℝ) (hv : ∀ d j, |v d j| ≤ 1) (a : ℕ → ℝ) (ha : ∀ d, 0 ≤ a d)
+    (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (D : ℕ) :
+    ∃ m : ℕ → ℕ, (∀ d, |(m d : ℝ) - a d| ≤ 1) ∧ ∀ j ∈ Finset.range M,
+      t * |∑ d ∈ Finset.range D, ((m d : ℝ) - a d) * v d j| ≤
+        Real.log (2 * (M : ℝ)) + t ^ 2 * ∑ d ∈ Finset.range D, a d := by
+  obtain ⟨m, hm1, hm2⟩ := t6_round M v hv a ha t ht0 ht1 D
+  refine ⟨m, hm1, ?_⟩
+  intro j hj
+  obtain ⟨E, hE⟩ : ∃ E : ℕ → ℝ, ∀ j, E j = ∑ d ∈ Finset.range D, ((m d : ℝ) - a d) * v d j :=
+    ⟨_, fun _ => rfl⟩
+  simp only [← hE] at hm2 ⊢
+  have h1 := Finset.single_le_sum (f := fun j => Real.exp (t * E j) + Real.exp (-(t * E j)))
+    (fun i _ => by positivity) hj
+  have h2 := le_trans h1 hm2
+  have hM : (0 : ℝ) < M := by
+    have : 0 < M := lt_of_le_of_lt (Nat.zero_le _) (Finset.mem_range.mp hj)
+    exact_mod_cast this
+  have h4 : Real.exp (t * |E j|) ≤ 2 * (M : ℝ) * Real.exp (t ^ 2 * ∑ d ∈ Finset.range D, a d) := by
+    rcases abs_cases (E j) with ⟨h, _⟩ | ⟨h, _⟩
+    · rw [h]
+      linarith [Real.exp_pos (-(t * E j))]
+    · rw [h, mul_neg]
+      linarith [Real.exp_pos (t * E j)]
+  rw [← Real.exp_log (by positivity : (0 : ℝ) < 2 * (M : ℝ)), ← Real.exp_add] at h4
+  exact Real.exp_le_exp.mp h4
+
+private theorem t6_dirichlet (x : ℝ) (N : ℕ) :
+    2 * Real.sin (x / 2) * (1 / 2 + ∑ k ∈ Finset.Icc 1 N, Real.cos ((k : ℝ) * x)) =
+      Real.sin (((N : ℝ) + 1 / 2) * x) := by
+  induction N with
+  | zero =>
+    simp only [Nat.cast_zero, zero_add, Finset.Icc_eq_empty (by norm_num : ¬ (1 ≤ 0)), Finset.sum_empty]
+    rw [show (1 / 2 : ℝ) * x = x / 2 by ring]
+    ring
+  | succ N ih =>
+    rw [Finset.sum_Icc_succ_top (by omega), ← add_assoc, mul_add, ih]
+    have h1 : (((N + 1 : ℕ) : ℝ) + 1 / 2) * x = ((N + 1 : ℕ) : ℝ) * x + x / 2 := by ring
+    have h2 : ((N : ℝ) + 1 / 2) * x = ((N + 1 : ℕ) : ℝ) * x - x / 2 := by push_cast; ring
+    rw [h1, h2, Real.sin_add, Real.sin_sub]
+    ring
+
+private theorem t6_fejer (x : ℝ) (M : ℕ) :
+    2 * Real.sin (x / 2) * ∑ N ∈ Finset.range M, Real.sin (((N : ℝ) + 1 / 2) * x) =
+      1 - Real.cos ((M : ℝ) * x) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    rw [Finset.sum_range_succ, mul_add, ih]
+    have h1 : ((M + 1 : ℕ) : ℝ) * x = ((M : ℝ) + 1 / 2) * x + x / 2 := by push_cast; ring
+    have h2 : (M : ℝ) * x = ((M : ℝ) + 1 / 2) * x - x / 2 := by ring
+    rw [h1, h2, Real.cos_add, Real.cos_sub]
+    ring
+
+private theorem t6_reduce (x : ℝ) : ∃ y : ℝ, 0 ≤ y ∧ y ≤ Real.pi ∧ ∀ k : ℕ, Real.cos ((k : ℝ) * x) = Real.cos ((k : ℝ) * y) := by
+  have hpi := Real.pi_pos
+  obtain ⟨r, hr⟩ : ∃ r : ℤ, r = round (x / (2 * Real.pi)) := ⟨_, rfl⟩
+  refine ⟨|x - r * (2 * Real.pi)|, abs_nonneg _, ?_, ?_⟩
+  · have h := abs_sub_round (x / (2 * Real.pi))
+    rw [← hr] at h
+    have e : x - r * (2 * Real.pi) = (x / (2 * Real.pi) - r) * (2 * Real.pi) := by
+      field_simp
+    rw [e, abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi)]
+    nlinarith
+  · intro k
+    have e1 : (k : ℝ) * |x - r * (2 * Real.pi)| = |(k : ℝ) * (x - r * (2 * Real.pi))| := by
+      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ (k : ℝ))]
+    rw [e1, Real.cos_abs]
+    have e2 : (k : ℝ) * (x - r * (2 * Real.pi)) = (k : ℝ) * x - ((k * r : ℤ) : ℝ) * (2 * Real.pi) := by
+      push_cast; ring
+    rw [e2, Real.cos_sub_int_mul_two_pi]
+
+private theorem t6_dyadic (J : ℕ) (x : ℝ) (hx1 : Real.pi / 2 ^ (J + 1) < x) (hx2 : x ≤ Real.pi) :
+    ∃ j ∈ Finset.range (J + 1), Real.pi / 2 < 2 ^ j * x ∧ 2 ^ j * x ≤ Real.pi := by
+  induction J with
+  | zero =>
+    refine ⟨0, by simp, ?_, ?_⟩
+    · simpa using hx1
+    · simpa using hx2
+  | succ J ih =>
+    by_cases h : Real.pi / 2 ^ (J + 1) < x
+    · obtain ⟨j, hj, h1, h2⟩ := ih h
+      exact ⟨j, Finset.mem_range.mpr (by have := Finset.mem_range.mp hj; omega), h1, h2⟩
+    · refine ⟨J + 1, by simp, ?_, ?_⟩
+      · rw [div_lt_iff₀ (by positivity)] at hx1
+        rw [pow_succ] at hx1
+        linarith
+      · have h := not_lt.mp h
+        rw [le_div_iff₀ (by positivity)] at h
+        linarith
+
+private theorem t6_layer (D n : ℕ) (hDn : D ≤ n + 1) (c : ℕ → ℕ) (f : ℕ → ℝ) :
+    ∑ k ∈ Finset.Icc 1 n, ((∑ N ∈ Finset.range D, if k ≤ N then c N else 0 : ℕ) : ℝ) * f k =
+      ∑ N ∈ Finset.range D, (c N : ℝ) * ∑ k ∈ Finset.Icc 1 N, f k := by
+  push_cast
+  simp only [Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro N hN
+  rw [Finset.mem_range] at hN
+  have hsub : Finset.Icc 1 N ⊆ Finset.Icc 1 n := Finset.Icc_subset_Icc_right (by omega)
+  rw [← Finset.sum_subset hsub]
+  · apply Finset.sum_congr rfl
+    intro k hk
+    rw [if_pos (Finset.mem_Icc.mp hk).2]
+  · intro k hk hk2
+    rw [Finset.mem_Icc] at hk hk2
+    rw [if_neg (by omega)]
+    simp
+
+private theorem t6_log (J : ℕ) : Real.log (2 * ((4 * (2 ^ J) ^ 2 + 3 : ℕ) : ℝ)) ≤ 3 * ((J : ℝ) + 1) := by
+  rw [Real.log_le_iff_le_exp (by positivity)]
+  have h6 : (16 : ℝ) ≤ Real.exp 3 := by
+    have : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    rw [this]
+    have h27 := Real.exp_one_gt_d9
+    have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2.7) (by linarith : (2.7 : ℝ) ≤ Real.exp 1) 3
+    norm_num at this ⊢
+    linarith
+  have h7 : Real.exp (3 * ((J : ℝ) + 1)) = Real.exp 3 ^ (J + 1) := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have h8 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 16) h6 (J + 1)
+  rw [h7]
+  have h9 : (16 : ℝ) ^ (J + 1) = 16 * ((2 ^ J) ^ 2) ^ 2 := by
+    have e : (16 : ℝ) ^ J = ((2 ^ J) ^ 2) ^ 2 := by
+      rw [← pow_mul, ← pow_mul, show (16 : ℝ) = 2 ^ 4 by norm_num, ← pow_mul]
+      congr 1
+      ring
+    rw [pow_succ, e]
+    ring
+  have h10 : (1 : ℝ) ≤ 2 ^ J := one_le_pow₀ (by norm_num)
+  have h11 : (1 : ℝ) ≤ (2 ^ J) ^ 2 := one_le_pow₀ h10
+  push_cast
+  nlinarith
+
+private theorem t6_weights (J : ℕ) (lam : ℝ) (w : ℕ → ℝ)
+    (hw : ∀ N, w N = lam * ∑ j ∈ Finset.range (J + 1), if N < 2 ^ j then (1 / 2 ^ j : ℝ) else 0) (f : ℕ → ℝ) :
+    ∑ N ∈ Finset.range (2 ^ J), w N * f N =
+      lam * ∑ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), f N := by
+  simp only [hw, mul_assoc, Finset.sum_mul]
+  rw [← Finset.mul_sum, Finset.sum_comm]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [Finset.mem_range] at hj
+  have hsub : Finset.range (2 ^ j) ⊆ Finset.range (2 ^ J) := by
+    apply Finset.range_subset_range.mpr
+    exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  rw [← Finset.sum_subset hsub, Finset.mul_sum]
+  · apply Finset.sum_congr rfl
+    intro N hN
+    rw [if_pos (Finset.mem_range.mp hN)]
+  · intro N _ hN
+    rw [Finset.mem_range] at hN
+    rw [if_neg hN, zero_mul]
+
+/-- Integers `c N` close to the weights of `lam * ∑_j K_{2^j}`, against the three kinds of test vector. -/
+private theorem t6_coeffs (J : ℕ) (lam : ℝ) (hlam : 1100 * ((J : ℝ) + 1) ^ 2 ≤ lam) (w : ℕ → ℝ)
+    (hw : ∀ N, w N = lam * ∑ j ∈ Finset.range (J + 1), if N < 2 ^ j then (1 / 2 ^ j : ℝ) else 0) :
+    ∃ c : ℕ → ℕ, |∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N)| ≤ lam / 8 ∧
+      |∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * N| ≤ lam / 8 * 2 ^ J ∧
+      ∀ x : ℝ, 0 ≤ x → x ≤ Real.pi →
+        |∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * x)| ≤ lam / 8 := by
+  obtain ⟨D, hD⟩ : ∃ D, D = 2 ^ J := ⟨_, rfl⟩
+  have hDR : (D : ℝ) = 2 ^ J := by rw [hD]; push_cast; rfl
+  have hD1 : (1 : ℝ) ≤ D := by rw [hDR]; exact one_le_pow₀ (by norm_num)
+  have hL1 : (1 : ℝ) ≤ (J : ℝ) + 1 := by linarith [(Nat.cast_nonneg J : (0 : ℝ) ≤ J)]
+  have hlam0 : 0 < lam := lt_of_lt_of_le (by positivity) hlam
+  obtain ⟨G, hG⟩ : ∃ G, G = 4 * D ^ 2 := ⟨_, rfl⟩
+  have hGR : (G : ℝ) = 4 * (D : ℝ) ^ 2 := by rw [hG]; push_cast; ring
+  have hG0 : (0 : ℝ) < G := by rw [hGR]; positivity
+  obtain ⟨v, hv⟩ : ∃ v : ℕ → ℕ → ℝ, ∀ N i, v N i = if i = 0 then 1 else if i = 1 then min 1 ((N : ℝ) / D)
+      else Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * ((i - 2 : ℕ) : ℝ) / G)) := ⟨_, fun _ _ => rfl⟩
+  have hv1 : ∀ d j, |v d j| ≤ 1 := by
+    intro d j
+    rw [hv]
+    split_ifs
+    · simp
+    · rw [abs_of_nonneg (le_min zero_le_one (by positivity))]
+      exact min_le_left _ _
+    · exact Real.abs_sin_le_one _
+  have hw0 : ∀ N, 0 ≤ w N := by
+    intro N
+    rw [hw]
+    apply mul_nonneg hlam0.le
+    apply Finset.sum_nonneg
+    intro j _
+    split_ifs <;> positivity
+  have hwsum : ∑ N ∈ Finset.range D, w N = lam * ((J : ℝ) + 1) := by
+    have h := t6_weights J lam w hw (fun _ => 1)
+    simp only [mul_one] at h
+    rw [hD, h]
+    congr 1
+    have : ∀ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), (1 : ℝ) = 1 := by
+      intro j _
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+      push_cast
+      field_simp
+    rw [Finset.sum_congr rfl this]
+    simp
+  obtain ⟨t, ht⟩ : ∃ t, t = 1 / (32 * ((J : ℝ) + 1)) := ⟨_, rfl⟩
+  have ht0 : 0 < t := by rw [ht]; positivity
+  have ht1 : t ≤ 1 := by
+    rw [ht, div_le_one (by positivity)]
+    linarith
+  obtain ⟨c, hc1, hc2⟩ := t6_round' (G + 3) v hv1 w hw0 t ht0.le ht1 D
+  have hE : ∀ i ∈ Finset.range (G + 3), |∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * v N i| ≤ lam / 8 - 1 := by
+    intro i hi
+    have h := hc2 i hi
+    obtain ⟨E, hE⟩ : ∃ E, E = |∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * v N i| := ⟨_, rfl⟩
+    have hlog := t6_log J
+    rw [← hD, ← hG] at hlog
+    rw [hwsum, ← hE] at h
+    rw [← hE]
+    have h1 : t * E ≤ 3 * ((J : ℝ) + 1) + t ^ 2 * (lam * ((J : ℝ) + 1)) := le_trans h (by linarith)
+    have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 32 * ((J : ℝ) + 1))
+    have e1 : 32 * ((J : ℝ) + 1) * (t * E) = E := by rw [ht]; field_simp
+    have e2 : 32 * ((J : ℝ) + 1) * (3 * ((J : ℝ) + 1) + t ^ 2 * (lam * ((J : ℝ) + 1))) =
+        96 * ((J : ℝ) + 1) ^ 2 + lam / 32 := by rw [ht]; field_simp; ring
+    rw [e1, e2] at h2
+    nlinarith
+  rw [← hD, ← hDR]
+  refine ⟨c, ?_, ?_, ?_⟩
+  · have h := hE 0 (by simp)
+    simp only [hv, if_true, mul_one] at h
+    linarith
+  · have h := hE 1 (Finset.mem_range.mpr (by omega))
+    have e : ∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * N = (∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * v N 1) * D := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro N hN
+      have hND : (N : ℝ) ≤ D := by exact_mod_cast (Finset.mem_range.mp hN).le
+      rw [hv, if_neg one_ne_zero, if_pos rfl, min_eq_right (by rw [div_le_one (by linarith)]; exact hND)]
+      field_simp
+    rw [e, abs_mul, abs_of_nonneg (by linarith : (0 : ℝ) ≤ D)]
+    exact mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+  · intro x hx0 hx1
+    have hpi := Real.pi_pos
+    obtain ⟨j, hj⟩ : ∃ j, j = ⌊x * G / Real.pi⌋₊ := ⟨_, rfl⟩
+    have hj1 : (j : ℝ) ≤ x * G / Real.pi := by rw [hj]; exact Nat.floor_le (by positivity)
+    have hj2 : x * G / Real.pi < j + 1 := by rw [hj]; exact Nat.lt_floor_add_one _
+    have hjG : j ≤ G := by
+      have h1 : x * G / Real.pi ≤ G := by
+        rw [div_le_iff₀ hpi]
+        nlinarith
+      exact_mod_cast le_trans hj1 h1
+    have hdist : |x - Real.pi * j / G| ≤ 4 / G := by
+      have e1 : x - Real.pi * j / G = (x * G / Real.pi - j) * (Real.pi / G) := by
+        field_simp
+      rw [e1, abs_mul, abs_of_nonneg (by linarith), abs_of_nonneg (by positivity)]
+      calc _ ≤ 1 * (Real.pi / G) := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+        _ ≤ 4 / G := by
+            rw [one_mul]
+            exact div_le_div_of_nonneg_right Real.pi_le_four hG0.le
+    have h := hE (j + 2) (Finset.mem_range.mpr (by omega))
+    have hvj : ∀ N, v N (j + 2) = Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * j / G)) := by
+      intro N
+      rw [hv, if_neg (by omega), if_neg (by omega), Nat.add_sub_cancel]
+    simp only [hvj] at h
+    have hdiff : |∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * x) -
+        ∑ N ∈ Finset.range D, ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * j / G))| ≤ 1 := by
+      rw [← Finset.sum_sub_distrib]
+      calc _ ≤ ∑ N ∈ Finset.range D, |((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * x) -
+            ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * j / G))| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ N ∈ Finset.range D, (D : ℝ) * (4 / G) := by
+            apply Finset.sum_le_sum
+            intro N hN
+            rw [Finset.mem_range] at hN
+            rw [← mul_sub, abs_mul]
+            have hs : |Real.sin (((N : ℝ) + 1 / 2) * x) - Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * j / G))| ≤
+                (D : ℝ) * (4 / G) := by
+              have hlip := LipschitzWith.dist_le_mul Real.lipschitzWith_sin (((N : ℝ) + 1 / 2) * x)
+                (((N : ℝ) + 1 / 2) * (Real.pi * j / G))
+              have h1 : |Real.sin (((N : ℝ) + 1 / 2) * x) - Real.sin (((N : ℝ) + 1 / 2) * (Real.pi * j / G))| ≤
+                  |((N : ℝ) + 1 / 2) * x - ((N : ℝ) + 1 / 2) * (Real.pi * j / G)| := by
+                simpa [Real.dist_eq] using hlip
+              rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N : ℝ) + 1 / 2)] at h1
+              have hN1 : (N : ℝ) + 1 ≤ D := by exact_mod_cast hN
+              exact le_trans h1 (mul_le_mul (by linarith) hdist (abs_nonneg _) (by linarith))
+            calc _ ≤ 1 * ((D : ℝ) * (4 / G)) := mul_le_mul (hc1 N) hs (abs_nonneg _) (by norm_num)
+              _ = _ := one_mul _
+        _ = 1 := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hGR]
+            field_simp
+    have h2 := abs_le.mp h
+    have h3 := abs_le.mp hdiff
+    rw [abs_le]
+    constructor <;> linarith [h2.1, h2.2, h3.1, h3.2]
+
+private theorem t6_main (J : ℕ) (hJ : 1 ≤ J) :
+    (2 : ℝ) ^ J / 4 ≤ ∑ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), (N : ℝ) ∧
+    ∑ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), (N : ℝ) ≤ 2 ^ J := by
+  have hid : ∀ M : ℕ, ∑ N ∈ Finset.range M, (N : ℝ) = M * (M - 1) / 2 := by
+    intro M
+    induction M with
+    | zero => simp
+    | succ M ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  have ht : ∀ j : ℕ, (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), (N : ℝ) = (2 ^ j - 1) / 2 := by
+    intro j
+    rw [hid]
+    push_cast
+    field_simp
+  simp only [ht]
+  have hnn : ∀ j : ℕ, (0 : ℝ) ≤ (2 ^ j - 1) / 2 := by
+    intro j
+    have : (1 : ℝ) ≤ 2 ^ j := one_le_pow₀ (by norm_num)
+    linarith
+  constructor
+  · have h := Finset.single_le_sum (f := fun j : ℕ => ((2 : ℝ) ^ j - 1) / 2) (fun i _ => hnn i)
+      (Finset.mem_range.mpr (Nat.lt_succ_self J))
+    have h2 : (2 : ℝ) ^ 1 ≤ 2 ^ J := pow_le_pow_right₀ (by norm_num) hJ
+    refine le_trans ?_ h
+    show (2 : ℝ) ^ J / 4 ≤ (2 ^ J - 1) / 2
+    linarith
+  · clear hJ
+    induction J with
+    | zero => norm_num
+    | succ J ih =>
+      rw [Finset.sum_range_succ]
+      have : (2 : ℝ) ^ (J + 1) = 2 * 2 ^ J := by ring
+      rw [this]
+      linarith
+
+/-- One family at scale `2 ^ J`. -/
+private theorem t6_step (J n : ℕ) (hJ : 1 ≤ J) (hn : 2 ^ J ≤ n) (lam : ℝ) (hlam : 1100 * ((J : ℝ) + 1) ^ 2 ≤ lam) :
+    ∃ a : ℕ → ℕ, lam * 2 ^ J / 8 ≤ ((∑ k ∈ Finset.Icc 1 n, a k : ℕ) : ℝ) ∧
+      ((∑ k ∈ Finset.Icc 1 n, a k : ℕ) : ℝ) ≤ lam * 2 ^ J * 9 / 8 ∧
+      ∀ x : ℝ, -(lam * ((J : ℝ) + 1)) ≤ ∑ k ∈ Finset.Icc 1 n, (a k : ℝ) * Real.cos ((k : ℝ) * x) := by
+  have hpi := Real.pi_pos
+  have hJ0 : (0 : ℝ) ≤ J := Nat.cast_nonneg J
+  have hlam0 : 0 < lam := lt_of_lt_of_le (by positivity) hlam
+  have h2J : (0 : ℝ) < 2 ^ J := by positivity
+  obtain ⟨w, hw⟩ : ∃ w : ℕ → ℝ, ∀ N, w N = lam * ∑ j ∈ Finset.range (J + 1), if N < 2 ^ j then (1 / 2 ^ j : ℝ) else 0 :=
+    ⟨_, fun _ => rfl⟩
+  obtain ⟨c, hc1, hc2, hc3⟩ := t6_coeffs J lam hlam w hw
+  have hwf := t6_weights J lam w hw
+  obtain ⟨a, ha⟩ : ∃ a : ℕ → ℕ, ∀ k, a k = ∑ N ∈ Finset.range (2 ^ J), if k ≤ N then c N else 0 := ⟨_, fun _ => rfl⟩
+  have hlay : ∀ f : ℕ → ℝ, ∑ k ∈ Finset.Icc 1 n, (a k : ℝ) * f k =
+      ∑ N ∈ Finset.range (2 ^ J), (c N : ℝ) * ∑ k ∈ Finset.Icc 1 N, f k := by
+    intro f
+    simp only [ha]
+    exact t6_layer (2 ^ J) n (by omega) c f
+  have hT : ((∑ k ∈ Finset.Icc 1 n, a k : ℕ) : ℝ) =
+      ∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * N + ∑ N ∈ Finset.range (2 ^ J), w N * N := by
+    have h := hlay (fun _ => 1)
+    simp only [mul_one, Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul] at h
+    rw [Nat.cast_sum, h, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro N _
+    ring
+  have hWm := t6_main J hJ
+  have hWN := hwf (fun N => (N : ℝ))
+  have hb := abs_le.mp hc2
+  refine ⟨a, ?_, ?_, ?_⟩
+  · rw [hT, hWN]
+    have := mul_le_mul_of_nonneg_left hWm.1 hlam0.le
+    linarith [hb.1]
+  · rw [hT, hWN]
+    have := mul_le_mul_of_nonneg_left hWm.2 hlam0.le
+    linarith [hb.2]
+  · intro x
+    obtain ⟨y, hy0, hy1, hy⟩ := t6_reduce x
+    simp only [hy]
+    rw [hlay (fun k => Real.cos ((k : ℝ) * y))]
+    have hneg : -(lam * ((J : ℝ) + 1)) ≤ 0 := by
+      have : 0 ≤ lam * ((J : ℝ) + 1) := by positivity
+      linarith
+    by_cases hsm : y ≤ Real.pi / 2 ^ (J + 1)
+    · refine le_trans hneg ?_
+      apply Finset.sum_nonneg
+      intro N hN
+      apply mul_nonneg (Nat.cast_nonneg _)
+      apply Finset.sum_nonneg
+      intro k hk
+      have hkN : k ≤ 2 ^ J := by
+        have := (Finset.mem_Icc.mp hk).2
+        have := Finset.mem_range.mp hN
+        omega
+      have hkR : (k : ℝ) ≤ 2 ^ J := by exact_mod_cast hkN
+      apply Real.cos_nonneg_of_mem_Icc
+      rw [le_div_iff₀ (by positivity), pow_succ] at hsm
+      have hky : (k : ℝ) * y ≤ 2 ^ J * y := mul_le_mul_of_nonneg_right hkR hy0
+      have hky0 : 0 ≤ (k : ℝ) * y := by positivity
+      constructor <;> linarith
+    · have hsm := not_le.mp hsm
+      have hypos : 0 < y := lt_trans (by positivity) hsm
+      obtain ⟨j, hj, hj1, hj2⟩ := t6_dyadic J y hsm hy1
+      obtain ⟨s, hs⟩ : ∃ s, s = 2 * Real.sin (y / 2) := ⟨_, rfl⟩
+      have hs0 : 0 < s := by
+        rw [hs]
+        have := Real.sin_pos_of_pos_of_lt_pi (by linarith : 0 < y / 2) (by linarith)
+        linarith
+      have hsy : s ≤ y := by
+        rw [hs]
+        have := Real.sin_le (by linarith : 0 ≤ y / 2)
+        linarith
+      obtain ⟨S, hS⟩ : ∃ S, S = ∑ N ∈ Finset.range (2 ^ J), (c N : ℝ) * (1 / 2 + ∑ k ∈ Finset.Icc 1 N, Real.cos ((k : ℝ) * y)) :=
+        ⟨_, rfl⟩
+      have hsS : s * S = ∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * y) +
+          ∑ N ∈ Finset.range (2 ^ J), w N * Real.sin (((N : ℝ) + 1 / 2) * y) := by
+        rw [hS, Finset.mul_sum, ← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro N _
+        rw [← t6_dirichlet, hs]
+        ring
+      have hWs : lam * y / 4 ≤ s * ∑ N ∈ Finset.range (2 ^ J), w N * Real.sin (((N : ℝ) + 1 / 2) * y) := by
+        rw [hwf (fun N => Real.sin (((N : ℝ) + 1 / 2) * y))]
+        have e : s * (lam * ∑ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) *
+            ∑ N ∈ Finset.range (2 ^ j), Real.sin (((N : ℝ) + 1 / 2) * y)) =
+            lam * ∑ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * (1 - Real.cos (((2 ^ j : ℕ) : ℝ) * y)) := by
+          rw [mul_left_comm, Finset.mul_sum]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [← t6_fejer, hs]
+          ring
+        rw [e]
+        have h1 := Finset.single_le_sum (f := fun j : ℕ => (1 / 2 ^ j : ℝ) * (1 - Real.cos (((2 ^ j : ℕ) : ℝ) * y)))
+          (fun i _ => mul_nonneg (by positivity) (by linarith [Real.cos_le_one (((2 ^ i : ℕ) : ℝ) * y)])) hj
+        have h2 : Real.cos (((2 ^ j : ℕ) : ℝ) * y) ≤ 0 := by
+          push_cast
+          exact Real.cos_nonpos_of_pi_div_two_le_of_le hj1.le (by linarith)
+        have h3 : y / 4 ≤ (1 / 2 ^ j : ℝ) := by
+          rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+          linarith [Real.pi_le_four]
+        have h4 : y / 4 ≤ (1 / 2 ^ j : ℝ) * (1 - Real.cos (((2 ^ j : ℕ) : ℝ) * y)) := by
+          have : (1 / 2 ^ j : ℝ) * 1 ≤ (1 / 2 ^ j : ℝ) * (1 - Real.cos (((2 ^ j : ℕ) : ℝ) * y)) :=
+            mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+          linarith
+        have h5 := mul_le_mul_of_nonneg_left (le_trans h4 h1) hlam0.le
+        linarith
+      have hErr : -(y * (lam / 8)) ≤ s * ∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * Real.sin (((N : ℝ) + 1 / 2) * y) := by
+        have h1 := (abs_le.mp (hc3 y hy0 hy1)).1
+        have h2 := mul_le_mul_of_nonneg_left h1 hs0.le
+        have h3 := mul_le_mul_of_nonneg_right hsy (by positivity : 0 ≤ lam / 8)
+        linarith
+      have hSnn : 0 ≤ S := by
+        have h1 : 0 ≤ s * (s * S) := by
+          rw [hsS, mul_add]
+          have : 0 ≤ lam * y := by positivity
+          linarith
+        exact (mul_nonneg_iff_of_pos_left hs0).mp ((mul_nonneg_iff_of_pos_left hs0).mp h1)
+      have hSc : S = ∑ N ∈ Finset.range (2 ^ J), ((c N : ℝ) - w N) * (1 / 2) + ∑ N ∈ Finset.range (2 ^ J), w N * (1 / 2) +
+          ∑ N ∈ Finset.range (2 ^ J), (c N : ℝ) * ∑ k ∈ Finset.Icc 1 N, Real.cos ((k : ℝ) * y) := by
+        rw [hS, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro N _
+        ring
+      have hwsum : ∑ N ∈ Finset.range (2 ^ J), w N * (1 / 2) = lam * ((J : ℝ) + 1) / 2 := by
+        rw [hwf (fun _ => 1 / 2)]
+        have : ∀ j ∈ Finset.range (J + 1), (1 / 2 ^ j : ℝ) * ∑ N ∈ Finset.range (2 ^ j), (1 / 2 : ℝ) = 1 / 2 := by
+          intro j _
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          push_cast
+          field_simp
+        rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        push_cast
+        ring
+      rw [← Finset.sum_mul, hwsum] at hSc
+      have h1 := (abs_le.mp hc1).2
+      have h2 : 0 ≤ lam * (J : ℝ) := by positivity
+      linarith
+
+private theorem t6_scale (n : ℕ) (hn : 17600 ≤ n) :
+    ∃ J : ℕ, 1 ≤ J ∧ 2200 * (J + 1) ^ 2 * 2 ^ J ≤ n ∧ n < 2200 * (J + 2) ^ 2 * 2 ^ (J + 1) := by
+  classical
+  have hex : ∃ m : ℕ, n < 2200 * (m + 1) ^ 2 * 2 ^ m := by
+    refine ⟨n, ?_⟩
+    have h1 : n < 2 ^ n := Nat.lt_two_pow_self
+    have h2 : 1 ≤ 2200 * (n + 1) ^ 2 := Nat.succ_le_of_lt (by positivity)
+    exact lt_of_lt_of_le h1 (Nat.le_mul_of_pos_left _ h2)
+  have hs := Nat.find_spec hex
+  have hmin := fun m (h : m < Nat.find hex) => Nat.find_min hex h
+  revert hs hmin
+  generalize Nat.find hex = m
+  intro hs hmin
+  rcases m with _ | _ | J
+  · norm_num at hs; omega
+  · norm_num at hs; omega
+  · refine ⟨J + 1, by omega, ?_, ?_⟩
+    · exact not_lt.mp (hmin (J + 1) (by omega))
+    · exact hs
+
+private theorem t6_half (n : ℕ) (hn : 17600 ≤ n) :
+    ∃ a : ℕ → ℕ, (n : ℝ) / 16 ≤ ((∑ k ∈ Finset.Icc 1 n, a k : ℕ) : ℝ) ∧
+      ((∑ k ∈ Finset.Icc 1 n, a k : ℕ) : ℝ) ≤ n * 9 / 16 ∧
+      ∀ x : ℝ, -(70400 * (1 + Real.log n) ^ 3) ≤ ∑ k ∈ Finset.Icc 1 n, (a k : ℝ) * Real.cos ((k : ℝ) * x) := by
+  obtain ⟨J, hJ, h1, h2⟩ := t6_scale n hn
+  have h2J : (0 : ℝ) < 2 ^ J := by positivity
+  have hJR : (0 : ℝ) ≤ J := Nat.cast_nonneg J
+  have h1R : 2200 * ((J : ℝ) + 1) ^ 2 * 2 ^ J ≤ n := by exact_mod_cast h1
+  have h2R : (n : ℝ) < 2200 * ((J : ℝ) + 2) ^ 2 * 2 ^ (J + 1) := by exact_mod_cast h2
+  have hJn : 2 ^ J ≤ n := by
+    have h3 : 1 ≤ 2200 * (J + 1) ^ 2 := Nat.succ_le_of_lt (by positivity)
+    exact le_trans (Nat.le_mul_of_pos_left _ h3) h1
+  obtain ⟨lam, hlam⟩ : ∃ lam : ℝ, lam = n / (2 * 2 ^ J) := ⟨_, rfl⟩
+  have hl2 : lam * 2 ^ J = n / 2 := by rw [hlam]; field_simp
+  have hla : 1100 * ((J : ℝ) + 1) ^ 2 ≤ lam := by
+    rw [hlam, le_div_iff₀ (by positivity)]
+    linarith
+  have hlb : lam ≤ 8800 * ((J : ℝ) + 1) ^ 2 := by
+    rw [hlam, div_le_iff₀ (by positivity)]
+    have e : ((J : ℝ) + 2) ^ 2 ≤ 4 * ((J : ℝ) + 1) ^ 2 := by nlinarith
+    have e2 := mul_le_mul_of_nonneg_right e (by positivity : (0 : ℝ) ≤ 2200 * (2 * 2 ^ J))
+    have e3 : (2 : ℝ) ^ (J + 1) = 2 * 2 ^ J := by ring
+    rw [e3] at h2R
+    linarith
+  obtain ⟨a, ha1, ha2, ha3⟩ := t6_step J n hJ hJn lam hla
+  rw [hl2] at ha1 ha2
+  refine ⟨a, by linarith, by linarith, fun x => le_trans ?_ (ha3 x)⟩
+  have hL : (J : ℝ) + 1 ≤ 2 * (1 + Real.log n) := by
+    have h3 : Real.log ((2 : ℝ) ^ J) ≤ Real.log n := Real.log_le_log h2J (by exact_mod_cast hJn)
+    rw [Real.log_pow] at h3
+    have h4 := Real.log_two_gt_d9
+    have h5 : (J : ℝ) * (1 / 2) ≤ J * Real.log 2 := mul_le_mul_of_nonneg_left (by linarith) hJR
+    linarith
+  have h6 := pow_le_pow_left₀ (by linarith : (0 : ℝ) ≤ (J : ℝ) + 1) hL 3
+  have h7 := mul_le_mul_of_nonneg_right hlb (by linarith : (0 : ℝ) ≤ (J : ℝ) + 1)
+  have e3 : (2 * (1 + Real.log (n : ℝ))) ^ 3 = 8 * (1 + Real.log n) ^ 3 := by ring
+  have e4 : 8800 * ((J : ℝ) + 1) ^ 2 * ((J : ℝ) + 1) = 8800 * ((J : ℝ) + 1) ^ 3 := by ring
+  rw [e3] at h6
+  rw [e4] at h7
+  linarith
+
+/-- Nonnegative cosine sums with nonnegative integer coefficients, total `n`, degree at most `n` and
+constant term `O(log⁴ n)` (a weak, elementary form of a theorem of Belov and Konyagin). -/
+private theorem t6_bk4 (n : ℕ) (hn0 : 0 < n) : ∃ a : ℕ → ℕ, ∑ k ∈ Finset.Icc 1 n, a k = n ∧
+    ∀ x : ℝ, 0 ≤ 1126400 * (1 + Real.log (n : ℝ)) ^ 4 + ∑ k ∈ Finset.Icc 1 n, (a k : ℝ) * Real.cos ((k : ℝ) * x) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn0
+  have hlog : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg hnR
+  by_cases hn : 17600 ≤ n
+  · obtain ⟨a, ha1, ha2, ha3⟩ := t6_half n hn
+    obtain ⟨T, hT⟩ : ∃ T, T = ∑ k ∈ Finset.Icc 1 n, a k := ⟨_, rfl⟩
+    rw [← hT] at ha1 ha2
+    have hTn : T < n := by
+      have : (T : ℝ) < n := by linarith
+      exact_mod_cast this
+    have hT0 : 0 < T := by
+      have : (0 : ℝ) < T := by linarith
+      exact_mod_cast this
+    obtain ⟨r, hr⟩ : ∃ r, r = n - T := ⟨_, rfl⟩
+    have hrR : (r : ℝ) = n - T := by rw [hr, Nat.cast_sub hTn.le]
+    have hr0 : (0 : ℝ) < r := by rw [hrR]; linarith
+    obtain ⟨b, hb1, hb2⟩ := ih r (by omega) (by omega)
+    have hext : ∀ (f : ℕ → ℝ), ∑ k ∈ Finset.Icc 1 n, ((if k ≤ r then b k else 0 : ℕ) : ℝ) * f k =
+        ∑ k ∈ Finset.Icc 1 r, (b k : ℝ) * f k := by
+      intro f
+      rw [← Finset.sum_subset (Finset.Icc_subset_Icc_right (by omega) : Finset.Icc 1 r ⊆ Finset.Icc 1 n)]
+      · apply Finset.sum_congr rfl
+        intro k hk
+        rw [if_pos (Finset.mem_Icc.mp hk).2]
+      · intro k hk hk2
+        rw [Finset.mem_Icc] at hk hk2
+        rw [if_neg (by omega)]
+        simp
+    refine ⟨fun k => a k + if k ≤ r then b k else 0, ?_, ?_⟩
+    · rw [Finset.sum_add_distrib, ← hT]
+      have h := hext (fun _ => 1)
+      simp only [mul_one] at h
+      have h' : ∑ k ∈ Finset.Icc 1 n, (if k ≤ r then b k else 0) = ∑ k ∈ Finset.Icc 1 r, b k := by exact_mod_cast h
+      rw [h', hb1]
+      omega
+    · intro x
+      have e : ∑ k ∈ Finset.Icc 1 n, ((a k + if k ≤ r then b k else 0 : ℕ) : ℝ) * Real.cos ((k : ℝ) * x) =
+          ∑ k ∈ Finset.Icc 1 n, (a k : ℝ) * Real.cos ((k : ℝ) * x) +
+          ∑ k ∈ Finset.Icc 1 r, (b k : ℝ) * Real.cos ((k : ℝ) * x) := by
+        rw [← hext (fun k => Real.cos ((k : ℝ) * x)), ← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro k _
+        rw [Nat.cast_add, add_mul]
+      rw [e]
+      have h1 := ha3 x
+      have h2 := hb2 x
+      have hlr : Real.log (r : ℝ) ≤ Real.log n - 1 / 16 := by
+        have h3 : Real.log (r : ℝ) ≤ Real.log (n * (15 / 16)) := Real.log_le_log hr0 (by rw [hrR]; linarith)
+        rw [Real.log_mul (by linarith) (by norm_num)] at h3
+        have h4 := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 15 / 16)
+        linarith
+      have hr1 : (1 : ℝ) ≤ r := by
+        have : 1 ≤ r := by omega
+        exact_mod_cast this
+      have hlr0 : 0 ≤ Real.log (r : ℝ) := Real.log_nonneg hr1
+      obtain ⟨u, hu⟩ : ∃ u, u = 1 + Real.log (n : ℝ) := ⟨_, rfl⟩
+      obtain ⟨z, hz⟩ : ∃ z, z = 1 + Real.log (r : ℝ) := ⟨_, rfl⟩
+      rw [← hu] at h1 ⊢
+      rw [← hz] at h2
+      have hz0 : 0 ≤ z := by linarith
+      have hzu : z ≤ u - 1 / 16 := by linarith
+      have h3 := pow_le_pow_left₀ hz0 (by linarith : z ≤ u) 3
+      have h4 : z ^ 4 ≤ u ^ 3 * (u - 1 / 16) := by
+        rw [pow_succ]
+        exact mul_le_mul h3 hzu hz0 (pow_nonneg (by linarith) 3)
+      have h5 : u ^ 3 * (u - 1 / 16) = u ^ 4 - u ^ 3 / 16 := by ring
+      rw [h5] at h4
+      linarith
+  · refine ⟨fun k => if k = 1 then n else 0, ?_, ?_⟩
+    · rw [Finset.sum_ite_eq' (Finset.Icc 1 n) 1, if_pos (Finset.mem_Icc.mpr ⟨le_refl _, hn0⟩)]
+    · intro x
+      have e : ∑ k ∈ Finset.Icc 1 n, ((if k = 1 then n else 0 : ℕ) : ℝ) * Real.cos ((k : ℝ) * x) = n * Real.cos x := by
+        rw [Finset.sum_eq_single 1]
+        · simp
+        · intro k _ hk
+          simp [hk]
+        · intro h
+          exact absurd (Finset.mem_Icc.mpr ⟨le_refl _, hn0⟩) h
+      rw [e]
+      have h1 := Real.neg_one_le_cos x
+      have h2 : (n : ℝ) * (-1) ≤ n * Real.cos x := mul_le_mul_of_nonneg_left h1 (by linarith)
+      have h3 : (n : ℝ) ≤ 17600 := by
+        have : n ≤ 17600 := by omega
+        exact_mod_cast this
+      have h4 : (1 : ℝ) ≤ (1 + Real.log (n : ℝ)) ^ 4 := one_le_pow₀ (by linarith)
+      linarith
+
+-- proof:
+by
+  refine ⟨1126400, fun ρ hρ => ?_⟩
+  obtain ⟨a, h1, h2⟩ := t6_bk4 ρ hρ
+  exact ⟨a, h1, fun x => by linarith [h2 x]⟩

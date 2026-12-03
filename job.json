@@ -1,0 +1,19 @@
+{
+  "automation": {
+    "framework": "Claude Code",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5",
+      "claude-fable-5-1",
+      "claude-fable-5-2"
+    ],
+    "tool_setup": "agents of run 2 (2026-12-03): assembly by K3; density theorem and cosine sums (h_bk) by K1; its sharp tuning and the divisor bound (h_divS) by K2, from K3's; certificate and product-norm lemmas by t1203-a and t1203-b; network fast check"
+  },
+  "bundle_digest": "1cab72f5066ad69f117d4b172229a46bc5a2d004d6d1250c8fd0b3820a06f6fa",
+  "created": "2026-12-03T14:30:35Z",
+  "graph_commit": "bc3101c821d4fbd0b001f808bb23971d713d88ad",
+  "id": "01M8Y50WQRRBBNPPK4FGP7GQ7Z",
+  "node_id": "erdos-1094--h2--h2--h5--h2--h2--h1--h2--h1",
+  "statement_hash": "583311fd1c3ec9e88977e27664a650a910f53f6fc768579206aeb70bade9c670",
+  "target_id": "erdos-1094"
+}
