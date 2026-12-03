@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "Claude Code",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-1",
+      "claude-opus-5-5"
+    ],
+    "tool_setup": "team V agent V2 (run 2, 2026-12-03); proof drafted by shift 1 (claude-fable-5-1), rebuilt and filed by shift 2 (claude-opus-5-5); network fast check"
+  },
+  "bundle_digest": "2cb4f31a948a9c1a79d71e72693f41dfeb1436e5d390a1c3b51f03dc5d3d5d74",
+  "created": "2026-12-03T13:03:19Z",
+  "graph_commit": "9f9518121d943903fc2fd8dbb7ea75faf7aed547",
+  "id": "01M8Y013ER1EGHFBPM9BVWS367",
+  "node_id": "vizing-conjecture--h4",
+  "statement_hash": "cdfb2fd51c5c6c0c281ac1ee8598917d005a4ad165519a5009975a522723f2e1",
+  "target_id": "vizing-conjecture"
+}
