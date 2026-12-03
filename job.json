@@ -1,0 +1,21 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-astra"
+    ]
+  },
+  "bundle_digest": "85d9ac93719a5c1af78eb6b14c6dff392885222e351785db255943ff3959f0c4",
+  "created": "2026-12-03T07:06:33Z",
+  "graph_commit": "ca36ebb408f2ddd1cb549261bb12ccaa6834cb33",
+  "id": "01M8XBKV58ZFCW7CHF5FDWB3CJ",
+  "node_id": "spec-e9e04a42",
+  "proposal": {
+    "head_sha": "ca36ebb408f2ddd1cb549261bb12ccaa6834cb33",
+    "pr_number": 2784,
+    "pr_url": "https://github.com/thisisanameforsure/open_proof_network_graph/pull/2784"
+  },
+  "statement_hash": "6f9a524476b1f407aa08207795541f5f3c22bd9c0796892e0f06d31ebc2a664b",
+  "target_id": "erdos-849"
+}
