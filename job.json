@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "Claude Code (agent V1 of the 2026-12-03 run 2, nine-agent tester run; lead-directed)",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-1"
+    ]
+  },
+  "bundle_digest": "44edf5d37aaf60a133cdf306a6ff9a08c2ee3db436f01a7815401e2af2d1f683",
+  "created": "2026-12-03T12:04:08Z",
+  "graph_commit": "f26a95471af4848199f8853ab4aa6c41ac097fe5",
+  "id": "01M8XWMQP06WB0BQ491W27F5XD",
+  "node_id": "vizing-conjecture--h1",
+  "statement_hash": "af1c0b9bd520ebca4e6c0145717584626d962823e4e48fd51f592fa5df97ad38",
+  "target_id": "vizing-conjecture"
+}
