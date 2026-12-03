@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (agent K2 of the 2026-12-03 run 2, erdos-1094 team K)",
+    "method": "agent",
+    "models": [
+      "claude-fable-5-1",
+      "claude-opus-5-5"
+    ]
+  },
+  "bundle_digest": "06f31bc56a2fbada7cdf2d3fe7ad235864b575112856d0e8509fd08e12bf48f9",
+  "created": "2026-12-03T13:57:17Z",
+  "graph_commit": "93c7f1e6de4b741799d912c992644b9fe9932022",
+  "id": "01M8Y33XJ87DDNTHSCAHQEV3HR",
+  "node_id": "erdos-1094--h2--h2--h5--h2--h2--h1--h1--h2",
+  "statement_hash": "a850ee3ea8b3dd5832e07587ad385849e92b6193ae5b24a5f857ff2fb9800cfa",
+  "target_id": "erdos-1094"
+}
