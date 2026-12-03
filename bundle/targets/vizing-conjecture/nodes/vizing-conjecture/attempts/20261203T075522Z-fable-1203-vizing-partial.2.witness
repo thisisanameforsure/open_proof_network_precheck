@@ -1,0 +1,17 @@
+-- hole: residual
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst : Fintype β) (inst : DecidableEq α) (inst : DecidableEq β) (G :
+  SimpleGraph α) (H : SimpleGraph β),
+  (∀ (G' : SimpleGraph α), G < G' → G'.dominationNumber < G.dominationNumber) ∧
+    ∀ (H' : SimpleGraph β), H < H' → H'.dominationNumber < H.dominationNumber :=
+  ⟨Fin 1, Fin 1, inferInstance, inferInstance, inferInstance, inferInstance, ⊥, ⊥,
+    fun G' h => (lt_irrefl _ (lt_of_lt_of_le h
+      (fun a b hab => absurd (Subsingleton.elim a b) hab.ne))).elim,
+    fun H' h => (lt_irrefl _ (lt_of_lt_of_le h
+      (fun a b hab => absurd (Subsingleton.elim a b) hab.ne))).elim⟩

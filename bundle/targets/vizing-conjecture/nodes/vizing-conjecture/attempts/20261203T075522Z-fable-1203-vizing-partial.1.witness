@@ -1,0 +1,14 @@
+-- hole: cert
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst : Fintype β) (inst : DecidableEq α) (inst : DecidableEq β) (G :
+  SimpleGraph α) (H : SimpleGraph β) (w : Finset α → ℕ) (N : ℕ),
+  ∀ (B : Finset α) (F : Finset (Finset α)),
+    (∀ T ∈ F, (∃ t ∈ T, t ∈ B) ∨ ∀ t ∈ T, ∃ b ∈ B, G.Adj t b) → ∑ T ∈ F, w T ≤ N * B.card :=
+  ⟨Fin 1, Fin 1, inferInstance, inferInstance, inferInstance, inferInstance, ⊥, ⊥, fun _ => 0, 0,
+    fun B F _ => by simp⟩
