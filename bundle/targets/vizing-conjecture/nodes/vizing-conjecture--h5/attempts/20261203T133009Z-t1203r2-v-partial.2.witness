@@ -1,0 +1,120 @@
+-- hole: critical
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst_1 : Fintype β) (inst_2 : DecidableEq α) (inst_3 : DecidableEq β)
+  (G : SimpleGraph α) (H : SimpleGraph β),
+  G.Connected ∧ H.Connected ∧ 4 ≤ G.dominationNumber ∧ 4 ≤ H.dominationNumber ∧
+  (∀ G' : SimpleGraph α, G < G' → G'.dominationNumber < G.dominationNumber) ∧
+  (∀ H' : SimpleGraph β, H < H' → H'.dominationNumber < H.dominationNumber) ∧
+  (∀ (m : ℕ) (G' : SimpleGraph (Fin m)) (f : α → Fin m), m < Fintype.card α → Function.Surjective f →
+    (∀ a b : α, G.Adj a b → f a = f b ∨ G'.Adj (f a) (f b)) → G'.dominationNumber < G.dominationNumber) ∧
+  (∀ (m : ℕ) (H' : SimpleGraph (Fin m)) (f : β → Fin m), m < Fintype.card β → Function.Surjective f →
+    (∀ a b : β, H.Adj a b → f a = f b ∨ H'.Adj (f a) (f b)) → H'.dominationNumber < H.dominationNumber) := by
+  -- K₄ with a pendant vertex at each vertex: (i, false) is the clique, (i, true) the pendants
+  let r : Fin 4 × Bool → Fin 4 × Bool → Prop := fun x y =>
+    (x.2 = false ∧ y.2 = false ∧ x.1 ≠ y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2)
+  let K : SimpleGraph (Fin 4 × Bool) :=
+    { Adj := r
+      symm := ⟨fun x y h => h.elim (fun h => Or.inl ⟨h.2.1, h.1, h.2.2.symm⟩) (fun h => Or.inr ⟨h.1.symm, h.2.symm⟩)⟩
+      loopless := ⟨fun x h => h.elim (fun h => h.2.2 rfl) (fun h => h.2 rfl)⟩ }
+  have hK : ∀ x y, K.Adj x y ↔ (x.2 = false ∧ y.2 = false ∧ x.1 ≠ y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2) := fun _ _ => Iff.rfl
+  have hconn : K.Connected := by
+    have h0 : ∀ x, K.Reachable (0, false) x := by
+      rintro ⟨i, b⟩
+      have h1 : K.Reachable (0, false) (i, false) := by
+        by_cases hi : (0 : Fin 4) = i
+        · subst hi; exact SimpleGraph.Reachable.refl _
+        · exact ((hK _ _).mpr (Or.inl ⟨rfl, rfl, hi⟩)).reachable
+      cases b
+      · exact h1
+      · exact h1.trans ((hK (i, false) (i, true)).mpr (Or.inr ⟨rfl, Bool.false_ne_true⟩)).reachable
+    exact ⟨fun x y => (h0 x).symm.trans (h0 y)⟩
+  have h4 : 4 ≤ K.dominationNumber := by
+    obtain ⟨D, hD, hc⟩ := SimpleGraph.exists_isNDominatingSet_dominationNumber K
+    rw [← hc]
+    have hsub : (Finset.univ : Finset (Fin 4)) ⊆ D.image Prod.fst := by
+      intro i _
+      rcases hD (i, true) with h | ⟨y, hy, hadj⟩
+      · exact Finset.mem_image.mpr ⟨_, Finset.mem_coe.mp h, rfl⟩
+      · refine Finset.mem_image.mpr ⟨y, Finset.mem_coe.mp hy, ?_⟩
+        rcases (hK _ _).mp hadj with h | h
+        · exact absurd h.1 (by simp)
+        · exact h.1.symm
+    calc 4 = (Finset.univ : Finset (Fin 4)).card := by simp
+      _ ≤ _ := Finset.card_le_card hsub
+      _ ≤ _ := Finset.card_image_le
+  -- three vertices that dominate every graph obtained by joining or identifying two vertices
+  let X : Fin 4 × Bool → Fin 4 × Bool → Finset (Fin 4 × Bool) := fun u v =>
+    Finset.univ.filter (fun x => (x.2 = false ∧ x.1 ≠ u.1 ∧ x.1 ≠ v.1) ∨
+      (u.1 ≠ v.1 ∧ ((u.2 = false ∧ x = u) ∨ (u.2 = true ∧ x = v))))
+  have hX3 : ∀ u v : Fin 4 × Bool, (X u v).card ≤ 3 := by decide +kernel
+  have hedge : ∀ u v : Fin 4 × Bool, u ≠ v → ¬ r u v → ∀ w, ∃ x ∈ X u v, w = x ∨ r w x ∨ (w = u ∧ x = v) ∨ (w = v ∧ x = u) := by
+    decide +kernel
+  have hident' : ∀ u v : Fin 4 × Bool, u ≠ v → ∀ w, ∃ x ∈ X u v, (decide (w = x ∨ r w x) || decide (w = u ∧ x = v) ||
+      decide (w = v ∧ x = u) || decide (w = u ∧ r v x) || decide (w = v ∧ r u x) || decide (x = u ∧ r w v) ||
+      decide (x = v ∧ r w u)) = true := by
+    decide +kernel
+  have hident : ∀ u v : Fin 4 × Bool, u ≠ v → ∀ w, ∃ x ∈ X u v, w = x ∨ r w x ∨ (w = u ∧ x = v) ∨ (w = v ∧ x = u) ∨
+      (w = u ∧ r v x) ∨ (w = v ∧ r u x) ∨ (x = u ∧ r w v) ∨ (x = v ∧ r w u) := by
+    intro u v huv w
+    obtain ⟨x, hx, h⟩ := hident' u v huv w
+    refine ⟨x, hx, ?_⟩
+    rw [Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true,
+      decide_eq_true_iff, decide_eq_true_iff, decide_eq_true_iff, decide_eq_true_iff, decide_eq_true_iff,
+      decide_eq_true_iff, decide_eq_true_iff] at h
+    rcases h with (((((( h | h) | h) | h) | h) | h) | h) | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))
+  have hmax : ∀ G' : SimpleGraph (Fin 4 × Bool), K < G' → G'.dominationNumber < K.dominationNumber := by
+    intro G' hlt
+    refine lt_of_lt_of_le ?_ h4
+    obtain ⟨u, v, huv, hnK⟩ : ∃ u v, G'.Adj u v ∧ ¬ K.Adj u v := by
+      by_contra hno
+      push_neg at hno
+      exact absurd hlt (not_lt_of_ge (fun a b h => hno a b h))
+    refine Nat.lt_succ_of_le (le_trans (SimpleGraph.dominationNumber_le_of_isDominating G' (X u v) ?_) (hX3 u v))
+    intro w
+    obtain ⟨x, hx, h⟩ := hedge u v huv.ne hnK w
+    rcases h with rfl | h | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Or.inl (Finset.mem_coe.mpr hx)
+    · exact Or.inr ⟨x, Finset.mem_coe.mpr hx, hlt.le h⟩
+    · exact Or.inr ⟨_, Finset.mem_coe.mpr hx, huv⟩
+    · exact Or.inr ⟨_, Finset.mem_coe.mpr hx, huv.symm⟩
+  have hdot : ∀ (m : ℕ) (G' : SimpleGraph (Fin m)) (f : Fin 4 × Bool → Fin m), m < Fintype.card (Fin 4 × Bool) →
+      Function.Surjective f → (∀ a b, K.Adj a b → f a = f b ∨ G'.Adj (f a) (f b)) →
+      G'.dominationNumber < K.dominationNumber := by
+    intro m G' f hm hf hadj
+    refine lt_of_lt_of_le ?_ h4
+    obtain ⟨u, v, huv, hfuv⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by rw [Fintype.card_fin]; exact hm)
+    refine Nat.lt_succ_of_le (le_trans (SimpleGraph.dominationNumber_le_of_isDominating G' ((X u v).image f) ?_)
+      (le_trans Finset.card_image_le (hX3 u v)))
+    intro w'
+    obtain ⟨w, rfl⟩ := hf w'
+    obtain ⟨x, hx, h⟩ := hident u v huv w
+    have hxf : f x ∈ (↑((X u v).image f) : Set (Fin m)) := Finset.mem_coe.mpr (Finset.mem_image_of_mem f hx)
+    have hgoal : f w = f x ∨ G'.Adj (f w) (f x) := by
+      rcases h with h | h | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+      · exact Or.inl (congrArg f h)
+      · exact hadj w x h
+      · exact Or.inl (by rw [h, h', hfuv])
+      · exact Or.inl (by rw [h, h', hfuv])
+      · rw [h, hfuv]; exact hadj v x h'
+      · rw [h, ← hfuv]; exact hadj u x h'
+      · rw [h, hfuv]; exact hadj w v h'
+      · rw [h, ← hfuv]; exact hadj w u h'
+    rcases hgoal with h | h
+    · exact Or.inl (h ▸ hxf)
+    · exact Or.inr ⟨f x, hxf, h⟩
+  exact ⟨Fin 4 × Bool, Fin 4 × Bool, inferInstance, inferInstance, inferInstance, inferInstance, K, K,
+    hconn, hconn, h4, h4, hmax, hmax, hdot, hdot⟩

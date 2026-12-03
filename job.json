@@ -1,0 +1,18 @@
+{
+  "automation": {
+    "framework": "Claude Code",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5",
+      "claude-fable-5-1"
+    ],
+    "tool_setup": "team V agent V2 (run 2, 2026-12-03); new work by shift 2 (claude-opus-5-5); extended certificate found by V2, its pair bound first in Lean by agent V1, the triple bound by V2, review and non-vacuity search by V3 (all claude-opus-5-5); the max-cut helpers drafted by shift 1 (claude-fable-5-1); network fast check"
+  },
+  "bundle_digest": "9ddb5e8812c91a3041b0d5bd3a7f56b2456ec8aeca647a6f10d34e499979c9c5",
+  "created": "2026-12-03T13:30:13Z",
+  "graph_commit": "63002d6a273c3845cebf5a7b0cb70373d7b837a2",
+  "id": "01M8Y1JBM890Q9XK1ZH6P38GBX",
+  "node_id": "vizing-conjecture--h5",
+  "statement_hash": "78e520e348293429db0d5436177fc0bc1c8f22186e2cad4bf24cbe6548c66f1c",
+  "target_id": "vizing-conjecture"
+}
