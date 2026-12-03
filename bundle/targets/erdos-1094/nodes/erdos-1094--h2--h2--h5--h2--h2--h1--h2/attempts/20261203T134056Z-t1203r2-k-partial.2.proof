@@ -1,0 +1,488 @@
+-- hole: h_cos
+
+private lemma cq_dirichlet (N : ℕ) (x : ℝ) :
+    2 * Real.sin (x / 2) * ∑ k ∈ Finset.Icc 1 N, Real.cos ((k : ℝ) * x) =
+      Real.sin (((N : ℝ) + 1 / 2) * x) - Real.sin (x / 2) := by
+  induction N with
+  | zero =>
+    have e : (((0 : ℕ) : ℝ) + 1 / 2) * x = x / 2 := by push_cast; ring
+    rw [e]; simp
+  | succ N ih =>
+    rw [Finset.sum_Icc_succ_top (by omega), mul_add, ih]
+    have e1 : (((N + 1 : ℕ) : ℝ) + 1 / 2) * x = ((N + 1 : ℕ) : ℝ) * x + x / 2 := by ring
+    have e2 : ((N : ℝ) + 1 / 2) * x = ((N + 1 : ℕ) : ℝ) * x - x / 2 := by push_cast; ring
+    rw [e1, e2, Real.sin_add, Real.sin_sub]
+    ring
+
+private noncomputable def cq_g (w : ℝ) (q : ℕ) (u : ℝ) : ℝ := w ^ q * (u ^ q)⁻¹
+
+private noncomputable def cq_P (w : ℝ) (q : ℕ) (u : ℝ) : ℝ :=
+  -(u ^ (q + 1) / (q * w ^ q)) * (1 - Real.cos (cq_g w q u))
+
+private lemma cq_g_pos (w : ℝ) (hw : 0 < w) (q : ℕ) (u : ℝ) (hu : 0 < u) : 0 < cq_g w q u := by
+  unfold cq_g; positivity
+
+private lemma cq_g_anti (w : ℝ) (hw : 0 < w) (q : ℕ) (u v : ℝ) (hu : 0 < u) (huv : u ≤ v) :
+    cq_g w q v ≤ cq_g w q u := by
+  unfold cq_g
+  have h1 : u ^ q ≤ v ^ q := pow_le_pow_left₀ hu.le huv q
+  exact mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) h1) (by positivity)
+
+private lemma cq_deriv (w : ℝ) (hw : 0 < w) (q : ℕ) (hq : 2 ≤ q) (u : ℝ) (hu : 0 < u) :
+    HasDerivAt (cq_P w q) (Real.sin (cq_g w q u) -
+      ((q : ℝ) + 1) / (q * cq_g w q u) * (1 - Real.cos (cq_g w q u))) u := by
+  have hq0 : (q : ℝ) ≠ 0 := by positivity
+  have h1 : HasDerivAt (fun u : ℝ => u ^ q) ((q : ℝ) * u ^ (q - 1)) u := hasDerivAt_pow q u
+  have h2 : HasDerivAt (cq_g w q) (w ^ q * (-((q : ℝ) * u ^ (q - 1)) / (u ^ q) ^ 2)) u :=
+    (h1.inv (by positivity)).const_mul (w ^ q)
+  have h3 : HasDerivAt (fun u : ℝ => -(u ^ (q + 1) / (q * w ^ q)))
+      (-((((q + 1 : ℕ) : ℝ) * u ^ (q + 1 - 1)) / (q * w ^ q))) u :=
+    ((hasDerivAt_pow (q + 1) u).div_const _).neg
+  have h4 := h3.mul ((h2.cos).const_sub 1)
+  refine h4.congr_deriv ?_
+  have e : u ^ q = u ^ (q - 1) * u := by rw [← pow_succ]; congr 1; omega
+  unfold cq_g
+  rw [Nat.add_sub_cancel, pow_succ u q, e]
+  push_cast
+  field_simp
+  ring
+
+/-- One step: `sin g(m)` dominates the increment of `P + g`, with a gain where `1 ≤ g ≤ 2`. -/
+private lemma cq_step (w : ℝ) (hw : 0 < w) (q : ℕ) (hq : 2 ≤ q) (m : ℝ) (hm : 0 < m) (e : ℝ)
+    (he : e = 0 ∨ (e = 1 / 5 ∧ cq_g w q m ≤ 2 ∧ 1 ≤ cq_g w q (m + 1))) :
+    (cq_P w q (m + 1) + cq_g w q (m + 1)) - (cq_P w q m + cq_g w q m) + e ≤ Real.sin (cq_g w q m) := by
+  obtain ⟨c, hc, hc2⟩ := exists_hasDerivAt_eq_slope (cq_P w q) _ (show m < m + 1 by linarith)
+    (fun u hu => (cq_deriv w hw q hq u (lt_of_lt_of_le hm hu.1)).continuousAt.continuousWithinAt)
+    (fun u hu => cq_deriv w hw q hq u (hm.trans hu.1))
+  have hc0 : 0 < c := hm.trans hc.1
+  have hgc := cq_g_pos w hw q c hc0
+  have h1 := cq_g_anti w hw q m c hm hc.1.le
+  have h2 := cq_g_anti w hw q c (m + 1) hc0 hc.2.le
+  have e1 : m + 1 - m = 1 := by ring
+  rw [e1, div_one] at hc2
+  have hlip : Real.sin (cq_g w q c) - Real.sin (cq_g w q m) ≤ cq_g w q m - cq_g w q c := by
+    have h := Real.abs_sin_sub_sin_le (cq_g w q c) (cq_g w q m)
+    have h3 := le_abs_self (Real.sin (cq_g w q c) - Real.sin (cq_g w q m))
+    rw [abs_sub_comm (cq_g w q c), abs_of_nonneg (sub_nonneg.mpr h1)] at h
+    linarith
+  have hgain : e ≤ ((q : ℝ) + 1) / (q * cq_g w q c) * (1 - Real.cos (cq_g w q c)) := by
+    have hcos : 0 ≤ 1 - Real.cos (cq_g w q c) := by linarith [Real.cos_le_one (cq_g w q c)]
+    have hq0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
+    rcases he with he | ⟨he, h3, h4⟩
+    · rw [he]; positivity
+    · have h5 : Real.cos (cq_g w q c) ≤ Real.cos 1 :=
+        Real.cos_le_cos_of_nonneg_of_le_pi (by norm_num) (by linarith [Real.pi_gt_three]) (by linarith)
+      have h6 := Real.cos_one_le
+      have h7 : 1 / 2 ≤ ((q : ℝ) + 1) / (q * cq_g w q c) := by
+        rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+        nlinarith
+      rw [he]
+      nlinarith
+  linarith
+
+private lemma cq_tele (F : ℕ → ℝ) (a b : ℕ) (hab : a ≤ b) :
+    ∑ m ∈ Finset.Ico a b, (F (m + 1) - F m) = F b - F a := by
+  induction b, hab using Nat.le_induction with
+  | base => simp
+  | succ b hb ih => rw [Finset.sum_Ico_succ_top hb, ih]; ring
+
+private lemma cq_half (q : ℕ) (hq : 2 ≤ q) (y : ℝ) (hy : 0 ≤ y) (h : y ≤ 1 + 1 / (2 * (q : ℝ))) : y ^ q ≤ 2 := by
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
+  have h1 : y ≤ Real.exp (1 / (2 * (q : ℝ))) := by
+    linarith [Real.add_one_le_exp (1 / (2 * (q : ℝ)))]
+  have h2 : y ^ q ≤ Real.exp (1 / (2 * (q : ℝ))) ^ q := pow_le_pow_left₀ hy h1 q
+  rw [← Real.exp_nat_mul] at h2
+  have e : (q : ℝ) * (1 / (2 * (q : ℝ))) = 1 / 2 := by field_simp
+  rw [e] at h2
+  have h3 : Real.exp (1 / 2) ≤ 2 := by
+    have h4 : Real.exp (1 / 2) ^ (2 : ℕ) ≤ 2 ^ (2 : ℕ) := by
+      rw [← Real.exp_nat_mul]
+      have e2 : ((2 : ℕ) : ℝ) * (1 / 2) = 1 := by norm_num
+      rw [e2]
+      linarith [Real.exp_one_lt_d9]
+    exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) h4
+  linarith
+
+/-- The sum of `sin ((w/m)^q)` over `μ ≤ m < b` is almost nonnegative once `μ` is large. -/
+private lemma cq_main (q : ℕ) (hq : 2 ≤ q) : ∃ μ : ℕ, 0 < μ ∧ ∀ (w : ℝ), 0 < w → ∀ b : ℕ, μ ≤ b → w ≤ b →
+    -((b : ℝ) * cq_g w q b) ≤ ∑ m ∈ Finset.Ico μ b, Real.sin (cq_g w q m) := by
+  have hqR : (2 : ℝ) ≤ q := by exact_mod_cast hq
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / (2 * (q : ℝ) + 1) := ⟨_, rfl⟩
+  have hc0 : 0 < c := by rw [hc]; positivity
+  have hc1 : c ≤ 1 / 5 := by
+    rw [hc]; exact one_div_le_one_div_of_le (by norm_num) (by linarith)
+  have hcq : c * (2 * (q : ℝ) + 1) = 1 := by rw [hc]; field_simp
+  obtain ⟨B, hB⟩ : ∃ B : ℝ, B = (10 / c) ^ q := ⟨_, rfl⟩
+  have hB0 : 0 < B := by rw [hB]; positivity
+  refine ⟨⌈10 / c * (B + 2)⌉₊ + 1, by omega, ?_⟩
+  set μ := ⌈10 / c * (B + 2)⌉₊ + 1 with hμ
+  intro w hw b hb hwb
+  have hμ1 : 10 / c * (B + 2) ≤ (μ : ℝ) := by
+    rw [hμ]; push_cast
+    linarith [Nat.le_ceil (10 / c * (B + 2))]
+  have hμ0 : (0 : ℝ) < μ := by positivity
+  have hbR : (0 : ℝ) < b := lt_of_lt_of_le hμ0 (by exact_mod_cast hb)
+  have hgb := cq_g_pos w hw q b hbR
+  have hfrac : ∀ u : ℝ, 0 < u → cq_g w q u = (w / u) ^ q := by
+    intro u hu; unfold cq_g; rw [div_pow]; rfl
+  by_cases hsmall : cq_g w q μ ≤ 3
+  · have h0 : 0 ≤ ∑ m ∈ Finset.Ico μ b, Real.sin (cq_g w q m) := by
+      apply Finset.sum_nonneg
+      intro m hm
+      have hm1 : (μ : ℝ) ≤ m := by exact_mod_cast (Finset.mem_Ico.mp hm).1
+      have h1 := cq_g_anti w hw q μ m hμ0 hm1
+      have h2 := cq_g_pos w hw q m (hμ0.trans_le hm1)
+      exact Real.sin_nonneg_of_nonneg_of_le_pi h2.le (by linarith [Real.pi_gt_three])
+    have : 0 ≤ (b : ℝ) * cq_g w q b := by positivity
+    linarith
+  rw [not_le] at hsmall
+  have hμw : (μ : ℝ) ≤ w * (1 - c) := by
+    by_contra hcon
+    rw [not_le] at hcon
+    have h1 : w / μ ≤ 1 + 1 / (2 * (q : ℝ)) := by
+      rw [div_le_iff₀ hμ0]
+      have e : (1 + 1 / (2 * (q : ℝ))) * (1 - c) = 1 := by rw [hc]; field_simp; ring
+      have h2 : 0 < 1 + 1 / (2 * (q : ℝ)) := by positivity
+      have h3 := mul_le_mul_of_nonneg_left hcon.le h2.le
+      have h4 : (1 + 1 / (2 * (q : ℝ))) * (w * (1 - c)) = w := by
+        calc _ = w * ((1 + 1 / (2 * (q : ℝ))) * (1 - c)) := by ring
+          _ = w := by rw [e, mul_one]
+      linarith
+    have h2 := cq_half q hq (w / μ) (by positivity) h1
+    rw [hfrac μ hμ0] at hsmall
+    linarith
+  have hwμ : (μ : ℝ) ≤ w := by nlinarith
+  set P := ⌈w * (1 - c)⌉₊ with hP
+  set Q := ⌊w⌋₊ with hQ
+  set a := max μ ⌈c / 10 * w⌉₊ with ha
+  have hwc : 0 ≤ w * (1 - c) := by nlinarith
+  have haP : a ≤ P := by
+    apply max_le
+    · have := hμw.trans (Nat.le_ceil (w * (1 - c)))
+      exact_mod_cast this
+    · exact Nat.ceil_mono (by nlinarith)
+  have hQw : (Q : ℝ) ≤ w := Nat.floor_le hw.le
+  have hQb : Q ≤ b := by exact_mod_cast hQw.trans hwb
+  have hPw : (P : ℝ) < w * (1 - c) + 1 := Nat.ceil_lt_add_one hwc
+  have hQw2 : w < (Q : ℝ) + 1 := Nat.lt_floor_add_one w
+  have hab : a ≤ b := by
+    apply max_le hb
+    have : (⌈c / 10 * w⌉₊ : ℕ) ≤ b := by
+      rw [Nat.ceil_le]; nlinarith
+    exact this
+  have haμ : μ ≤ a := le_max_left _ _
+  have haR : (0 : ℝ) < a := hμ0.trans_le (by exact_mod_cast haμ)
+  have hga : cq_g w q a ≤ B := by
+    rw [hfrac a haR, hB]
+    apply pow_le_pow_left₀ (by positivity)
+    have h1 : c / 10 * w ≤ a := (Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)
+    rw [div_le_div_iff₀ haR hc0]
+    linarith
+  have hcost : (a : ℝ) - μ ≤ c / 10 * w + 1 := by
+    have h1 : (⌈c / 10 * w⌉₊ : ℝ) < c / 10 * w + 1 := Nat.ceil_lt_add_one (by positivity)
+    rw [ha, Nat.cast_max]
+    rcases le_total (μ : ℝ) (⌈c / 10 * w⌉₊ : ℝ) with h | h
+    · rw [max_eq_right h]; linarith
+    · rw [max_eq_left h]
+      have : 0 < c / 10 * w := by positivity
+      linarith
+  have hfirst : -((a : ℝ) - μ) ≤ ∑ m ∈ Finset.Ico μ a, Real.sin (cq_g w q m) := by
+    have h := Finset.card_nsmul_le_sum (Finset.Ico μ a) (fun m : ℕ => Real.sin (cq_g w q m)) (-1)
+      (fun m _ => Real.neg_one_le_sin _)
+    rw [Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub haμ] at h
+    linarith
+  set F : ℕ → ℝ := fun m => cq_P w q m + cq_g w q m with hF
+  have hsecond : F b - F a + ((Q : ℝ) - P) / 5 ≤ ∑ m ∈ Finset.Ico a b, Real.sin (cq_g w q m) := by
+    have h1 : ∑ m ∈ Finset.Ico a b, ((F (m + 1) - F m) + (if P ≤ m ∧ m < Q then (1 / 5 : ℝ) else 0)) ≤
+        ∑ m ∈ Finset.Ico a b, Real.sin (cq_g w q m) := by
+      apply Finset.sum_le_sum
+      intro m hm
+      have hma : (a : ℝ) ≤ m := by exact_mod_cast (Finset.mem_Ico.mp hm).1
+      have hm0 : (0 : ℝ) < m := haR.trans_le hma
+      have h := cq_step w hw q hq m hm0 (if P ≤ m ∧ m < Q then (1 / 5 : ℝ) else 0) (by
+        by_cases hc3 : P ≤ m ∧ m < Q
+        · right
+          rw [if_pos hc3]
+          refine ⟨rfl, ?_, ?_⟩
+          · rw [hfrac m hm0]
+            apply cq_half q hq _ (by positivity)
+            have h2 : w * (1 - c) ≤ m := (Nat.le_ceil _).trans (by exact_mod_cast hc3.1)
+            rw [div_le_iff₀ hm0]
+            have e : (1 + 1 / (2 * (q : ℝ))) * (1 - c) = 1 := by rw [hc]; field_simp; ring
+            have h3 : 0 < 1 + 1 / (2 * (q : ℝ)) := by positivity
+            have h4 := mul_le_mul_of_nonneg_left h2 h3.le
+            have h5 : (1 + 1 / (2 * (q : ℝ))) * (w * (1 - c)) = w := by
+              calc _ = w * ((1 + 1 / (2 * (q : ℝ))) * (1 - c)) := by ring
+                _ = w := by rw [e, mul_one]
+            linarith
+          · rw [hfrac _ (by positivity)]
+            apply one_le_pow₀
+            rw [one_le_div (by positivity)]
+            have : ((m + 1 : ℕ) : ℝ) ≤ Q := by exact_mod_cast hc3.2
+            push_cast at this
+            linarith
+        · left; rw [if_neg hc3])
+      simp only [hF]
+      push_cast
+      linarith
+    rw [Finset.sum_add_distrib, cq_tele F a b hab, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul] at h1
+    have h2 : Finset.Ico P Q ⊆ (Finset.Ico a b).filter (fun m => P ≤ m ∧ m < Q) := by
+      intro m hm
+      rw [Finset.mem_Ico] at hm
+      rw [Finset.mem_filter, Finset.mem_Ico]
+      exact ⟨⟨haP.trans hm.1, hm.2.trans_le hQb⟩, hm⟩
+    have h3 := Finset.card_le_card h2
+    rw [Nat.card_Ico] at h3
+    have h4 : (Q : ℝ) - P ≤ (((Finset.Ico a b).filter (fun m => P ≤ m ∧ m < Q)).card : ℝ) := by
+      have h5 : Q ≤ ((Finset.Ico a b).filter (fun m => P ≤ m ∧ m < Q)).card + P := by omega
+      have h6 : (Q : ℝ) ≤ (((Finset.Ico a b).filter (fun m => P ≤ m ∧ m < Q)).card : ℝ) + P := by exact_mod_cast h5
+      linarith
+    linarith
+  have hFa : F a ≤ B := by
+    have h1 : cq_P w q a ≤ 0 := by
+      unfold cq_P
+      have h2 : 0 ≤ 1 - Real.cos (cq_g w q a) := by linarith [Real.cos_le_one (cq_g w q a)]
+      have h3 : 0 ≤ (a : ℝ) ^ (q + 1) / (q * w ^ q) := by positivity
+      nlinarith
+    simp only [hF]; linarith
+  have hFb : -((b : ℝ) * cq_g w q b) ≤ F b := by
+    have h1 : 1 - Real.cos (cq_g w q b) ≤ cq_g w q b ^ 2 / 2 := by
+      linarith [Real.one_sub_sq_div_two_le_cos (x := cq_g w q b)]
+    have h2 : 0 ≤ (b : ℝ) ^ (q + 1) / (q * w ^ q) := by positivity
+    have h3 := mul_le_mul_of_nonneg_left h1 h2
+    have h4 : (b : ℝ) ^ (q + 1) / (q * w ^ q) * (cq_g w q b ^ 2 / 2) = (b : ℝ) * cq_g w q b / (2 * q) := by
+      unfold cq_g
+      rw [pow_succ]
+      field_simp
+    have h5 : (b : ℝ) * cq_g w q b / (2 * q) ≤ (b : ℝ) * cq_g w q b :=
+      div_le_self (by positivity) (by linarith)
+    simp only [hF]
+    unfold cq_P
+    linarith
+  rw [← Finset.sum_Ico_consecutive _ haμ hab]
+  have hfin : B + 2 ≤ c / 10 * w := by
+    have h1 : 10 / c * (B + 2) ≤ w := hμ1.trans hwμ
+    have h2 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ c / 10 by positivity)
+    have e : c / 10 * (10 / c * (B + 2)) = B + 2 := by field_simp
+    linarith
+  linarith
+
+private def cq_N (s μ q m : ℕ) : ℕ := (s * μ ^ q) / m ^ q
+
+/-- For `0 < x ≤ π`: the sum of Dirichlet kernels is at least `-4b`. -/
+private lemma cq_poly (q : ℕ) (hq : 2 ≤ q) (μ : ℕ) (hμ : 0 < μ)
+    (hmain : ∀ (w : ℝ), 0 < w → ∀ b : ℕ, μ ≤ b → w ≤ b →
+      -((b : ℝ) * cq_g w q b) ≤ ∑ m ∈ Finset.Ico μ b, Real.sin (cq_g w q m))
+    (s b : ℕ) (hs : 0 < s) (hb : μ ≤ b) (hsb : 4 ^ q * (s * μ ^ q) ≤ b ^ q) (x : ℝ) (hx : 0 < x) (hxπ : x ≤ Real.pi) :
+    -(4 * (b : ℝ)) ≤ ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * x) := by
+  have hμR : (0 : ℝ) < μ := by exact_mod_cast hμ
+  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
+  have hbR : (0 : ℝ) < b := hμR.trans_le (by exact_mod_cast hb)
+  have hq0 : (q : ℝ) ≠ 0 := by positivity
+  have hsbR : (4 : ℝ) ^ q * (s * (μ : ℝ) ^ q) ≤ (b : ℝ) ^ q := by exact_mod_cast hsb
+  have hpi4 : x ≤ 4 := hxπ.trans Real.pi_le_four
+  obtain ⟨z, hz0, hzq⟩ : ∃ z : ℝ, 0 < z ∧ z ^ q = s * x := by
+    refine ⟨(s * x) ^ (1 / (q : ℝ)), by positivity, ?_⟩
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), one_div_mul_cancel hq0, Real.rpow_one]
+  have hwq : (z * μ) ^ q = s * x * (μ : ℝ) ^ q := by rw [mul_pow, hzq]
+  have h4q : (4 : ℝ) ≤ 4 ^ q := by
+    calc (4 : ℝ) = 4 ^ 1 := by norm_num
+      _ ≤ 4 ^ q := pow_le_pow_right₀ (by norm_num) (by omega)
+  have hwb : z * μ ≤ b := by
+    apply le_of_pow_le_pow_left₀ (show q ≠ 0 by omega) hbR.le
+    rw [hwq]
+    calc (s : ℝ) * x * (μ : ℝ) ^ q = x * (s * (μ : ℝ) ^ q) := by ring
+      _ ≤ 4 ^ q * (s * (μ : ℝ) ^ q) := mul_le_mul_of_nonneg_right (hpi4.trans h4q) (by positivity)
+      _ ≤ (b : ℝ) ^ q := hsbR
+  have h1 := hmain (z * μ) (by positivity) b hb hwb
+  have hg : ∀ u : ℝ, cq_g (z * μ) q u = x * (s * (μ : ℝ) ^ q * (u ^ q)⁻¹) := by
+    intro u; unfold cq_g; rw [hwq]; ring
+  have htail : cq_g (z * μ) q b ≤ x := by
+    rw [hg]
+    have h2 : (s : ℝ) * (μ : ℝ) ^ q * ((b : ℝ) ^ q)⁻¹ ≤ 1 := by
+      rw [← div_eq_mul_inv, div_le_one (by positivity)]
+      have : 0 ≤ (s : ℝ) * (μ : ℝ) ^ q := by positivity
+      nlinarith
+    calc x * (s * (μ : ℝ) ^ q * ((b : ℝ) ^ q)⁻¹) ≤ x * 1 := mul_le_mul_of_nonneg_left h2 hx.le
+      _ = x := mul_one x
+  have hterm : ∀ m ∈ Finset.Ico μ b, Real.sin (cq_g (z * μ) q m) - x / 2 ≤
+      Real.sin (((cq_N s μ q m : ℝ) + 1 / 2) * x) := by
+    intro m hm
+    have hm0 : 0 < m := hμ.trans_le (Finset.mem_Ico.mp hm).1
+    have hmq : 0 < m ^ q := Nat.pow_pos hm0
+    have hmqR : (0 : ℝ) < (m : ℝ) ^ q := by exact_mod_cast hmq
+    set r : ℝ := s * (μ : ℝ) ^ q * ((m : ℝ) ^ q)⁻¹ with hr
+    have hr' : r * (m : ℝ) ^ q = s * (μ : ℝ) ^ q := by rw [hr]; field_simp
+    have hlo : (cq_N s μ q m : ℝ) ≤ r := by
+      have h2 : cq_N s μ q m * m ^ q ≤ s * μ ^ q := Nat.div_mul_le_self _ _
+      have h3 : (cq_N s μ q m : ℝ) * (m : ℝ) ^ q ≤ s * (μ : ℝ) ^ q := by exact_mod_cast h2
+      rw [← hr'] at h3
+      exact le_of_mul_le_mul_right h3 hmqR
+    have hhi : r ≤ (cq_N s μ q m : ℝ) + 1 := by
+      have h2 : s * μ ^ q < (cq_N s μ q m + 1) * m ^ q := by
+        have h := Nat.lt_mul_div_succ (s * μ ^ q) hmq
+        calc s * μ ^ q < m ^ q * (s * μ ^ q / m ^ q + 1) := h
+          _ = (cq_N s μ q m + 1) * m ^ q := mul_comm _ _
+      have h3 : (s : ℝ) * (μ : ℝ) ^ q < ((cq_N s μ q m : ℝ) + 1) * (m : ℝ) ^ q := by exact_mod_cast h2
+      rw [← hr'] at h3
+      exact (lt_of_mul_lt_mul_right h3 hmqR.le).le
+    have h4 := Real.abs_sin_sub_sin_le (cq_g (z * μ) q m) (((cq_N s μ q m : ℝ) + 1 / 2) * x)
+    have h5 := le_abs_self (Real.sin (cq_g (z * μ) q m) - Real.sin (((cq_N s μ q m : ℝ) + 1 / 2) * x))
+    have h6 : |cq_g (z * μ) q m - ((cq_N s μ q m : ℝ) + 1 / 2) * x| ≤ x / 2 := by
+      rw [hg, ← hr, abs_le]
+      constructor <;> nlinarith
+    linarith
+  have hsum := Finset.sum_le_sum hterm
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub hb] at hsum
+  have hD : 2 * Real.sin (x / 2) * ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * x) =
+      ∑ m ∈ Finset.Ico μ b, Real.sin (((cq_N s μ q m : ℝ) + 1 / 2) * x) - ((b : ℝ) - μ) * Real.sin (x / 2) := by
+    rw [Finset.mul_sum, Finset.sum_congr rfl (fun m _ => cq_dirichlet (cq_N s μ q m) x),
+      Finset.sum_sub_distrib, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub hb]
+  have hsin : x / 4 ≤ Real.sin (x / 2) := by
+    have h2 := Real.mul_le_sin (show 0 ≤ x / 2 by linarith) (by linarith)
+    have h3 : 1 / 4 ≤ 1 / Real.pi := one_div_le_one_div_of_le Real.pi_pos Real.pi_le_four
+    have h4 : 2 / Real.pi * (x / 2) = 1 / Real.pi * x := by ring
+    rw [h4] at h2
+    nlinarith
+  have hsin0 : 0 < Real.sin (x / 2) := by linarith
+  set T := ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * x) with hT
+  have h7 : (b : ℝ) * cq_g (z * μ) q b ≤ b * x := mul_le_mul_of_nonneg_left htail hbR.le
+  have h8 : ((b : ℝ) - μ) * (x / 2) ≤ b * (x / 2) := mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+  have h9 : ((b : ℝ) - μ) * Real.sin (x / 2) ≤ b * Real.sin (x / 2) := mul_le_mul_of_nonneg_right (by linarith) hsin0.le
+  have h10 : (b : ℝ) * (x / 4) ≤ b * Real.sin (x / 2) := mul_le_mul_of_nonneg_left hsin hbR.le
+  have h11 : 0 ≤ 2 * Real.sin (x / 2) * (T + 4 * b) := by
+    have e : 2 * Real.sin (x / 2) * (T + 4 * b) = 2 * Real.sin (x / 2) * T + 8 * (b * Real.sin (x / 2)) := by ring
+    have h12 : 0 ≤ (b : ℝ) * x := by positivity
+    rw [e, hD]
+    linarith
+  have h12 : 0 ≤ T + 4 * b := nonneg_of_mul_nonneg_right h11 (by linarith)
+  linarith
+
+private lemma cq_reduce (x : ℝ) : ∃ y : ℝ, 0 ≤ y ∧ y ≤ Real.pi ∧ ∀ k : ℕ, Real.cos ((k : ℝ) * x) = Real.cos ((k : ℝ) * y) := by
+  refine ⟨Real.arccos (Real.cos x), Real.arccos_nonneg _, Real.arccos_le_pi _, fun k => ?_⟩
+  have h : Real.cos (Real.arccos (Real.cos x)) = Real.cos x :=
+    Real.cos_arccos (Real.neg_one_le_cos x) (Real.cos_le_one x)
+  have h1 := Polynomial.Chebyshev.T_real_cos x (k : ℤ)
+  have h2 := Polynomial.Chebyshev.T_real_cos (Real.arccos (Real.cos x)) (k : ℤ)
+  rw [h] at h2
+  push_cast at h1 h2
+  rw [← h1, ← h2]
+
+-- proof:
+by
+  intro q hq
+  obtain ⟨μ, hμ, hmain⟩ := cq_main q hq
+  refine ⟨20 * μ, ?_⟩
+  intro ν ρ hρ hρν
+  have hν : 0 < ν := by
+    rcases Nat.eq_zero_or_pos ν with h | h
+    · rw [h, zero_pow (by omega)] at hρν; omega
+    · exact h
+  obtain ⟨b, hbdef⟩ : ∃ b : ℕ, b = 4 * (μ * ν) := ⟨_, rfl⟩
+  have hμν : μ ≤ μ * ν := Nat.le_mul_of_pos_right μ hν
+  have hb : μ < b := by omega
+  set R : ℕ → ℕ := fun s => ∑ m ∈ Finset.Ico μ b, cq_N s μ q m with hR
+  have hRs : ∀ s, s ≤ R s := by
+    intro s
+    have h1 : cq_N s μ q μ = s := Nat.mul_div_cancel _ (Nat.pow_pos hμ)
+    have h2 := Finset.single_le_sum (f := fun m => cq_N s μ q m) (fun i _ => Nat.zero_le _)
+      (Finset.mem_Ico.mpr ⟨le_refl μ, hb⟩)
+    simp only [hR]
+    omega
+  have hR0 : R 0 = 0 := by simp [hR, cq_N]
+  have hstep : ∀ s, R (s + 1) ≤ R s + b := by
+    intro s
+    have h1 : ∀ m ∈ Finset.Ico μ b, cq_N (s + 1) μ q m ≤ cq_N s μ q m + 1 := by
+      intro m hm
+      have hmμ := (Finset.mem_Ico.mp hm).1
+      have hmq : 0 < m ^ q := Nat.pow_pos (hμ.trans_le hmμ)
+      have h2 : μ ^ q ≤ m ^ q := Nat.pow_le_pow_left hmμ q
+      unfold cq_N
+      rw [← Nat.add_div_right _ hmq]
+      apply Nat.div_le_div_right
+      rw [add_mul, one_mul]
+      omega
+    have h2 := Finset.sum_le_sum h1
+    rw [Finset.sum_add_distrib, Finset.sum_const, Nat.card_Ico, smul_eq_mul, mul_one] at h2
+    simp only [hR]
+    omega
+  have hex : ∃ s, ρ < R s := ⟨ρ + 1, (Nat.lt_succ_self ρ).trans_le (hRs (ρ + 1))⟩
+  obtain ⟨s, hs1, hs2⟩ : ∃ s, R s ≤ ρ ∧ ρ < R (s + 1) := by
+    have h1 := Nat.find_spec hex
+    have h0 : Nat.find hex ≠ 0 := by
+      intro h; rw [h, hR0] at h1; omega
+    obtain ⟨s, hs⟩ := Nat.exists_eq_succ_of_ne_zero h0
+    refine ⟨s, ?_, ?_⟩
+    · exact not_lt.mp (Nat.find_min hex (by omega))
+    · rw [hs] at h1; exact h1
+  have hsρ : s ≤ ρ := (hRs s).trans hs1
+  have hrem : ρ - R s ≤ b := by have := hstep s; omega
+  have hNle : ∀ m ∈ Finset.Ico μ b, cq_N s μ q m ≤ ρ := fun m hm =>
+    (Finset.single_le_sum (f := fun m => cq_N s μ q m) (fun i _ => Nat.zero_le _) hm).trans hs1
+  have hfil : ∀ m ∈ Finset.Ico μ b, (Finset.Icc 1 ρ).filter (fun k => k ≤ cq_N s μ q m) = Finset.Icc 1 (cq_N s μ q m) := by
+    intro m hm
+    have := hNle m hm
+    ext k
+    simp only [Finset.mem_filter, Finset.mem_Icc]
+    omega
+  refine ⟨fun k => ((Finset.Ico μ b).filter (fun m => k ≤ cq_N s μ q m)).card + (if k = 1 then ρ - R s else 0), ?_, ?_⟩
+  · rw [Finset.sum_add_distrib, Finset.sum_ite_eq' (Finset.Icc 1 ρ) 1 (fun _ => ρ - R s),
+      if_pos (Finset.mem_Icc.mpr ⟨le_refl 1, hρ⟩)]
+    have h1 : ∑ k ∈ Finset.Icc 1 ρ, ((Finset.Ico μ b).filter (fun m => k ≤ cq_N s μ q m)).card = R s := by
+      simp only [Finset.card_filter]
+      rw [Finset.sum_comm]
+      simp only [hR]
+      apply Finset.sum_congr rfl
+      intro m hm
+      rw [← Finset.card_filter, hfil m hm, Nat.card_Icc]
+      omega
+    rw [h1]; omega
+  · intro x
+    obtain ⟨y, hy0, hyπ, hxy⟩ := cq_reduce x
+    have h1 : ∑ k ∈ Finset.Icc 1 ρ, ((((Finset.Ico μ b).filter (fun m => k ≤ cq_N s μ q m)).card +
+        (if k = 1 then ρ - R s else 0) : ℕ) : ℝ) * Real.cos ((k : ℝ) * x) =
+        ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * y) +
+          ((ρ - R s : ℕ) : ℝ) * Real.cos y := by
+      have h2 : ∀ k ∈ Finset.Icc 1 ρ, ((((Finset.Ico μ b).filter (fun m => k ≤ cq_N s μ q m)).card +
+          (if k = 1 then ρ - R s else 0) : ℕ) : ℝ) * Real.cos ((k : ℝ) * x) =
+          ∑ m ∈ Finset.Ico μ b, (if k ≤ cq_N s μ q m then Real.cos ((k : ℝ) * y) else 0) +
+            (if k = 1 then ((ρ - R s : ℕ) : ℝ) * Real.cos y else 0) := by
+        intro k _
+        rw [hxy k, Nat.cast_add, add_mul, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+        congr 1
+        split_ifs with hk
+        · rw [hk, Nat.cast_one, one_mul]
+        · simp
+      rw [Finset.sum_congr rfl h2, Finset.sum_add_distrib, Finset.sum_comm,
+        Finset.sum_ite_eq' (Finset.Icc 1 ρ) 1 (fun _ => ((ρ - R s : ℕ) : ℝ) * Real.cos y),
+        if_pos (Finset.mem_Icc.mpr ⟨le_refl 1, hρ⟩)]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro m hm
+      rw [← Finset.sum_filter, hfil m hm]
+    have h3 : -(b : ℝ) ≤ ((ρ - R s : ℕ) : ℝ) * Real.cos y := by
+      have h4 : ((ρ - R s : ℕ) : ℝ) ≤ b := by exact_mod_cast hrem
+      have h5 : (0 : ℝ) ≤ ((ρ - R s : ℕ) : ℝ) := Nat.cast_nonneg _
+      nlinarith [Real.neg_one_le_cos y]
+    have hbR : (0 : ℝ) ≤ b := Nat.cast_nonneg b
+    have h6 : -(4 * (b : ℝ)) ≤ ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * y) := by
+      have hnonneg : (∀ k : ℕ, Real.cos ((k : ℝ) * y) = 1) ∨ s = 0 →
+          0 ≤ ∑ m ∈ Finset.Ico μ b, ∑ k ∈ Finset.Icc 1 (cq_N s μ q m), Real.cos ((k : ℝ) * y) := by
+        rintro (h | h)
+        · exact Finset.sum_nonneg fun m _ => Finset.sum_nonneg fun k _ => by rw [h k]; norm_num
+        · have : ∀ m, cq_N s μ q m = 0 := by intro m; rw [h]; simp [cq_N]
+          simp [this]
+      rcases hy0.eq_or_lt with h | h
+      · have := hnonneg (Or.inl fun k => by rw [← h]; simp)
+        linarith
+      · rcases Nat.eq_zero_or_pos s with hs0 | hs0
+        · have := hnonneg (Or.inr hs0)
+          linarith
+        · refine cq_poly q hq μ hμ hmain s b hs0 hb.le ?_ y h hyπ
+          calc 4 ^ q * (s * μ ^ q) ≤ 4 ^ q * (ν ^ q * μ ^ q) :=
+                Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (hsρ.trans hρν))
+            _ = b ^ q := by rw [hbdef, mul_pow, mul_pow]; ring
+    have h7 : (b : ℝ) * 5 = ((20 * μ : ℕ) : ℝ) * ν := by rw [hbdef]; push_cast; ring
+    simp only
+    rw [h1]
+    linarith

@@ -1,0 +1,19 @@
+{
+  "automation": {
+    "framework": "Claude Code",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5",
+      "claude-fable-5-1",
+      "claude-fable-5-2"
+    ],
+    "tool_setup": "agent K1 of run 2 (2026-12-03), assembled and proved the density theorem (choice of parameters); certificate lemmas by t1203-a (A), product norm, landing lemma, tuning and the assembly design by t1203-b (B), divisor count and cosine sums by K3; network fast check"
+  },
+  "bundle_digest": "59981a84faaac006b1bccb84198c1a753c7f6a69f4db38aa1f5434f84f3b79a1",
+  "created": "2026-12-03T13:53:31Z",
+  "graph_commit": "93c7f1e6de4b741799d912c992644b9fe9932022",
+  "id": "01M8Y2X0VRZYCZFE363YKSRMBF",
+  "node_id": "erdos-1094--h2--h2--h5--h2--h2--h1--h2",
+  "statement_hash": "4bb44bd66bc1e47368ebc256da2dfd8302fe92b05f98e20e0be2d3e5445fb965",
+  "target_id": "erdos-1094"
+}
