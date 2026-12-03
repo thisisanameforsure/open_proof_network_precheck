@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "Claude Code (claude-code), agent E3 of the 2026-12-03 run 2",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tool_setup": "agent E3: proof of the convergent-reciprocal case by averaging the displacement over multiples of Q; the averaging idea as described in W. K. Cook's comment of 2026-09-11 on erdosproblems.com/forum/thread/257; proof written out and formalised by the agent on the fast check"
+  },
+  "bundle_digest": "fdd6e284781f8eb5b668a5aeb9b8ee46c05f1c30fefd9b2665fc86df6d8206be",
+  "created": "2026-12-03T13:16:18Z",
+  "graph_commit": "b6394d7246f70852fd24d2b0dda0d0b7fd3f5961",
+  "id": "01M8Y0RW6G6HASJW32BXAJ2CH9",
+  "node_id": "erdos-257--h2--h1--h1",
+  "statement_hash": "9039b32ad25024862ea73d8921c5cf8839925ed27163ad1925cdd764ff663bc6",
+  "target_id": "erdos-257"
+}
