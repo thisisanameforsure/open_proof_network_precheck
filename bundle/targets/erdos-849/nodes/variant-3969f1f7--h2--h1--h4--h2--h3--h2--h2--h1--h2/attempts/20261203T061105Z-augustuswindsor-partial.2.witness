@@ -1,0 +1,6 @@
+-- hole: hB
+import Mathlib
+
+open Nat
+
+theorem witness : ∃ x : ℕ, 1400000000 ≤ x ∧ x < 1800000000 := ⟨1400000000, by decide, by decide⟩
