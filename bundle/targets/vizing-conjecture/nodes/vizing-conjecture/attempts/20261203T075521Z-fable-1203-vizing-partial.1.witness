@@ -1,0 +1,21 @@
+-- hole: cluster
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst : Fintype β) (inst : DecidableEq α) (inst : DecidableEq β) (G :
+  SimpleGraph α) (H : SimpleGraph β) (S : Finset α) (k : ℕ) (D : Finset (α × β)),
+  (∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, G.Adj a b → G.Adj b c → a ≠ c → G.Adj a c) ∧
+    (∀ (X : Finset α), (∀ s ∈ S, s ∈ X ∨ ∃ x ∈ X, G.Adj s x) → k ≤ X.card) ∧
+      ∀ s ∈ S, ∀ (b : β), (s, b) ∈ D ∨ ∃ p ∈ D, (G □ H).Adj (s, b) p :=
+  ⟨Fin 1, Fin 1, inferInstance, inferInstance, inferInstance, inferInstance, ⊥, ⊥, {0}, 1, {(0, 0)},
+    fun a _ b _ c _ hab _ _ => absurd (Subsingleton.elim a b) hab.ne,
+    fun X hX => by
+      rcases hX 0 (Finset.mem_singleton_self 0) with h | ⟨x, _, hadj⟩
+      · exact Finset.card_pos.mpr ⟨0, h⟩
+      · exact absurd (Subsingleton.elim 0 x) hadj.ne,
+    fun s _ b => Or.inl (by
+      rw [Subsingleton.elim s 0, Subsingleton.elim b 0]; exact Finset.mem_singleton_self _)⟩

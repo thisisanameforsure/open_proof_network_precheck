@@ -1,0 +1,74 @@
+-- hole: core
+
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphDomination
+
+open SimpleGraph
+
+theorem witness : ∃ (α : Type) (β : Type) (inst : Fintype α) (inst : Fintype β) (inst : DecidableEq α) (inst_1 : DecidableEq β) (G :
+  SimpleGraph α) (H : SimpleGraph β) (S : Finset α) (k : ℕ) (D : Finset (α × β)),
+  (3 : ℕ) ≤ k ∧
+    (∀ (X : Finset α), (∀ s ∈ S, s ∈ X ∨ ∃ x ∈ X, G.Adj s x) → k ≤ X.card) ∧
+      (∀ s ∈ S, ∃ (X : Finset α), (∀ t ∈ S.erase s, t ∈ X ∨ ∃ x ∈ X, G.Adj t x) ∧ X.card < k) ∧
+        (∃ a ∈ S, ∃ b ∈ S, ∃ c ∈ S, G.Adj a b ∧ G.Adj b c ∧ a ≠ c ∧ ¬G.Adj a c) ∧
+          (∀ (S₁ S₂ : Finset α),
+              S₁.Nonempty →
+                S₂.Nonempty →
+                  S₁ ∪ S₂ = S →
+                    Disjoint S₁ S₂ → ∃ s₁ ∈ S₁, ∃ s₂ ∈ S₂, ∃ (x : α), (x = s₁ ∨ G.Adj s₁ x) ∧ (x = s₂ ∨ G.Adj s₂ x)) ∧
+            ∀ s ∈ S, ∀ (b : β), (s, b) ∈ D ∨ ∃ p ∈ D, (G □ H).Adj (s, b) p := by
+  refine ⟨Fin 7, Fin 1, inferInstance, inferInstance, inferInstance, inferInstance,
+    SimpleGraph.cycleGraph 7, ⊥, Finset.univ, 3, Finset.univ, le_refl 3, ?_, ?_, ?_, ?_, ?_⟩
+  · -- no two vertices of the 7-cycle dominate it: each closed neighbourhood has three vertices
+    intro X hX
+    by_contra hlt
+    have hcard : X.card ≤ 2 := by omega
+    have hcov : (Finset.univ : Finset (Fin 7)) ⊆
+        X.biUnion (fun x => ({x, x + 1, x - 1} : Finset (Fin 7))) := by
+      intro s _
+      rcases hX s (Finset.mem_univ s) with h | ⟨x, hx, hadj⟩
+      · exact Finset.mem_biUnion.mpr ⟨s, h, by simp⟩
+      · refine Finset.mem_biUnion.mpr ⟨x, hx, ?_⟩
+        have : ∀ s x : Fin 7, (SimpleGraph.cycleGraph 7).Adj s x → s ∈ ({x, x + 1, x - 1} : Finset (Fin 7)) := by
+          decide
+        exact this s x hadj
+    have h7 := Finset.card_le_card hcov
+    have hb : (X.biUnion (fun x => ({x, x + 1, x - 1} : Finset (Fin 7)))).card ≤ X.card * 3 :=
+      Finset.card_biUnion_le_card_mul _ _ _ (fun x _ => Finset.card_le_three)
+    simp at h7
+    omega
+  · intro s _
+    refine ⟨{s + 2, s + 5}, ?_, ?_⟩
+    · have : ∀ s t : Fin 7, t ≠ s → t ∈ ({s + 2, s + 5} : Finset (Fin 7)) ∨
+          ∃ x ∈ ({s + 2, s + 5} : Finset (Fin 7)), (SimpleGraph.cycleGraph 7).Adj t x := by decide
+      intro t ht
+      exact this s t (Finset.ne_of_mem_erase ht)
+    · exact lt_of_le_of_lt (Finset.card_le_two) (by decide)
+  · exact ⟨0, Finset.mem_univ _, 1, Finset.mem_univ _, 2, Finset.mem_univ _, by decide, by decide, by decide, by decide⟩
+  · intro S₁ S₂ h1 h2 hU hdisj
+    by_contra hno
+    have hstep : ∀ i : Fin 7, i ∈ S₁ → i + 1 ∈ S₁ := by
+      intro i hi
+      have hmem : i + 1 ∈ S₁ ∪ S₂ := by rw [hU]; exact Finset.mem_univ _
+      rcases Finset.mem_union.mp hmem with h | h
+      · exact h
+      · exfalso
+        apply hno
+        have hadj : ∀ i : Fin 7, (SimpleGraph.cycleGraph 7).Adj i (i + 1) := by decide
+        exact ⟨i, hi, i + 1, h, i + 1, Or.inr (hadj i), Or.inl rfl⟩
+    obtain ⟨a, ha⟩ := h1
+    obtain ⟨b, hb⟩ := h2
+    have h1 := hstep _ ha
+    have h2 := hstep _ h1
+    have h3 := hstep _ h2
+    have h4 := hstep _ h3
+    have h5 := hstep _ h4
+    have h6 := hstep _ h5
+    have hcases : ∀ a b : Fin 7, b = a ∨ b = a + 1 ∨ b = a + 1 + 1 ∨ b = a + 1 + 1 + 1 ∨
+        b = a + 1 + 1 + 1 + 1 ∨ b = a + 1 + 1 + 1 + 1 + 1 ∨ b = a + 1 + 1 + 1 + 1 + 1 + 1 := by decide
+    have hb1 : b ∈ S₁ := by
+      rcases hcases a b with h | h | h | h | h | h | h <;> rw [h] <;> assumption
+    exact Finset.disjoint_left.mp hdisj hb1 hb
+  · intro s _ b
+    exact Or.inl (Finset.mem_univ _)
