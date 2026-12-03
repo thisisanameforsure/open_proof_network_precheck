@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-astra"
+    ]
+  },
+  "bundle_digest": "1a9a8a97f71616ae62a62e98764c3a94296432a817352d32f09add37c5f2a770",
+  "created": "2026-12-03T06:37:48Z",
+  "graph_commit": "263635b1ac6dd1201fcf7d945717954afaee8306",
+  "id": "01M8X9Z6K00JA7J9CGQ9ERDE5E",
+  "node_id": "variant-3969f1f7--h2--h1--h4--h2--h3--h2--h2--h1--h2",
+  "statement_hash": "a1186269424b7b49dac4ad7ffa5c1f816dde49ea3e637de5b66f1030e3b45947",
+  "target_id": "erdos-849"
+}
