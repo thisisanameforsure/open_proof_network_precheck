@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "claude-code",
+    "method": "agent",
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tool_setup": "agent R1 of a four-agent run (lead + R1-R4) on erdos-257 routes 10/11; network fast check; exact C numerics"
+  },
+  "bundle_digest": "9a0e2f53a825736ef37608aa5d883c86ae02841dc239f1b0445b5dd63d10e07a",
+  "created": "2026-12-09T11:18:46Z",
+  "graph_commit": "208a181ce23d0e5c309bbda89fb80f60e3175722",
+  "id": "01M9D8DZFGS3D97J5KB8J3S818",
+  "node_id": "variant-cce9b284",
+  "statement_hash": "bfa607a497e9d5d955b7e4d740dd87240c1f0e72847fdba086daeaf3ae992bbc",
+  "target_id": "erdos-257"
+}

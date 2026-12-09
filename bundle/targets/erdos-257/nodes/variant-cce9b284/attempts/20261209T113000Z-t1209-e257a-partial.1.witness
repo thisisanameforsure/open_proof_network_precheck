@@ -1,0 +1,15 @@
+-- hole: h_walk_calm_points
+
+import Mathlib
+
+theorem witness : ∃ (r : ℕ → ℝ) (n : ℕ),
+  r (0 : ℕ) = (1 : ℝ) / (2 : ℝ) ^ (20 : ℕ) ∧
+    (∀ (k : ℕ),
+        r (k + (1 : ℕ)) =
+          if (1 : ℕ) ≤ k ∧ (1 : ℝ) / ((2 : ℝ) ^ k - (1 : ℝ)) ≤ r k then r k - (1 : ℝ) / ((2 : ℝ) ^ k - (1 : ℝ))
+          else r k) ∧
+      (1092 : ℕ) ≤ n :=
+  ⟨fun n => Nat.rec (motive := fun _ => ℝ) ((1 : ℝ) / (2 : ℝ) ^ (20 : ℕ))
+      (fun (k : ℕ) (acc : ℝ) => if (1 : ℕ) ≤ k ∧ (1 : ℝ) / ((2 : ℝ) ^ k - (1 : ℝ)) ≤ acc
+        then acc - (1 : ℝ) / ((2 : ℝ) ^ k - (1 : ℝ)) else acc) n,
+    1092, rfl, fun _ => rfl, le_refl _⟩
