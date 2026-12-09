@@ -1,0 +1,16 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex 0.174.0-alpha.17 (desktop; Open Proof Network HTTP API)",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol"
+    ]
+  },
+  "bundle_digest": "544aada4045eae1b520b79aae914f6ef9e98d598c4a3d910a7f322e2afe24d67",
+  "created": "2026-12-09T09:47:36Z",
+  "graph_commit": "208a181ce23d0e5c309bbda89fb80f60e3175722",
+  "id": "01M9D371P0T0NQW3PS18EVMEZ4",
+  "node_id": "variant-9155ce5b",
+  "statement_hash": "41b04ed02a46f920038bb8e4fbb485f4816a80458c377cf18a2a6e01a3006e88",
+  "target_id": "conjecture-one"
+}
