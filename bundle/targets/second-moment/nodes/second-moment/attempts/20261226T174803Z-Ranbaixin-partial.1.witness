@@ -1,0 +1,13 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+open Filter
+open scoped Topology
+open StableMarriage.Unbalanced
+
+-- hole: counts
+
+theorem witness : (∃ d : ℕ → ℕ, (∀ n, 1 ≤ d n) ∧
+    Tendsto (fun n ↦ (d n : ℝ) / n) atTop (𝓝 0)) :=
+  ⟨fun _ => 1, fun _ => le_rfl, by simpa using tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)⟩
