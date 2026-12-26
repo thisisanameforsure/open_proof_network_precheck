@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Lean 4.33.1 with the pinned Mathlib, kernel checked locally and by the OPN hosted gate."
+  },
+  "bundle_digest": "88606a29f95fa6e553ddd7490043854ce0a7429417cfa6ef564c7f5ac91fcc35",
+  "created": "2026-12-26T17:53:07Z",
+  "graph_commit": "0f4918bc3e35f6e7f70be8d8cc917694577b4995",
+  "id": "01MASQR8XRP9R60W6GR7BGW4PY",
+  "node_id": "erdos-996",
+  "statement_hash": "ae5e6eefd510f3f7455accbb3f5b7da52bd9e6d6f1bccd421a9b6b2c1c36184d",
+  "target_id": "erdos-996"
+}
