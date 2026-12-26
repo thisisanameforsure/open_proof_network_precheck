@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Lean 4.33.1 with the pinned Mathlib, kernel checked locally and by the OPN hosted gate."
+  },
+  "bundle_digest": "011fe1e84b855e7bd48df14f925146243e9911b9fdd2b46755f65a0117934835",
+  "created": "2026-12-26T17:47:06Z",
+  "graph_commit": "0f4918bc3e35f6e7f70be8d8cc917694577b4995",
+  "id": "01MASQD8CG7XF9X040R67WV8YB",
+  "node_id": "homogeneous-space-exists-surjective",
+  "statement_hash": "a5e242b8be3f700291e0e5cf913b71caba3caa976fb6f346cc97d1d4bf57b135",
+  "target_id": "homogeneous-space-exists-surjective"
+}
