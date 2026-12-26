@@ -1,0 +1,18 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.NumberTheoryLacunary
+open MeasureTheory AddCircle Filter Topology Asymptotics Finset Real
+open Erdos996
+
+-- hole: splice
+
+theorem witness : (∃ (u : ℕ → ℂ) (z : ℂ),
+      Tendsto (fun n : ℕ => (∑ k ∈ range n, u (2 * k)) / n) atTop (𝓝 z) ∧
+      Tendsto (fun n : ℕ => (∑ k ∈ range n, u (2 * k + 1)) / n) atTop (𝓝 z)) := by
+  refine ⟨fun _ => 0, 0, ?_, ?_⟩ <;> simp

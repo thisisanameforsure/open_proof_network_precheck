@@ -1,0 +1,49 @@
+-- hole: splice
+private theorem splitSum (u : ℕ → ℂ) (n : ℕ) :
+    ∑ k ∈ range n, u k =
+      (∑ k ∈ range ((n + 1) / 2), u (2 * k)) +
+      (∑ k ∈ range (n / 2), u (2 * k + 1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ih]
+    rcases Nat.even_or_odd n with ⟨w, hw⟩ | ⟨w, hw⟩
+    · rw [show (n + 1 + 1) / 2 = (n + 1) / 2 + 1 by omega,
+          sum_range_succ, show 2 * ((n + 1) / 2) = n by omega,
+          show (n + 1) / 2 = n / 2 by omega]
+      ring
+    · rw [show (n + 1 + 1) / 2 = (n + 1) / 2 by omega]
+      conv_rhs =>
+        rhs
+        rw [show (n + 1) / 2 = n / 2 + 1 by omega, sum_range_succ,
+          show 2 * (n / 2) + 1 = n by omega]
+      ring
+
+-- proof:
+by
+  intro u z he ho
+  refine Metric.tendsto_nhds.mpr ?_
+  intro ε hε
+  obtain ⟨a, ha⟩ := eventually_atTop.1 (Metric.tendsto_nhds.mp he ε hε)
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (Metric.tendsto_nhds.mp ho ε hε)
+  refine eventually_atTop.2 ⟨2 * (a+b+1), ?_⟩
+  intro n hn
+  let i := (n+1)/2
+  let j := n/2
+  have hi : 0 < i := by dsimp [i]; omega
+  have hj : 0 < j := by dsimp [j]; omega
+  have hp : 0 < n := by omega
+  have hi' := ha i (by dsimp [i]; omega)
+  have hj' := hb j (by dsimp [j]; omega)
+  have heq : (n : ℂ) = (i:ℂ) + (j:ℂ) := by
+    exact_mod_cast (show n = i+j by dsimp [i,j]; omega)
+  have heq' : (n : ℝ) = (i:ℝ) + (j:ℝ) := by
+    exact_mod_cast (show n = i+j by dsimp [i,j]; omega)
+  rw [dist_eq_norm, div_sub' (show (i : ℂ) ≠ 0 from Nat.cast_ne_zero.mpr hi.ne'), norm_div,
+    Complex.norm_natCast, div_lt_iff₀ (show (0:ℝ) < i by positivity)] at hi'
+  rw [dist_eq_norm, div_sub' (show (j : ℂ) ≠ 0 from Nat.cast_ne_zero.mpr hj.ne'), norm_div,
+    Complex.norm_natCast, div_lt_iff₀ (show (0:ℝ) < j by positivity)] at hj'
+  rw [dist_eq_norm, div_sub' (show (n : ℂ) ≠ 0 from Nat.cast_ne_zero.mpr hp.ne'), norm_div,
+    Complex.norm_natCast, div_lt_iff₀ (show (0:ℝ) < n by positivity)]
+  rw [splitSum, heq, add_mul, add_sub_add_comm, heq', mul_add]
+  exact lt_of_le_of_lt (norm_add_le _ _) (add_lt_add hi' hj')
