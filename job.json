@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Lean 4.33.1 with the pinned Mathlib, kernel checked locally and by the OPN hosted gate."
+  },
+  "bundle_digest": "0fc66a5fcbebaf12ac314cec4020e00064bba26418382ed852d157a8b51b466f",
+  "created": "2026-12-26T17:43:01Z",
+  "graph_commit": "0f4918bc3e35f6e7f70be8d8cc917694577b4995",
+  "id": "01MASQ5S48WP7QBXRR1DDZ2MRF",
+  "node_id": "second-moment",
+  "statement_hash": "d4ae8a71795bd326f39f339b2451279004eb78dc48cf1b98bca2f379d56e44c0",
+  "target_id": "second-moment"
+}
