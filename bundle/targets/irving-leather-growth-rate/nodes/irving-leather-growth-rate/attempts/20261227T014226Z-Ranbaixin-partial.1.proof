@@ -1,0 +1,55 @@
+-- hole: dyadicLimit
+-- proof:
+by
+  have bounds : ∀ k, irvingLeatherCount k ^ 2 ≤ irvingLeatherCount (k+1) ∧
+      irvingLeatherCount (k+1) ≤ 3 * irvingLeatherCount k ^ 2 := by
+    intro k
+    induction k with
+    | zero => norm_num [irvingLeatherCount]
+    | succ k ih =>
+      rw [irvingLeatherCount.eq_3]
+      have h := Nat.pow_le_pow_left ih.1 2
+      rw [← pow_mul] at h
+      norm_num at h
+      omega
+  have pos : ∀ k, 1 ≤ irvingLeatherCount k := by
+    intro k
+    induction k with
+    | zero => decide
+    | succ k ih => exact le_trans (by simpa using Nat.pow_le_pow_left ih 2) (bounds k).1
+  let f := fun k : ℕ => (irvingLeatherCount k : ℝ) ^ (1 / (2 : ℝ)^k)
+  let g := fun k : ℕ => (3 * (irvingLeatherCount k : ℝ)) ^ (1 / (2 : ℝ)^k)
+  have sq (x : ℝ) (hx : 0 ≤ x) (k : ℕ) :
+      (x^2) ^ (1 / (2:ℝ)^(k+1)) = x ^ (1 / (2:ℝ)^k) := by
+    rw [← Real.rpow_natCast_mul hx, pow_succ]
+    norm_num
+    congr 1
+    field_simp
+  have hf : Monotone f := by
+    apply monotone_nat_of_le_succ
+    intro k
+    dsimp [f]
+    rw [← sq _ (Nat.cast_nonneg _) k]
+    exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast (bounds k).1) (by positivity)
+  have hg : Antitone g := by
+    apply antitone_nat_of_succ_le
+    intro k
+    dsimp [g]
+    rw [← sq (3 * (irvingLeatherCount k : ℝ)) (by positivity) k]
+    refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
+    have h : (irvingLeatherCount (k+1) : ℝ) ≤ 3 * (irvingLeatherCount k : ℝ)^2 := by
+      exact_mod_cast (bounds k).2
+    nlinarith
+  have bd : BddAbove (Set.range f) := by
+    refine ⟨g 0, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    apply le_trans _ (hg (Nat.zero_le k))
+    exact Real.rpow_le_rpow (Nat.cast_nonneg _) (by linarith [Nat.cast_nonneg (α := ℝ) (irvingLeatherCount k)]) (by positivity)
+  have hl := tendsto_atTop_ciSup hf bd
+  refine ⟨pos, _, hl, ?_⟩
+  have ht : Tendsto (fun k : ℕ => 1 / (2 : ℝ)^k) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt (by norm_num))
+  have h3 : Tendsto (fun k : ℕ => (3:ℝ) ^ (1 / (2:ℝ)^k)) atTop (𝓝 1) := by
+    have h : Continuous (fun z : ℝ => (3:ℝ) ^ z) := by fun_prop (disch := norm_num)
+    simpa [Function.comp_def] using (h.tendsto 0).comp ht
+  simpa only [f, Real.mul_rpow (by norm_num : (0:ℝ) ≤ 3) (Nat.cast_nonneg _), one_mul] using h3.mul hl

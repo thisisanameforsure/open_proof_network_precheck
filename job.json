@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "30508b0b3fbf193de645812a141c787dd9a212d8dba9afb88dd008ddb0f2018d",
+  "created": "2026-12-27T01:42:29Z",
+  "graph_commit": "3054e275bd9c879c2ccc909878b5239b92c45f28",
+  "id": "01MATJKPW8X3046RMDPKVWN2MZ",
+  "node_id": "irving-leather-growth-rate",
+  "statement_hash": "edf000ee4480cd4e46b97d4d142d9d744f579565ca278b4d5919a9bcb7db9de9",
+  "target_id": "irving-leather-growth-rate"
+}

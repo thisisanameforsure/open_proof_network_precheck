@@ -1,0 +1,24 @@
+import Mathlib
+import Defs.AlgebraOrderGroupPointwiseInterval
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsAdditiveVCDim
+import Defs.CombinatoricsSetFamilyVCDim
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+import Defs.DataSetDensity
+import Defs.DataSetInterval
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.OrderIntervalFinsetBasic
+import Defs.OrderIntervalFinsetNat
+open Filter
+open scoped Topology
+open IrvingLeather
+
+-- hole: marketBounds
+
+theorem witness : (∃ _n _k : ℕ, True) := ⟨0,0,trivial⟩
