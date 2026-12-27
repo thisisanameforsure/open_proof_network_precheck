@@ -1,0 +1,19 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.DataSetTriplewise
+import Defs.DataSymSym2
+import Defs.FieldTheoryMilnorKTheory
+import Defs.Geometry2d
+import Defs.GeometryMetric
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.LogicEquivFinRotate
+open Real MeasureTheory Measure Module
+open Mathoverflow34145
+
+-- hole: poseCompactness
+
+theorem witness : (∃ (A : ℕ → Set ((unitInterval × unitInterval) × Angle)) (B : ℕ → ℕ → Set (((unitInterval × unitInterval) × Angle) × ((unitInterval × unitInterval) × Angle))),
+    (∀ i, IsClosed (A i)) ∧ (∀ i j, IsClosed (B i j))) :=
+  ⟨fun _ => Set.univ, fun _ _ => Set.univ, fun _ => isClosed_univ, fun _ _ => isClosed_univ⟩

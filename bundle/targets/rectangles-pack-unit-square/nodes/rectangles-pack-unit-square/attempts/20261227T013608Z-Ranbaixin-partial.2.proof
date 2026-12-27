@@ -1,0 +1,29 @@
+-- hole: poseCompactness
+-- proof:
+by
+  intro A B hA hB
+  let : Fact (0 < 2 * π) := ⟨by positivity⟩
+  let : CompactSpace Angle := inferInstanceAs (CompactSpace (AddCircle (2 * π)))
+  constructor
+  · intro fin
+    let t := fun N : ℕ => {x : ℕ → ((unitInterval × unitInterval) × Angle) |
+      (∀ i < N, x i ∈ A i) ∧ ∀ i < N, ∀ j < N, i ≠ j → (x i, x j) ∈ B i j}
+    have cl (N : ℕ) : IsClosed (t N) := by
+      simp only [t, Set.ofPred_and, Set.ofPred_forall]
+      refine IsClosed.inter (isClosed_iInter fun i => isClosed_iInter fun _ =>
+        (hA i).preimage (continuous_apply i)) ?_
+      exact isClosed_iInter fun i => isClosed_iInter fun _ => isClosed_iInter fun j =>
+        isClosed_iInter fun _ => isClosed_iInter fun _ =>
+        (hB i j).preimage ((continuous_apply i).prodMk (continuous_apply j))
+    have decr (N : ℕ) : t (N+1) ⊆ t N := by
+      intro x h
+      exact ⟨fun i hi => h.1 i (Nat.lt_succ_of_lt hi),
+        fun i hi j hj => h.2 i (Nat.lt_succ_of_lt hi) j (Nat.lt_succ_of_lt hj)⟩
+    obtain ⟨x,hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+      t decr fin (cl 0).isCompact cl
+    have h := Set.mem_iInter.mp hx
+    refine ⟨x, fun i => (h (i+1)).1 i (by omega), ?_⟩
+    intro i j
+    exact (h (i+j+1)).2 i (by omega) j (by omega)
+  · rintro ⟨x,h,k⟩ N
+    exact ⟨x, fun i _ => h i, fun i _ j _ => k i j⟩

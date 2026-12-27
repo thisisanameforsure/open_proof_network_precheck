@@ -1,0 +1,49 @@
+-- hole: noCollision
+private noncomputable def undo (a : ℝ × ℝ) (θ : Angle) (z : ℝ × ℝ) : ℝ × ℝ :=
+  ((z.1 - a.1) * θ.cos + (z.2 - a.2) * θ.sin,
+   (z.2 - a.2) * θ.cos - (z.1 - a.1) * θ.sin)
+
+private noncomputable def motion (a : ℝ × ℝ) (θ : Angle) : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) where
+  toFun := rigidMotion a θ
+  invFun := undo a θ
+  left_inv z := by
+    ext <;> simp only [undo, rigidMotion]
+    · linear_combination z.1 * Angle.cos_sq_add_sin_sq θ
+    · linear_combination z.2 * Angle.cos_sq_add_sin_sq θ
+  right_inv z := by
+    ext <;> simp only [undo, rigidMotion]
+    · linear_combination (z.1 - a.1) * Angle.cos_sq_add_sin_sq θ
+    · linear_combination (z.2 - a.2) * Angle.cos_sq_add_sin_sq θ
+  continuous_toFun := by unfold rigidMotion; fun_prop
+  continuous_invFun := by unfold undo; fun_prop
+
+private theorem interior_motion (a : ℝ × ℝ) (θ : Angle) (S : Set (ℝ × ℝ)) (z : ℝ × ℝ) :
+    z ∈ interior (rigidMotion a θ '' S) ↔ undo a θ z ∈ interior S := by
+  change z ∈ interior (motion a θ '' S) ↔ (motion a θ).symm z ∈ interior S
+  rw [← Homeomorph.image_interior]
+  exact (motion a θ).toEquiv.image_eq_preimage_symm _ ▸ Iff.rfl
+
+private theorem undo_cont {X : Type} [TopologicalSpace X] {a : X → ℝ × ℝ}
+    {θ : X → Angle} (ha : Continuous a) (ht : Continuous θ) (z : ℝ × ℝ) :
+    Continuous (fun x => undo (a x) (θ x) z) := by
+  have c := Angle.continuous_cos.comp ht
+  have s := Angle.continuous_sin.comp ht
+  have f := (continuous_const (y := z.1)).sub ha.fst
+  have g := (continuous_const (y := z.2)).sub ha.snd
+  exact ((f.mul c).add (g.mul s)).prodMk ((g.mul c).sub (f.mul s))
+
+-- proof:
+by
+  intro S T
+  simp only [Set.eq_empty_iff_forall_notMem, Set.mem_inter_iff, interior_motion]
+  let X := ((ℝ × ℝ) × Angle) × ((ℝ × ℝ) × Angle)
+  let bad := fun (z : ℝ × ℝ) => {p : X | undo p.1.1 p.1.2 z ∈ interior S ∧
+    undo p.2.1 p.2.2 z ∈ interior T}
+  have h : ∀ z, IsOpen (bad z) := by
+    intro z
+    exact (isOpen_interior.preimage
+      (show Continuous (fun p : X => undo p.1.1 p.1.2 z) by apply undo_cont <;> dsimp [X] <;> fun_prop)).inter
+      (isOpen_interior.preimage
+      (show Continuous (fun p : X => undo p.2.1 p.2.2 z) by apply undo_cont <;> dsimp [X] <;> fun_prop))
+  simpa only [Set.compl_iUnion, ← Set.ofPred_forall, Set.compl_ofPred, bad, X] using
+    (isOpen_iUnion h).isClosed_compl
