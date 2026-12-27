@@ -1,0 +1,32 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.NumberTheoryPrimitive
+open TopologicalSpace Topology Filter
+open scoped Cardinal
+open WeaklyFirstCountable
+
+-- hole: twoStageTest
+
+theorem witness : (∃ (X : Type) (_ : TopologicalSpace X) (V : X → ℕ → Set X),
+    (∀ x, Antitone (V x) ∧ ∀ k, x ∈ V x k) ∧
+    (∀ O : Set X, IsOpen O ↔ ∀ x ∈ O, ∃ k, V x k ⊆ O) ∧
+    (∀ (u : ℕ → X) (x : X), Tendsto u atTop (𝓝 x) ↔
+          ∀ k, ∀ᶠ n in atTop, u n ∈ V x k)) := by
+  refine ⟨Unit, inferInstance, fun _ _ => Set.univ, ?_, ?_, ?_⟩
+  · exact fun _ => ⟨fun _ _ _ => le_rfl, fun _ => Set.mem_univ _⟩
+  · intro O
+    constructor
+    · intro _ x hx
+      exact ⟨0, fun y _ => (Subsingleton.elim x y) ▸ hx⟩
+    · intro _
+      exact isOpen_discrete _
+  · intro u x
+    have h : u = fun _ => x := funext fun _ => Subsingleton.elim _ _
+    rw [h]
+    exact ⟨fun _ _ => Eventually.of_forall fun _ => Set.mem_univ _, fun _ => tendsto_const_nhds⟩

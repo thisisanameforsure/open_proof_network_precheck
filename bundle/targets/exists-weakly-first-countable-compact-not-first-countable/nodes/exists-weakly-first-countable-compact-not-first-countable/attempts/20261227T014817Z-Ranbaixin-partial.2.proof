@@ -1,0 +1,47 @@
+-- hole: twoStageTest
+-- proof:
+by
+  intro X τ V hv op conv
+  constructor
+  · intro fc S
+    simp only [seqClosure_eq_closure, closure_closure, Set.Subset.rfl]
+  · intro h
+    have hclosed (S : Set X) : IsClosed (seqClosure S) := by
+      apply isOpen_compl_iff.mp
+      apply (op _).mpr
+      intro x hx
+      by_contra! hbad
+      have step : ∀ n, ∃ y, y ∈ V x n ∧ y ∈ seqClosure S := by
+        intro n
+        obtain ⟨y,hy,hno⟩ := Set.not_subset.mp (hbad n)
+        exact ⟨y, hy, by simpa using hno⟩
+      choose u hu hm using step
+      have lim : Tendsto u atTop (𝓝 x) := by
+        apply (conv _ _).mpr
+        intro k
+        filter_upwards [eventually_ge_atTop k] with n hn
+        exact (hv x).1 hn (hu n)
+      exact hx (h S ⟨u,hm,lim⟩)
+    have neigh (x : X) (k : ℕ) : V x k ∈ 𝓝 x := by
+      let C := seqClosure (V x k)ᶜ
+      have hx : x ∉ C := by
+        rintro ⟨u,hu,lim⟩
+        obtain ⟨n,hn⟩ := ((conv u x).mp lim k).exists
+        exact hu n hn
+      exact mem_of_superset ((hclosed _).isOpen_compl.mem_nhds hx)
+        (fun y hy => by
+          by_contra hno
+          exact hy (subset_seqClosure hno))
+    constructor
+    intro x
+    have hbase : (𝓝 x).HasBasis (fun _ : ℕ => True) (V x) := by
+      apply hasBasis_iff.mpr
+      intro U
+      constructor
+      · intro hU
+        obtain ⟨O,hO,ho,hx⟩ := mem_nhds_iff.mp hU
+        obtain ⟨k,hk⟩ := (op O).mp ho x hx
+        exact ⟨k, trivial, hk.trans hO⟩
+      · rintro ⟨k,_,hsub⟩
+        exact mem_of_superset (neigh x k) hsub
+    exact hbase.isCountablyGenerated

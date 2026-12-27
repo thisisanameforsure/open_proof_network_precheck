@@ -1,0 +1,26 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.NumberTheoryPrimitive
+open TopologicalSpace Topology Filter
+open scoped Cardinal
+open WeaklyFirstCountable
+
+-- hole: weakConvergence
+
+theorem witness : (∃ (X : Type) (_ : TopologicalSpace X) (V : X → ℕ → Set X) (u : ℕ → X) (x : X), T2Space X ∧
+    (∀ x, Antitone (V x) ∧ ∀ k, x ∈ V x k) ∧
+    (∀ O : Set X, IsOpen O ↔ ∀ x ∈ O, ∃ k, V x k ⊆ O)) := by
+  refine ⟨Unit, inferInstance, fun _ _ => Set.univ, fun _ => (), (), inferInstance, ?_, ?_⟩
+  · exact fun _ => ⟨fun _ _ _ => le_rfl, fun _ => Set.mem_univ _⟩
+  · intro O
+    constructor
+    · intro _ x hx
+      exact ⟨0, fun y _ => (Subsingleton.elim x y) ▸ hx⟩
+    · intro _
+      exact isOpen_discrete _

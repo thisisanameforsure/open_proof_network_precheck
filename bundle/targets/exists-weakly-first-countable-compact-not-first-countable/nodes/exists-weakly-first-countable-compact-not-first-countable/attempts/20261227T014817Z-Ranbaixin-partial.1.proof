@@ -1,0 +1,36 @@
+-- hole: weakConvergence
+-- proof:
+by
+  intro X τ V t2 hv op u x
+  constructor
+  · intro hu k
+    by_contra hf
+    obtain ⟨φ, hφ, miss⟩ := frequently_iff_seq_forall.mp (not_eventually.mp hf)
+    let v := u ∘ φ
+    have hx : x ∉ Set.range v := by
+      rintro ⟨i,hi⟩
+      apply miss i
+      change v i ∈ V x k
+      rw [hi]
+      exact (hv x).2 k
+    have hcl : IsClosed (insert x (Set.range v)) :=
+      (hu.comp hφ).isCompact_insert_range.isClosed
+    have ho : IsOpen (Set.range v)ᶜ := by
+      apply (op _).mpr
+      intro y hy
+      by_cases he : y = x
+      · subst y
+        refine ⟨k, ?_⟩
+        rintro z hz ⟨i,rfl⟩
+        exact miss i hz
+      · obtain ⟨m,hm⟩ := (op _).mp hcl.isOpen_compl y
+          (show y ∉ insert x (Set.range v) from fun h => (Set.mem_insert_iff.mp h).elim he hy)
+        exact ⟨m, fun z hz h => hm hz (Set.mem_insert_of_mem x h)⟩
+    obtain ⟨n, hn⟩ := ((hu.comp hφ).eventually (ho.mem_nhds hx)).exists
+    exact hn ⟨n,rfl⟩
+  · intro h
+    refine tendsto_def.mpr ?_
+    intro U hU
+    obtain ⟨O,hO,ho,hx⟩ := mem_nhds_iff.mp hU
+    obtain ⟨k,hk⟩ := (op O).mp ho x hx
+    exact (h k).mono fun _ hn => hO (hk hn)
