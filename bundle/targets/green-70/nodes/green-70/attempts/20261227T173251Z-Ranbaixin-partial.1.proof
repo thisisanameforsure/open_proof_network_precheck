@@ -1,0 +1,176 @@
+-- hole: visibilityBoundary
+/-- The signed double area vanishes on the line through the first two points. -/
+private def visDet (p q r : ℝ × ℝ) : ℝ :=
+  (q.1 - p.1) * (r.2 - p.2) - (q.2 - p.2) * (r.1 - p.1)
+
+private theorem visOnLine {p q r : ℝ × ℝ} (hpq : p ≠ q) (hz : visDet p q r = 0) :
+    ∃ t : ℝ, r = t • (q - p) + p := by
+  unfold visDet at hz
+  by_cases hx : q.1 - p.1 = 0
+  · have hy : q.2 - p.2 ≠ 0 := by
+      intro h
+      exact hpq (Prod.ext (sub_eq_zero.mp hx).symm (sub_eq_zero.mp h).symm)
+    refine ⟨(r.2 - p.2) / (q.2 - p.2), Prod.ext ?_ ?_⟩
+    · change r.1 = (r.2 - p.2) / (q.2 - p.2) * (q.1 - p.1) + p.1
+      rw [hx, mul_zero, zero_add]
+      rw [hx, zero_mul, zero_sub, neg_eq_zero] at hz
+      exact sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_left hy)
+    · change r.2 = (r.2 - p.2) / (q.2 - p.2) * (q.2 - p.2) + p.2
+      rw [div_mul_cancel₀ _ hy, sub_add_cancel]
+  · refine ⟨(r.1 - p.1) / (q.1 - p.1), Prod.ext ?_ ?_⟩
+    · change r.1 = (r.1 - p.1) / (q.1 - p.1) * (q.1 - p.1) + p.1
+      rw [div_mul_cancel₀ _ hx, sub_add_cancel]
+    · change r.2 = (r.1 - p.1) / (q.1 - p.1) * (q.2 - p.2) + p.2
+      rw [← sub_eq_iff_eq_add, div_mul_eq_mul_div, eq_div_iff hx]
+      linear_combination hz
+
+private theorem visAffine (p q a r : ℝ × ℝ) (u v : ℝ) (huv : u + v = 1) :
+    visDet p q (u • a + v • r) = u * visDet p q a + v * visDet p q r := by
+  have hu : u = 1 - v := by linarith
+  rw [hu]
+  change (q.1 - p.1) * ((1 - v) * a.2 + v * r.2 - p.2) -
+    (q.2 - p.2) * ((1 - v) * a.1 + v * r.1 - p.1) =
+      (1 - v) * visDet p q a + v * visDet p q r
+  unfold visDet
+  ring
+
+/-- Every point of P on the base line sees a point minimizing positive height. -/
+private theorem visFromLine {P : Finset (ℝ × ℝ)} {p q r : ℝ × ℝ}
+    (hr : 0 < |visDet p q r|)
+    (hmin : ∀ w ∈ P, 0 < |visDet p q w| → |visDet p q r| ≤ |visDet p q w|)
+    (a : ℝ × ℝ) (ha : visDet p q a = 0) : Visible P a r := by
+  rintro w hw ⟨u, v, hu, hv, huv, hw'⟩
+  have heq : |visDet p q w| = v * |visDet p q r| := by
+    rw [← hw', visAffine p q a r u v huv, ha, mul_zero, zero_add, abs_mul, abs_of_pos hv]
+  have hpos : 0 < |visDet p q w| := heq.symm ▸ mul_pos hv hr
+  have hlt : |visDet p q w| < |visDet p q r| := by
+    rw [heq]
+    exact mul_lt_of_lt_one_left hr (by linarith)
+  exact hlt.not_ge (hmin w hw hpos)
+
+/-- A non-collinear finite set supplies one common visible neighbor for the
+entire line through p and q. The point q need not belong to P. -/
+private theorem visLineNeighbor {P : Finset (ℝ × ℝ)}
+    (hc : ¬ HasCollinear P.card P) {p q : ℝ × ℝ} (hp : p ∈ P) (hpq : p ≠ q) :
+    ∃ r ∈ P, ∀ a : ℝ × ℝ, visDet p q a = 0 → a ≠ r ∧ Visible P a r := by
+  classical
+  let Q := P.filter (fun w => 0 < |visDet p q w|)
+  have hne : Q.Nonempty := by
+    by_contra hempty
+    apply hc
+    refine ⟨P, Finset.Subset.refl _, rfl, ?_⟩
+    apply (collinear_iff_of_mem (show p ∈ (P : Set (ℝ × ℝ)) from hp)).mpr
+    refine ⟨q - p, ?_⟩
+    intro w hw
+    have hz : visDet p q w = 0 := by
+      by_contra hw'
+      exact hempty ⟨w, Finset.mem_filter.mpr ⟨hw, abs_pos.mpr hw'⟩⟩
+    exact visOnLine hpq hz
+  obtain ⟨r, hr, hmin⟩ := Finset.exists_min_image Q (fun w => |visDet p q w|) hne
+  obtain ⟨hrP, hpos⟩ := Finset.mem_filter.mp hr
+  refine ⟨r, hrP, ?_⟩
+  intro a ha
+  refine ⟨fun h => (abs_pos.mp hpos) (h ▸ ha), ?_⟩
+  exact visFromLine hpos (fun w hw hw' => hmin w (Finset.mem_filter.mpr ⟨hw, hw'⟩)) a ha
+
+private theorem visReverse {P : Finset (ℝ × ℝ)} {a b : ℝ × ℝ}
+    (h : Visible P a b) : Visible P b a := by
+  intro w hw
+  rw [openSegment_symm]
+  exact h w hw
+
+/-- Each visible pair extends to a mutually visible triangle in the original P. -/
+private theorem visExtendPair {P : Finset (ℝ × ℝ)}
+    (hc : ¬ HasCollinear P.card P) {p q : ℝ × ℝ}
+    (hp : p ∈ P) (hq : q ∈ P) (hpq : p ≠ q) (hv : Visible P p q) :
+    ∃ S ⊆ P, p ∈ S ∧ q ∈ S ∧ S.card = 3 ∧ (S : Set (ℝ × ℝ)).Pairwise (Visible P) := by
+  classical
+  obtain ⟨r, hr, hline⟩ := visLineNeighbor hc hp hpq
+  obtain ⟨hpr, vpr⟩ := hline p (by simp [visDet])
+  obtain ⟨hqr, vqr⟩ := hline q (by unfold visDet; ring)
+  refine ⟨{p, q, r}, ?_, by simp, by simp, ?_, ?_⟩
+  · intro w hw
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl | rfl
+    · exact hp
+    · exact hq
+    · exact hr
+  · simp [hpq, hpr, hqr]
+  · rw [Finset.coe_insert, Finset.coe_insert, Finset.coe_singleton]
+    rw [Set.pairwise_insert, Set.pairwise_pair]
+    refine ⟨fun _ => ⟨vqr, visReverse vqr⟩, ?_⟩
+    intro a ha _
+    rcases Set.mem_insert_iff.mp ha with rfl | ha
+    · exact ⟨hv, visReverse hv⟩
+    · obtain rfl := Set.mem_singleton_iff.mp ha
+      exact ⟨vpr, visReverse vpr⟩
+
+/-- Each prescribed point belongs to some mutually visible triangle. -/
+private theorem visTriangleAt {P : Finset (ℝ × ℝ)}
+    (hP : 3 ≤ P.card) (hc : ¬ HasCollinear P.card P) {p : ℝ × ℝ} (hp : p ∈ P) :
+    ∃ S ⊆ P, p ∈ S ∧ S.card = 3 ∧ (S : Set (ℝ × ℝ)).Pairwise (Visible P) := by
+  obtain ⟨q, _, hqp⟩ := Finset.exists_mem_ne (show 1 < P.card by omega) p
+  obtain ⟨r, hr, hline⟩ := visLineNeighbor hc hp hqp.symm
+  obtain ⟨hpr, vpr⟩ := hline p (by simp [visDet])
+  obtain ⟨S, hs, hps, _, hcard, hvis⟩ := visExtendPair hc hp hr hpr vpr
+  exact ⟨S, hs, hps, hcard, hvis⟩
+
+private theorem visibleTriangle :
+    ∀ (P : Finset (ℝ × ℝ)), 3 ≤ P.card →
+      ¬ HasCollinear P.card P → HasMutuallyVisible 3 P := by
+  intro P hP hc
+  obtain ⟨p, hp⟩ := Finset.card_pos.mp (show 0 < P.card by omega)
+  obtain ⟨S, hs, _, hcard, hvis⟩ := visTriangleAt hP hc hp
+  exact ⟨S, hs, hcard, hvis⟩
+
+
+private theorem visCollinearMono {P : Finset (ℝ × ℝ)} {j k : ℕ}
+    (hle : j ≤ k) (hc : HasCollinear k P) : HasCollinear j P := by
+  obtain ⟨S, hs, hcard, hline⟩ := hc
+  obtain ⟨T, ht, hT⟩ := Finset.exists_subset_card_eq (show j ≤ S.card by omega)
+  exact ⟨T, ht.trans hs, hT, hline.subset (Finset.coe_subset.mpr ht)⟩
+
+private theorem visCliqueMono {P : Finset (ℝ × ℝ)} {j k : ℕ}
+    (hle : j ≤ k) (hc : HasMutuallyVisible k P) : HasMutuallyVisible j P := by
+  obtain ⟨S, hs, hcard, hvis⟩ := hc
+  obtain ⟨T, ht, hT⟩ := Finset.exists_subset_card_eq (show j ≤ S.card by omega)
+  exact ⟨T, ht.trans hs, hT, hvis.mono (Finset.coe_subset.mpr ht)⟩
+
+private theorem visNoThree {P : Finset (ℝ × ℝ)} (hc : ¬ HasCollinear 3 P) :
+    HasMutuallyVisible P.card P := by
+  classical
+  refine ⟨P, Finset.Subset.refl _, rfl, ?_⟩
+  intro p hp q hq hpq w hw hseg
+  have hpw : p ≠ w := by
+    intro h
+    subst w
+    exact hpq (left_mem_openSegment_iff.mp hseg)
+  have hwq : w ≠ q := by
+    intro h
+    subst w
+    exact hpq (right_mem_openSegment_iff.mp hseg)
+  apply hc
+  refine ⟨{p, w, q}, ?_, by simp [hpw, hpq, hwq], ?_⟩
+  · intro a ha
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    rcases ha with rfl | rfl | rfl
+    · exact hp
+    · exact hw
+    · exact hq
+  · rw [Finset.coe_insert, Finset.coe_insert, Finset.coe_singleton]
+    exact (mem_segment_iff_wbtw.mp (openSegment_subset_segment ℝ p q hseg)).collinear
+
+/-- Both small-parameter strips of Green 70, with explicit threshold max k ℓ. -/
+-- proof:
+by
+  intro k ℓ P h hn
+  by_cases hc : HasCollinear k P
+  · exact Or.inl hc
+  right
+  by_cases hk : k ≤ 3
+  · have h3 : ¬ HasCollinear 3 P := fun hh => hc (visCollinearMono hk hh)
+    exact visCliqueMono ((le_max_right k ℓ).trans hn) (visNoThree h3)
+  · have hP : 3 ≤ P.card := by omega
+    have hnc : ¬ HasCollinear P.card P :=
+      fun hh => hc (visCollinearMono ((le_max_left k ℓ).trans hn) hh)
+    exact visCliqueMono (h.resolve_left hk) (visibleTriangle P hP hnc)

@@ -1,0 +1,267 @@
+-- hole: islandObstructions
+private abbrev giIsland (P W : Finset (ℝ × ℝ)) : Prop :=
+  W ⊆ P ∧ ∀ x ∈ P, x ∈ convexHull ℝ (W : Set (ℝ × ℝ)) → x ∈ W
+
+private theorem giTrans {P W U : Finset (ℝ × ℝ)}
+    (hW : giIsland P W) (hU : giIsland W U) : giIsland P U := by
+  refine ⟨hU.1.trans hW.1, ?_⟩
+  intro x hx hxU
+  have hxW := convexHull_mono (𝕜 := ℝ) (Finset.coe_subset.mpr hU.1) hxU
+  exact hU.2 x (hW.2 x hx hxW) hxU
+
+/-- Project injectively by avoiding the finitely many collision slopes. -/
+private theorem giProjection (W : Finset (ℝ × ℝ)) :
+    ∃ f : (ℝ × ℝ) → ℝ, IsLinearMap ℝ f ∧ Set.InjOn f (W : Set (ℝ × ℝ)) := by
+  classical
+  let bad := (W.product W).image
+    (fun z => (z.2.1 - z.1.1) / (z.1.2 - z.2.2))
+  obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset bad
+  refine ⟨fun p => p.1 + t * p.2, ⟨?_, ?_⟩, ?_⟩
+  · intro p q
+    change (p.1 + q.1) + t * (p.2 + q.2) = (p.1 + t * p.2) + (q.1 + t * q.2)
+    ring
+  · intro a p
+    change a * p.1 + t * (a * p.2) = a * (p.1 + t * p.2)
+    ring
+  · intro p hp q hq h
+    change p.1 + t * p.2 = q.1 + t * q.2 at h
+    by_cases hy : p.2 = q.2
+    · rw [hy] at h
+      exact Prod.ext (add_right_cancel h) hy
+    · exfalso
+      apply ht
+      refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
+      change (q.1 - p.1) / (p.2 - q.2) = t
+      rw [div_eq_iff (sub_ne_zero.mpr hy)]
+      linear_combination -h
+
+/-- Every cardinality is realized by a lower cut of a tie-free coordinate. -/
+private theorem giCut {α : Type} (W : Finset α) (f : α → ℝ)
+    (hf : Set.InjOn f (W : Set α)) (m : ℕ) (hm : m ≤ W.card) :
+    ∃ c : ℝ, (W.filter (fun x => f x ≤ c)).card = m := by
+  classical
+  induction m with
+  | zero =>
+    by_cases hne : W.Nonempty
+    · obtain ⟨a, _, ha⟩ := Finset.exists_min_image W f hne
+      refine ⟨f a - 1, Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr ?_)⟩
+      intro x hx
+      have := ha x hx
+      linarith
+    · exact ⟨0, by simp [Finset.not_nonempty_iff_eq_empty.mp hne]⟩
+  | succ m ih =>
+    obtain ⟨c, hc⟩ := ih (by omega)
+    let T := W.filter (fun x => f x ≤ c)
+    have ht : T.card = m := hc
+    have hlt : T.card < W.card := by omega
+    obtain ⟨a, ha, hmin⟩ :=
+      Finset.exists_min_image (W \ T) f (Finset.sdiff_nonempty_of_card_lt_card hlt)
+    obtain ⟨haW, haT⟩ := Finset.mem_sdiff.mp ha
+    have hca : c < f a := lt_of_not_ge (fun h => haT (Finset.mem_filter.mpr ⟨haW, h⟩))
+    have hnext : W.filter (fun x => f x ≤ f a) = insert a T := by
+      ext x
+      constructor
+      · intro hx
+        obtain ⟨hxW, hxa⟩ := Finset.mem_filter.mp hx
+        apply Finset.mem_insert.mpr
+        by_cases hxT : x ∈ T
+        · exact Or.inr hxT
+        · have hax := hmin x (Finset.mem_sdiff.mpr ⟨hxW, hxT⟩)
+          exact Or.inl (hf hxW haW (le_antisymm hxa hax))
+      · intro hx
+        rcases Finset.mem_insert.mp hx with rfl | hxT
+        · exact Finset.mem_filter.mpr ⟨haW, le_rfl⟩
+        · obtain ⟨hxW, hxc⟩ := Finset.mem_filter.mp hxT
+          exact Finset.mem_filter.mpr ⟨hxW, hxc.trans hca.le⟩
+    exact ⟨f a, by rw [hnext, Finset.card_insert_of_notMem haT, ht]⟩
+
+/-- Split an island into two islands of prescribed complementary sizes. -/
+private theorem giSplit {P W : Finset (ℝ × ℝ)} (hW : giIsland P W) (m : ℕ) (hm : m ≤ W.card) :
+    ∃ U ⊆ W, U.card = m ∧ giIsland P U ∧ giIsland P (W \ U) := by
+  classical
+  obtain ⟨f, hf, hinj⟩ := giProjection W
+  obtain ⟨c, hc⟩ := giCut W f hinj m hm
+  let U := W.filter (fun x => f x ≤ c)
+  refine ⟨U, Finset.filter_subset _ _, hc, giTrans hW ?_, giTrans hW ?_⟩
+  · refine ⟨Finset.filter_subset _ _, ?_⟩
+    have hu : (U : Set (ℝ × ℝ)) ⊆ {x | f x ≤ c} :=
+      fun _ hx => (Finset.mem_filter.mp hx).2
+    intro x hx hmU
+    exact Finset.mem_filter.mpr ⟨hx, convexHull_min hu (convex_halfSpace_le hf c) hmU⟩
+  · refine ⟨Finset.sdiff_subset, ?_⟩
+    have hr : ((W \ U : Finset (ℝ × ℝ)) : Set (ℝ × ℝ)) ⊆ {x | c < f x} := by
+      intro x hx
+      obtain ⟨hxW, hxU⟩ := Finset.mem_sdiff.mp hx
+      exact lt_of_not_ge (fun h => hxU (Finset.mem_filter.mpr ⟨hxW, h⟩))
+    intro x hx hmR
+    have hcx : c < f x := convexHull_min hr (convex_halfSpace_gt hf c) hmR
+    exact Finset.mem_sdiff.mpr ⟨hx, fun h => hcx.not_ge (Finset.mem_filter.mp h).2⟩
+
+
+private abbrev giBad (P : Finset (ℝ × ℝ)) (m : ℕ) : Prop :=
+  ∀ U : Finset (ℝ × ℝ), giIsland P U → U.card = m →
+    ∀ p ∈ P, p ∉ U → ∃ q ∈ U, ¬ Visible P p q
+
+/-- Select distinct blocked endpoints, one from each full block. -/
+private theorem giWitnesses {P : Finset (ℝ × ℝ)} {m : ℕ} (hbad : giBad P m)
+    (p : ℝ × ℝ) (hp : p ∈ P) (r : ℕ) :
+    ∀ W : Finset (ℝ × ℝ), giIsland P W → p ∉ W → r * m ≤ W.card →
+      ∃ B ⊆ W, B.card = r ∧ ∀ q ∈ B, ¬ Visible P p q := by
+  classical
+  induction r with
+  | zero =>
+    intro W _ _ _
+    exact ⟨∅, Finset.empty_subset _, rfl, by simp⟩
+  | succ r ih =>
+    intro W hW hpW hn
+    rw [Nat.succ_mul] at hn
+    obtain ⟨U, hu, hcard, hU, hR⟩ := giSplit hW m (by omega)
+    obtain ⟨q, hq, hblocked⟩ := hbad U hU hcard p hp (fun h => hpW (hu h))
+    have hpR : p ∉ W \ U := fun h => hpW (Finset.mem_sdiff.mp h).1
+    have hsize : r * m ≤ (W \ U).card := by
+      rw [Finset.card_sdiff_of_subset hu, hcard]
+      omega
+    obtain ⟨B, hb, hB, hmiss⟩ := ih (W \ U) hR hpR hsize
+    have hqB : q ∉ B := fun h => (Finset.mem_sdiff.mp (hb h)).2 hq
+    refine ⟨insert q B, ?_, by rw [Finset.card_insert_of_notMem hqB, hB], ?_⟩
+    · intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hxB
+      · exact hu hq
+      · exact (Finset.mem_sdiff.mp (hb hxB)).1
+    · intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hxB
+      · exact hblocked
+      · exact hmiss x hxB
+
+/-- Kominers, Section 2.2, island bound. The absence of a fully visible
+m-point island forces at least floor(|W|/m) blocked endpoints in every
+island W, separately for each point p of P outside W. -/
+private theorem islandBound :
+    ∀ (P : Finset (ℝ × ℝ)) (m : ℕ), 1 ≤ m →
+      (∀ U : Finset (ℝ × ℝ),
+        (U ⊆ P ∧ ∀ x ∈ P, x ∈ convexHull ℝ (U : Set (ℝ × ℝ)) → x ∈ U) →
+        U.card = m → ∀ p ∈ P, p ∉ U → ∃ q ∈ U, ¬ Visible P p q) →
+      ∀ W : Finset (ℝ × ℝ),
+        (W ⊆ P ∧ ∀ x ∈ P, x ∈ convexHull ℝ (W : Set (ℝ × ℝ)) → x ∈ W) →
+        ∀ p ∈ P, p ∉ W →
+          W.card / m ≤ {q : ℝ × ℝ | q ∈ W ∧ ¬ Visible P p q}.ncard := by
+  intro P m hm hbad W hW p hp hpW
+  have hd : (W.card / m) * m ≤ W.card := (Nat.le_div_iff_mul_le hm).mp le_rfl
+  obtain ⟨B, hb, hcard, hmiss⟩ := giWitnesses hbad p hp (W.card / m) W hW hpW hd
+  have hsub : (B : Set (ℝ × ℝ)) ⊆ {q : ℝ × ℝ | q ∈ W ∧ ¬ Visible P p q} :=
+    fun q hq => ⟨hb hq, hmiss q hq⟩
+  have hfin : {q : ℝ × ℝ | q ∈ W ∧ ¬ Visible P p q}.Finite :=
+    W.finite_toSet.subset (fun _ h => h.1)
+  simpa only [Set.ncard_coe_finset, hcard] using Set.ncard_le_ncard hsub hfin
+
+
+private abbrev giTriples (W : Finset (ℝ × ℝ)) : Set (Finset (ℝ × ℝ)) :=
+  {T | T ⊆ W ∧ T.card = 3 ∧ Collinear ℝ (T : Set (ℝ × ℝ))}
+
+private theorem giFinite (W : Finset (ℝ × ℝ)) : (giTriples W).Finite :=
+  W.powerset.finite_toSet.subset (fun _ h => Finset.mem_powerset.mpr h.1)
+
+/-- Blockers between points of an island belong to the island. -/
+private theorem giBlocker {P W : Finset (ℝ × ℝ)} (hW : giIsland P W)
+    {p q : ℝ × ℝ} (hp : p ∈ W) (hq : q ∈ W) (hpq : p ≠ q)
+    (hb : ¬ Visible P p q) :
+    ∃ r ∈ W, Sbtw ℝ p r q := by
+  by_contra h
+  apply hb
+  intro r hr hseg
+  have hrW : r ∈ W := by
+    apply hW.2 r hr
+    exact (convex_convexHull ℝ (W : Set (ℝ × ℝ))).openSegment_subset
+      (subset_convexHull ℝ _ hp) (subset_convexHull ℝ _ hq) hseg
+  have hrp : r ≠ p := by
+    intro he
+    subst r
+    exact hpq (left_mem_openSegment_iff.mp hseg)
+  have hrq : r ≠ q := by
+    intro he
+    subst r
+    exact hpq (right_mem_openSegment_iff.mp hseg)
+  exact h ⟨r, hrW, mem_segment_iff_wbtw.mp (openSegment_subset_segment ℝ p q hseg), hrp, hrq⟩
+
+/-- With one endpoint fixed, the unordered three-set determines the far endpoint. -/
+private theorem giFarEndpoint {p a b u v : ℝ × ℝ} (ha : Sbtw ℝ p u a)
+    (hb : Sbtw ℝ p v b)
+    (he : ({p, u, a} : Finset (ℝ × ℝ)) = {p, v, b}) : a = b := by
+  by_contra hab
+  change a ≠ b at hab
+  have ha' : a ∈ ({p, v, b} : Finset (ℝ × ℝ)) := by rw [← he]; simp
+  have hb' : b ∈ ({p, u, a} : Finset (ℝ × ℝ)) := by rw [he]; simp
+  have hav : a = v := by simpa [ha.left_ne_right.symm, hab] using ha'
+  have hbu : b = u := by simpa [hb.left_ne_right.symm, hab.symm] using hb'
+  have hw := hb.wbtw
+  rw [← hav, hbu] at hw
+  exact ha.not_swap_right hw
+
+/-- Each blocked endpoint in R contributes a distinct triple containing p,
+disjoint from the family of triples internal to R. -/
+private theorem giStep {P W R : Finset (ℝ × ℝ)} (hW : giIsland P W)
+    (hsub : R ⊆ W) (p : ℝ × ℝ) (hp : p ∈ W) (hpR : p ∉ R) :
+    {q : ℝ × ℝ | q ∈ R ∧ ¬ Visible P p q}.ncard + (giTriples R).ncard ≤
+      (giTriples W).ncard := by
+  classical
+  let B := {q : ℝ × ℝ | q ∈ R ∧ ¬ Visible P p q}
+  have hb : ∀ q ∈ B, ∃ r ∈ W, Sbtw ℝ p r q := by
+    intro q hq
+    have hne : p ≠ q := fun h => hpR (h.symm ▸ hq.1)
+    exact giBlocker hW hp (hsub hq.1) hne hq.2
+  choose! f hf using hb
+  let F : (ℝ × ℝ) → Finset (ℝ × ℝ) := fun q => {p, f q, q}
+  have him : ∀ q ∈ B, F q ∈ giTriples W \ giTriples R := by
+    intro q hq
+    obtain ⟨hr, hbt⟩ := hf q hq
+    refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+    · intro a ha
+      simp only [F, Finset.mem_insert, Finset.mem_singleton] at ha
+      rcases ha with rfl | rfl | rfl
+      · exact hp
+      · exact hr
+      · exact hsub hq.1
+    · simp [F, hbt.left_ne, hbt.left_ne_right, hbt.ne_right]
+    · simpa only [F, Finset.coe_insert, Finset.coe_singleton] using hbt.wbtw.collinear
+    · intro ht
+      exact hpR (ht.1 (by simp [F]))
+  have hinj : Set.InjOn F B := fun a ha b hb' he =>
+    giFarEndpoint (hf a ha).2 (hf b hb').2 he
+  have hle := Set.ncard_le_ncard_of_injOn F him hinj ((giFinite W).sdiff)
+  have hmono : giTriples R ⊆ giTriples W :=
+    fun _ ht => ⟨ht.1.trans hsub, ht.2⟩
+  have hr := Set.ncard_le_ncard hmono (giFinite W)
+  rw [Set.ncard_sdiff hmono (giFinite R)] at hle
+  exact (Nat.le_sub_iff_add_le hr).mp hle
+
+
+/-- Peel one extreme point at a time. Each step counts triples through
+the removed point and recurses inside the remaining island. -/
+private theorem giTripleInduction {P : Finset (ℝ × ℝ)} {m : ℕ} (hm : 1 ≤ m)
+    (hbad : giBad P m) (n : ℕ) :
+    ∀ W : Finset (ℝ × ℝ), giIsland P W → W.card = n →
+      (∑ j ∈ Finset.range n, j / m) ≤ (giTriples W).ncard := by
+  induction n with
+  | zero => intro W _ _; simp
+  | succ n ih =>
+    intro W hW hw
+    obtain ⟨U, hu, hcard, _, hR⟩ := giSplit hW 1 (by omega)
+    obtain ⟨p, hpU⟩ := Finset.card_pos.mp (show 0 < U.card by omega)
+    let R := W \ U
+    have hsub : R ⊆ W := Finset.sdiff_subset
+    have hp : p ∈ W := hu hpU
+    have hpR : p ∉ R := fun h => (Finset.mem_sdiff.mp h).2 hpU
+    have hrn : R.card = n := by
+      dsimp only [R]
+      rw [Finset.card_sdiff_of_subset hu, hw, hcard]
+      omega
+    have hlocal := islandBound P m hm hbad R hR p (hW.1 hp) hpR
+    rw [hrn] at hlocal
+    have hstep := giStep hW hsub p hp hpR
+    rw [Finset.sum_range_succ, Nat.add_comm]
+    exact (Nat.add_le_add hlocal (ih R hR hrn)).trans hstep
+
+-- proof:
+by
+  intro P m hm hbad W hW
+  exact ⟨giTripleInduction hm hbad W.card W hW rfl, islandBound P m hm hbad W hW⟩

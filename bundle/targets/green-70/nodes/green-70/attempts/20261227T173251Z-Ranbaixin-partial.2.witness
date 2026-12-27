@@ -1,0 +1,18 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open scoped Finset
+open Green70
+
+-- hole: islandObstructions
+
+theorem witness : (∃ (P : Finset (ℝ × ℝ)) (m : ℕ) (W : Finset (ℝ × ℝ)), 1 ≤ m ∧
+    (∀ U : Finset (ℝ × ℝ), (U ⊆ P ∧ ∀ x ∈ P, x ∈ convexHull ℝ (U : Set (ℝ × ℝ)) → x ∈ U) →
+      U.card = m → ∀ p ∈ P, p ∉ U → ∃ q ∈ U, ¬ Visible P p q) ∧ (W ⊆ P ∧ ∀ x ∈ P, x ∈ convexHull ℝ (W : Set (ℝ × ℝ)) → x ∈ W)) := by
+  classical
+  refine ⟨{(0,0)}, 1, {(0,0)}, le_rfl, ?_, Finset.Subset.refl _, fun x hx _ => hx⟩
+  intro U h hcard p hp hu
+  exact (hu ((Finset.eq_of_subset_of_card_le h.1 (by simp [hcard])).symm ▸ hp)).elim
