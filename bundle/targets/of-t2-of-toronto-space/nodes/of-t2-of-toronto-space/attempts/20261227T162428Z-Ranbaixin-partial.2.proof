@@ -1,0 +1,80 @@
+-- hole: isolatedPowers
+-- proof:
+by
+  -- Adapt the counting argument of W. R. Brian, The Toronto problem (Theorem 2.4).
+  classical
+  intro X _ _ _ I hI hd
+  rcases lt_or_eq_of_le (mk_set_le I) with hlt | heq
+  swap
+  · rw [heq]
+  -- A finite dense subset is closed in a Hausdorff space.
+  have : Infinite I := by
+    rcases finite_or_infinite I with hf | hi
+    · have hall : I = Set.univ := (Set.toFinite I).isClosed.closure_eq.symm.trans hd.closure_eq
+      exact (hlt.ne (congrArg (fun s : Set X => #s) hall |>.trans mk_univ)).elim
+    · exact hi
+  have : Infinite X := Infinite.of_injective (fun x : I => (x : X)) Subtype.val_injective
+  -- Keep the isolated points and one block of size #X in every copy.
+  have hc : #(X ⊕ X) = #(Iᶜ : Set X) := by
+    rw [mk_compl_of_infinite I hlt, mk_sum, lift_id, add_eq_self (aleph0_le_mk X)]
+  obtain ⟨e⟩ := Cardinal.eq.mp hc
+  let l : X → X := fun x => (e (Sum.inl x)).1
+  let r : X → X := fun x => (e (Sum.inr x)).1
+  have hl : Function.Injective l := by
+    intro x y h
+    exact Sum.inl.inj (e.injective (Subtype.ext h))
+  let Y : Set X → Set X := fun s => (I ∪ Set.range l) ∪ r '' s
+  have sub (s : Set X) : I ⊆ Y s := fun _ h => Or.inl (Or.inl h)
+  have full (s : Set X) : #(Y s) = #X := by
+    apply le_antisymm (mk_set_le _)
+    have inc : Set.range l ⊆ Y s := fun _ h => Or.inl (Or.inr h)
+    exact (mk_range_eq l hl).symm.le.trans (mk_le_mk_of_subset inc)
+  have readback (s : Set X) (x : X) : r x ∈ Y s ↔ x ∈ s := by
+    constructor
+    · rintro ((h | ⟨a, ha⟩) | ⟨a, ha, h⟩)
+      · exact ((e (Sum.inr x)).property h).elim
+      · have he : Sum.inl a = (Sum.inr x : X ⊕ X) := e.injective (Subtype.ext ha)
+        cases he
+      · exact (Sum.inr.inj (e.injective (Subtype.ext h)) : a = x) ▸ ha
+    · intro h
+      exact Or.inr ⟨x, h, rfl⟩
+  let H (s : Set X) : X ≃ₜ Y s := (TorontoSpace.toronto (full s)).symm
+  let F (s : Set X) (x : X) : X := (H s x).1
+  have cont (s : Set X) : Continuous (F s) :=
+    continuous_subtype_val.comp (H s).continuous
+  have ran (s : Set X) : Set.range (F s) = Y s := by
+    ext x
+    constructor
+    · rintro ⟨z, rfl⟩
+      exact (H s z).property
+    · intro hx
+      obtain ⟨z, hz⟩ := (H s).surjective ⟨x, hx⟩
+      exact ⟨z, congrArg Subtype.val hz⟩
+  -- The dense set I is contained in Y s, so every isolated point of Y s lies in I.
+  have keep (s : Set X) (x : I) : F s x ∈ I := by
+    have hs : IsOpen ({H s x} : Set (Y s)) := by
+      simpa only [Set.image_singleton] using
+        (H s).isOpenMap {x.val} ((hI x.val).mp x.property)
+    obtain ⟨U, hU, he⟩ :=
+      (isOpen_induced_iff (f := fun z : Y s => (z : X))).mp hs
+    have hmem : F s x ∈ U := by
+      change H s x ∈ (fun z : Y s => (z : X)) ⁻¹' U
+      rw [he]
+      exact Set.mem_singleton _
+    obtain ⟨y, hy, hyU⟩ := hd.exists_mem_open hU ⟨_, hmem⟩
+    have hy' : (⟨y, sub s hy⟩ : Y s) ∈ (fun z : Y s => (z : X)) ⁻¹' U := hyU
+    rw [he, Set.mem_singleton_iff] at hy'
+    have ey : y = F s x := congrArg Subtype.val hy'
+    exact ey ▸ hy
+  let code (s : Set X) (x : I) : I := ⟨F s x, keep s x⟩
+  have inj : Function.Injective code := by
+    intro s t h
+    have hst : F s = F t := hd.denseRange_val.equalizer (cont s) (cont t)
+      (funext fun x => congrArg Subtype.val (congrFun h x))
+    have hy : Y s = Y t := by rw [← ran s, ← ran t, hst]
+    ext x
+    rw [← readback s x, ← readback t x, hy]
+  apply le_antisymm (power_le_power_left two_ne_zero (mk_set_le I))
+  have h := mk_le_of_injective inj
+  rw [mk_set, mk_arrow, lift_id, power_self_eq (aleph0_le_mk I)] at h
+  exact h

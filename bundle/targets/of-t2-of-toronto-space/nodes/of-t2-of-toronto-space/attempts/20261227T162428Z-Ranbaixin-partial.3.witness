@@ -1,0 +1,20 @@
+import Mathlib
+import Defs.AlgebraOrderGroupPointwiseInterval
+import Defs.CombinatoricsAdditiveVCDim
+import Defs.CombinatoricsSetFamilyVCDim
+import Defs.DataSetDensity
+import Defs.DataSetInterval
+import Defs.Local
+import Defs.OrderIntervalFinsetBasic
+import Defs.OrderIntervalFinsetNat
+open Cardinal
+open Toronto
+
+-- hole: equalPowersCase
+
+theorem witness : (∃ (X : Type*) (_ : TopologicalSpace X) (_ : TorontoSpace X) (I : Set X),
+  T2Space X ∧ (∀ x, x ∈ I ↔ IsOpen ({x} : Set X)) ∧ Dense I ∧
+  (2 : Cardinal) ^ (#I) = (2 : Cardinal) ^ (#X)) := by
+  refine ⟨PUnit, inferInstance, inferInstance, Set.univ, inferInstance, ?_, dense_univ, by rw [mk_univ]⟩
+  intro x
+  exact ⟨fun _ => isOpen_discrete _, fun _ => Set.mem_univ x⟩

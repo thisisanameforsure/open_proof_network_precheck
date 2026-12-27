@@ -1,0 +1,82 @@
+-- hole: isolatedDensity
+-- proof:
+by
+  intro X _ _ _
+  classical
+  let I : Set X := {x | IsOpen ({x} : Set X)}
+  have rel (s : Set X) (x : s) (h : IsOpen ({x.val} : Set X)) :
+      IsOpen ({x} : Set s) := by
+    have e : (Subtype.val : s → X) ⁻¹' {x.val} = {x} := by
+      ext z
+      exact ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val (Set.mem_singleton_iff.mp h)⟩
+    rw [← e]
+    exact h.preimage continuous_subtype_val
+  constructor
+  case right =>
+    intro hi
+    let e : I ≃ₜ X := TorontoSpace.toronto hi
+    apply discreteTopology_iff_isOpen_singleton.mpr
+    intro y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    simpa only [Set.image_singleton] using e.isOpenMap _ (rel I x x.property)
+  change Dense I
+  cases finite_or_infinite X with
+  | inl fin =>
+    have : DiscreteTopology X := inferInstance
+    exact fun x => subset_closure (show x ∈ I from isOpen_discrete _)
+  | inr inf =>
+    -- Isolate a point in a full-cardinality subspace as in Brian, Prop. 2.2.
+    have liftPoint (s W : Set X) (x : X) (hs : #s = #X) (hw : IsOpen W)
+        (hx : x ∈ W) (separate : ∀ z ∈ s, z ∉ W) : I.Nonempty := by
+      let Y := insert x s
+      have large : #Y = #X := le_antisymm (mk_set_le _)
+        (hs.symm.le.trans (mk_le_mk_of_subset (Set.subset_insert x s)))
+      let e : Y ≃ₜ X := TorontoSpace.toronto large
+      let a : Y := ⟨x, Set.mem_insert _ _⟩
+      have eq : (Subtype.val : Y → X) ⁻¹' W = {a} := by
+        ext z
+        constructor
+        · intro h
+          apply Set.mem_singleton_iff.mpr
+          apply Subtype.ext
+          rcases z.property with r|r
+          · exact r
+          · exact (separate z r h).elim
+        · rintro rfl
+          exact hx
+      have op : IsOpen ({a} : Set Y) := by rw [← eq]; exact hw.preimage continuous_subtype_val
+      refine ⟨e a, ?_⟩
+      change IsOpen ({e a} : Set X)
+      simpa only [Set.image_singleton] using e.isOpenMap _ op
+    have ne : I.Nonempty := by
+      obtain ⟨x, y, hxy⟩ := exists_pair_ne X
+      obtain ⟨U, V, ou, ov, xu, yv, dis⟩ := t2_separation hxy
+      rcases lt_or_eq_of_le (mk_set_le U) with h|h
+      · exact liftPoint Uᶜ U x (mk_compl_of_infinite U h) ou xu fun _ hz => hz
+      · exact liftPoint U V y h ov yv fun _ hz => Set.disjoint_left.mp dis hz
+    -- A full open complement of the closure would have an ambient isolated point.
+    let C := closure I
+    have full : #C = #X := by
+      rcases lt_or_eq_of_le (mk_set_le C) with h|h
+      · let e : (Cᶜ : Set X) ≃ₜ X := TorontoSpace.toronto (mk_compl_of_infinite C h)
+        obtain ⟨x, hx⟩ := ne
+        have op : IsOpen ({e.symm x} : Set (Cᶜ : Set X)) := by
+          simpa only [Set.image_singleton] using e.symm.isOpenMap {x} hx
+        have oc : IsOpen (Cᶜ : Set X) := isClosed_closure.isOpen_compl
+        have iso : (e.symm x).val ∈ I := by
+          change IsOpen ({(e.symm x).val} : Set X)
+          simpa only [Set.image_singleton] using oc.isOpenMap_subtype_val _ op
+        exact ((e.symm x).property (subset_closure iso)).elim
+      · exact h
+    -- Transfer density from the closure instead of iterating derivatives.
+    let e : C ≃ₜ X := TorontoSpace.toronto full
+    let S : Set C := (Subtype.val : C → X) ⁻¹' I
+    have ds : Dense S := by
+      intro z
+      rw [closure_subtype]
+      exact closure_mono (show I ⊆ (Subtype.val : C → X) '' S from
+        fun y hy => ⟨⟨y, subset_closure hy⟩, hy, rfl⟩) z.property
+    refine e.surjective.denseRange.dense_of_mapsTo e.continuous ds ?_
+    intro z hz
+    change IsOpen ({e z} : Set X)
+    simpa only [Set.image_singleton] using e.isOpenMap _ (rel C z hz)
