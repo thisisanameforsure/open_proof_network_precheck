@@ -1,0 +1,655 @@
+-- hole: endpointOffsets
+private def glCells (A B : Finset ℤ) (a b : ℤ → ℝ) (w : ℝ) : Prop :=
+  ∀ i ∈ A, ∀ j ∈ B,
+    a i * b j ≤ w ∧ (a i * b j = w ↔
+      ∀ k ∈ A, ∀ l ∈ B, k + l = i + j → k = i ∧ l = j)
+
+private theorem glCellsOfSum (A B : Finset ℤ) (a b : ℤ → ℝ)
+    (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w) :
+    glCells A B a b w := by
+  intro i hi j hj
+  let E := (A.product B).filter (fun p => p.1 + p.2 = i + j)
+  let f := fun p : ℤ × ℤ => a p.1 * b p.2
+  have hm : (i,j) ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi,hj⟩, rfl⟩
+  have hp : ∀ p ∈ E, 0 < f p := by
+    intro p h
+    obtain ⟨h₁,h₂⟩ := Finset.mem_product.mp (Finset.mem_filter.mp h).1
+    exact mul_pos (ha _ h₁) (hb _ h₂)
+  have he : ∑ p ∈ E, f p = w := hw i hi j hj
+  constructor
+  · exact (Finset.single_le_sum (fun p h => (hp p h).le) hm).trans_eq he
+  constructor
+  · intro hs k hk l hl hkl
+    by_contra h
+    have hn : (k,l) ≠ (i,j) := by simpa using h
+    have ht : (E.erase (i,j)).Nonempty := by
+      exact ⟨(k,l), Finset.mem_erase.mpr ⟨hn, Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨hk,hl⟩, hkl⟩⟩⟩
+    have hgt : 0 < ∑ p ∈ E.erase (i,j), f p :=
+      Finset.sum_pos (fun p h' => hp p (Finset.mem_erase.mp h').2) ht
+    have h₀ : f (i,j) = w := hs
+    rw [← Finset.add_sum_erase E f hm, h₀] at he
+    exact (ne_of_gt hgt) (add_eq_left.mp he)
+  · intro h
+    have hs := Finset.sum_eq_single_of_mem (i,j) hm (f := f) (by
+      intro p hp' hn
+      obtain ⟨hm',he'⟩ := Finset.mem_filter.mp hp'
+      obtain ⟨h₁,h₂⟩ := Finset.mem_product.mp hm'
+      obtain ⟨hi',hj'⟩ := h _ h₁ _ h₂ he'
+      exact (hn (Prod.ext hi' hj')).elim)
+    exact hs.symm.trans he
+
+private theorem glCellsFlip {A B : Finset ℤ} {a b : ℤ → ℝ} {w : ℝ}
+    (h : glCells A B a b w) : glCells B A b a w := by
+  intro j hj i hi
+  rw [mul_comm]
+  refine ⟨(h i hi j hj).1, ?_⟩
+  rw [(h i hi j hj).2]
+  constructor
+  · intro hh l hl k hk h'
+    exact (hh k hk l hl (by omega)).symm
+  · intro hh k hk l hl h'
+    exact (hh l hl k hk (by omega)).symm
+
+private theorem glMatch {A B : Finset ℤ} {a b : ℤ → ℝ} {w : ℝ}
+    (h : glCells A B a b w) {u v : ℤ} (hv : v ∈ B) (hp : 0 < b v)
+    (he : a u * b v = w) (r t : ℤ → ℤ)
+    (ht : ∀ j ∈ B, 0 ≤ t j ∧ (t j = 0 ↔ j = v))
+    (hr : ∀ i ∈ A, 0 ≤ r i)
+    (hs : ∀ i j k l, i + j = k + l → r i + t j = r k + t l)
+    {d : ℤ} (hA : ∀ i ∈ A, a i ≠ a u → d ≤ r i)
+    (hB : ∀ j ∈ B, b j ≠ b v → d ≤ t j)
+    (htop : ∃ i ∈ A, a i ≠ a u ∧ r i = d) :
+    ∃ j ∈ B, b j ≠ b v ∧ t j = d := by
+  obtain ⟨i, hi, hn, hid⟩ := htop
+  have hc : ¬ ∀ k ∈ A, ∀ l ∈ B, k + l = i + v → k = i ∧ l = v := by
+    intro h'
+    exact hn (mul_right_cancel₀ hp.ne' (((h i hi v hv).2.mpr h').trans he.symm))
+  push Not at hc
+  obtain ⟨k,hk,l,hl,hkl,hne⟩ := hc
+  have hlv : l ≠ v := by
+    intro hlv
+    exact hne (by omega) hlv
+  have hz := (ht v hv).2.mpr rfl
+  have hlt : 0 < t l := lt_of_le_of_ne (ht l hl).1 (Ne.symm (mt (ht l hl).2.mp hlv))
+  have hsum := hs k l i v hkl
+  have hku : a k = a u := by
+    by_contra h'
+    have := hA _ hk h'
+    omega
+  have hb : b l ≠ b v := by
+    intro h'
+    have eq : a k * b l = w := by rw [hku, h', he]
+    exact hlv ((h k hk l hl).2.mp eq i hi v hv hkl.symm).2.symm
+  have := hB l hl hb
+  have := hr k hk
+  exact ⟨l, hl, hb, by omega⟩
+private theorem glStart {A B : Finset ℤ} {a b : ℤ → ℝ} {w : ℝ}
+    (h : glCells A B a b w) {u v : ℤ} (hu : u ∈ A) (hv : v ∈ B)
+    (hau : 0 < a u) (hbv : 0 < b v)
+    (r t : ℤ → ℤ)
+    (hr : ∀ i ∈ A, 0 ≤ r i ∧ (r i = 0 ↔ i = u))
+    (ht : ∀ j ∈ B, 0 ≤ t j ∧ (t j = 0 ↔ j = v))
+    (hs : ∀ i j k l, i + j = k + l → r i + t j = r k + t l)
+    (hn : ¬ ((∀ i ∈ A, a i = a u) ∧ (∀ j ∈ B, b j = b v))) :
+    ∃ d : ℤ, 0 < d ∧
+      (∃ i ∈ A, a i ≠ a u ∧ r i = d) ∧ (∃ j ∈ B, b j ≠ b v ∧ t j = d) ∧
+      (∀ i ∈ A, a i ≠ a u → d ≤ r i) ∧ (∀ j ∈ B, b j ≠ b v → d ≤ t j) := by
+  have hu0 := (hr u hu).2.mpr rfl
+  have hv0 := (ht v hv).2.mpr rfl
+  have he : a u * b v = w := by
+    apply (h u hu v hv).2.mpr
+    intro i hi j hj h'
+    have := hs i j u v h'
+    have hi' := (hr i hi).1
+    have hj' := (ht j hj).1
+    exact ⟨(hr i hi).2.mp (by omega), (ht j hj).2.mp (by omega)⟩
+  let K := ((A.filter fun i => a i ≠ a u).image r) ∪ ((B.filter fun j => b j ≠ b v).image t)
+  have hmem : ∀ d, d ∈ K ↔
+      (∃ i ∈ A, a i ≠ a u ∧ r i = d) ∨ (∃ j ∈ B, b j ≠ b v ∧ t j = d) := by
+    intro d
+    simp only [K, Finset.mem_union, Finset.mem_image, Finset.mem_filter, and_assoc]
+  have hK : K.Nonempty := by
+    by_contra hke
+    apply hn
+    constructor
+    · intro i hi
+      by_contra hn'
+      exact hke ⟨r i, (hmem _).mpr (Or.inl ⟨i, hi, hn', rfl⟩)⟩
+    · intro j hj
+      by_contra hn'
+      exact hke ⟨t j, (hmem _).mpr (Or.inr ⟨j, hj, hn', rfl⟩)⟩
+  let d := K.min' hK
+  have hA : ∀ i ∈ A, a i ≠ a u → d ≤ r i := by
+    intro i hi hne
+    exact K.min'_le _ ((hmem _).mpr (Or.inl ⟨i, hi, hne, rfl⟩))
+  have hB : ∀ j ∈ B, b j ≠ b v → d ≤ t j := by
+    intro j hj hne
+    exact K.min'_le _ ((hmem _).mpr (Or.inr ⟨j, hj, hne, rfl⟩))
+  have hp : (∃ i ∈ A, a i ≠ a u ∧ r i = d) ∧ (∃ j ∈ B, b j ≠ b v ∧ t j = d) := by
+    rcases (hmem _).mp (K.min'_mem hK) with h₁ | h₂
+    · exact ⟨h₁, glMatch h hv hbv he r t ht (fun i hi => (hr i hi).1) hs hA hB h₁⟩
+    · refine ⟨glMatch (glCellsFlip h) hu hau ((mul_comm _ _).trans he) t r hr
+        (fun j hj => (ht j hj).1) ?_ hB hA h₂, h₂⟩
+      intro i j k l h'
+      have := hs j i l k (by omega)
+      omega
+  refine ⟨d, ?_, hp.1, hp.2, hA, hB⟩
+  obtain ⟨i,hi,hne,hd⟩ := hp.1
+  have hne' : i ≠ u := fun h' => hne (congrArg a h')
+  have := (hr i hi).1
+  have := mt (hr i hi).2.mp hne'
+  omega
+private theorem glCorners {A B : Finset ℤ} {a b : ℤ → ℝ} {w : ℝ}
+    (h : glCells A B a b w) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (hA : A.Nonempty) (hB : B.Nonempty) :
+    a (A.max' hA) = a (A.min' hA) ∧ b (B.max' hB) = b (B.min' hB) ∧
+    (∀ i ∈ A, ∀ j ∈ B, i + j = A.min' hA + B.max' hB → i = A.min' hA ∧ j = B.max' hB) ∧
+    (∀ i ∈ A, ∀ j ∈ B, i + j = A.max' hA + B.min' hB → i = A.max' hA ∧ j = B.min' hB) := by
+  have h₁ := h _ (A.min'_mem hA) _ (B.min'_mem hB)
+  have h₂ := h _ (A.max'_mem hA) _ (B.max'_mem hB)
+  have h₃ := h _ (A.min'_mem hA) _ (B.max'_mem hB)
+  have h₄ := h _ (A.max'_mem hA) _ (B.min'_mem hB)
+  have hl : a (A.min' hA) * b (B.min' hB) = w := by
+    apply h₁.2.mpr
+    intro i hi j hj hij
+    have := A.min'_le i hi
+    have := B.min'_le j hj
+    omega
+  have hu : a (A.max' hA) * b (B.max' hB) = w := by
+    apply h₂.2.mpr
+    intro i hi j hj hij
+    have := A.le_max' i hi
+    have := B.le_max' j hj
+    omega
+  have hax : a (A.max' hA) = a (A.min' hA) := by
+    exact le_antisymm
+      ((mul_le_mul_iff_left₀ (hb _ (B.min'_mem hB))).mp (h₄.1.trans_eq hl.symm))
+      ((mul_le_mul_iff_left₀ (hb _ (B.max'_mem hB))).mp (h₃.1.trans_eq hu.symm))
+  have hby : b (B.max' hB) = b (B.min' hB) := by
+    apply mul_left_cancel₀ (ha _ (A.min'_mem hA)).ne'
+    rw [hax] at hu
+    exact hu.trans hl.symm
+  exact ⟨hax, hby, h₃.2.mp (by rw [hby, hl]), h₄.2.mp (by rw [hax, hl])⟩
+private theorem glDetailed (A B : Finset ℤ) (hA : A.Nonempty) (hB : B.Nonempty)
+    (a b : ℤ → ℝ) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    (hn : ¬ ((∀ i ∈ A, a i = a (A.min' hA)) ∧ (∀ j ∈ B, b j = b (B.min' hB)))) :
+    ∃ d e : ℤ, (0 < d ∧ 0 < e ∧ d ≠ e ∧
+      A.max' hA - A.min' hA ≠ B.max' hB - B.min' hB ∧
+      d + e ≤ A.max' hA - A.min' hA ∧ d + e ≤ B.max' hB - B.min' hB ∧
+      A.min' hA + d ∈ A ∧ B.min' hB + d ∈ B ∧
+      A.max' hA - e ∈ A ∧ B.max' hB - e ∈ B ∧
+      A.max' hA - d ∉ A ∧ B.max' hB - d ∉ B ∧
+      A.min' hA + e ∉ A ∧ B.min' hB + e ∉ B) ∧
+      a (A.min' hA + d) ≠ a (A.min' hA) ∧ b (B.min' hB + d) ≠ b (B.min' hB) ∧
+      (∀ i ∈ A, a i ≠ a (A.min' hA) → A.min' hA + d ≤ i ∧ i ≤ A.max' hA - e) ∧
+      (∀ j ∈ B, b j ≠ b (B.min' hB) → B.min' hB + d ≤ j ∧ j ≤ B.max' hB - e) := by
+  have h := glCellsOfSum A B a b ha hb w hw
+  obtain ⟨hA',hB',h₁,h₂⟩ := glCorners h ha hb hA hB
+  obtain ⟨d, hd, ⟨i,hi,hai,hid⟩, ⟨j,hj,hbj,hjd⟩, hda, hdb⟩ :=
+    glStart h (A.min'_mem hA) (B.min'_mem hB)
+      (ha _ (A.min'_mem hA)) (hb _ (B.min'_mem hB))
+      (fun x => x - A.min' hA) (fun y => y - B.min' hB)
+      (fun x hx => ⟨sub_nonneg.mpr (A.min'_le x hx), sub_eq_zero⟩)
+      (fun y hy => ⟨sub_nonneg.mpr (B.min'_le y hy), sub_eq_zero⟩)
+      (by intros; omega) hn
+  have hn' : ¬ ((∀ i ∈ A, a i = a (A.max' hA)) ∧ (∀ j ∈ B, b j = b (B.max' hB))) := by
+    rw [hA', hB']
+    exact hn
+  obtain ⟨e, he, ⟨k,hk,hak,hke⟩, ⟨l,hl,hbl,hle⟩, hea, heb⟩ :=
+    glStart h (A.max'_mem hA) (B.max'_mem hB)
+      (ha _ (A.max'_mem hA)) (hb _ (B.max'_mem hB))
+      (fun x => A.max' hA - x) (fun y => B.max' hB - y)
+      (fun x hx => ⟨sub_nonneg.mpr (A.le_max' x hx), sub_eq_zero.trans eq_comm⟩)
+      (fun y hy => ⟨sub_nonneg.mpr (B.le_max' y hy), sub_eq_zero.trans eq_comm⟩)
+      (by intros; omega) hn'
+  rw [hA'] at hak
+  rw [hB'] at hbl
+  have hk' := hda k hk hak
+  have hl' := hdb l hl hbl
+  have hki : A.max' hA - d ∉ A := by
+    intro hx
+    have := h₂ _ hx j hj (by omega)
+    omega
+  have hlj : B.max' hB - d ∉ B := by
+    intro hx
+    have := h₁ i hi _ hx (by omega)
+    omega
+  have hik : A.min' hA + e ∉ A := by
+    intro hx
+    have := h₁ _ hx l hl (by omega)
+    omega
+  have hjl : B.min' hB + e ∉ B := by
+    intro hx
+    have := h₂ k hk _ hx (by omega)
+    omega
+  have hde : d ≠ e := by
+    intro h'
+    exact hki ((show k = A.max' hA - d by omega) ▸ hk)
+  have hwidth : A.max' hA - A.min' hA ≠ B.max' hB - B.min' hB := by
+    intro h'
+    have := h₁ _ (A.max'_mem hA) _ (B.min'_mem hB) (by omega)
+    omega
+  refine ⟨d, e, ⟨hd, he, hde, hwidth, by omega, by omega, ?_, ?_, ?_, ?_, hki, hlj, hik, hjl⟩, ?_, ?_, ?_, ?_⟩
+  · exact (show i = A.min' hA + d by omega) ▸ hi
+  · exact (show j = B.min' hB + d by omega) ▸ hj
+  · exact (show k = A.max' hA - e by omega) ▸ hk
+  · exact (show l = B.max' hB - e by omega) ▸ hl
+
+  · exact (show i = A.min' hA + d by omega) ▸ hai
+  · exact (show j = B.min' hB + d by omega) ▸ hbj
+  · intro x hx hxa
+    have := hda x hx hxa
+    have := hea x hx (hA'.symm ▸ hxa)
+    omega
+  · intro y hy hyb
+    have := hdb y hy hyb
+    have := heb y hy (hB'.symm ▸ hyb)
+    omega
+
+private theorem glPairWeight {A B : Finset ℤ} {a b : ℤ → ℝ} {w : ℝ}
+    (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    {i j k l : ℤ} (hi : i ∈ A) (hj : j ∈ B) (hk : k ∈ A) (hl : l ∈ B)
+    (hid : i ≠ k) (hs : k + l = i + j)
+    (hu : ∀ x ∈ A, ∀ y ∈ B, x + y = i + j → x ≠ k → y ≠ j → False) :
+    a i * b j + a k * b l = w := by
+  have hf : (A.product B).filter (fun p => p.1 + p.2 = i + j) = {(i,j), (k,l)} := by
+    ext ⟨x,y⟩
+    simp only [Finset.mem_filter, Finset.mem_insert,
+      Finset.mem_singleton, Prod.mk.injEq]
+    constructor
+    · rintro ⟨hxy,h⟩
+      obtain ⟨hx,hy⟩ := Finset.mem_product.mp hxy
+      by_cases hxk : x = k
+      · exact Or.inr ⟨hxk, by omega⟩
+      by_cases hyj : y = j
+      · exact Or.inl ⟨by omega, hyj⟩
+      exact (hu x hx y hy h hxk hyj).elim
+    · rintro (⟨rfl,rfl⟩ | ⟨rfl,rfl⟩)
+      · exact ⟨Finset.mem_product.mpr ⟨hi,hj⟩,rfl⟩
+      · exact ⟨Finset.mem_product.mpr ⟨hk,hl⟩,hs⟩
+  have h := hw i hi j hj
+  rw [hf, Finset.sum_insert (by simp [hid]), Finset.sum_singleton] at h
+  exact h
+private theorem glSingleton (A B : Finset ℤ) (hA : A.Nonempty) (hB : B.Nonempty)
+    (a b : ℤ → ℝ) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    (hn : ¬ ((∀ i ∈ A, a i = a (A.min' hA)) ∧ (∀ j ∈ B, b j = b (B.min' hB))))
+    (hone : ∀ i ∈ A, A.min' hA + A.max' hA - i ∉ A →
+      ∀ k ∈ A, A.min' hA + A.max' hA - k ∉ A → i = k) :
+    ∃ d e : ℤ, 0 < d ∧ 0 < e ∧ d ≠ e ∧
+      d + e = A.max' hA - A.min' hA ∧ d + e < B.max' hB - B.min' hB ∧
+      A.min' hA + d ∈ A ∧ A.max' hA - d ∉ A ∧
+      B.min' hB + d ∈ B ∧ B.max' hB - e ∈ B ∧
+      B.max' hB - d ∉ B ∧ B.min' hB + e ∉ B ∧
+      a (A.min' hA + d) < a (A.min' hA) ∧
+      (∀ i ∈ A, i ≠ A.min' hA + d → a i = a (A.min' hA)) ∧
+      b (B.min' hB + d) < b (B.min' hB) ∧
+      b (B.min' hB + d) = b (B.max' hB - e) ∧
+      (∀ j ∈ B, b j ≠ b (B.min' hB) → B.min' hB + d ≤ j ∧ j ≤ B.max' hB - e) ∧
+      a (A.min' hA + d) * b (B.min' hB) + a (A.min' hA) * b (B.min' hB + d) = w := by
+  obtain ⟨d,e,⟨hd,he,hde,hne,hwa,hwb,had,hbd,hae,hbe,hna,hnb,hna',hnb'⟩,hda,hdb,hsa,hsb⟩ :=
+    glDetailed A B hA hB a b ha hb w hw hn
+  have hx := hone _ had (by rwa [show A.min' hA + A.max' hA - (A.min' hA + d) =
+      A.max' hA - d by omega]) _ hae (by
+        rwa [show A.min' hA + A.max' hA - (A.max' hA - e) = A.min' hA + e by omega])
+  have hfix : ∀ i ∈ A, i ≠ A.min' hA + d → a i = a (A.min' hA) := by
+    intro i hi hi'
+    by_contra h'
+    have := hsa i hi h'
+    omega
+  have h := glCellsOfSum A B a b ha hb w hw
+  obtain ⟨hA', hB', _, _⟩ := glCorners h ha hb hA hB
+  have hw₀ : a (A.min' hA) * b (B.min' hB) = w := by
+    apply (h _ (A.min'_mem hA) _ (B.min'_mem hB)).2.mpr
+    intro i hi j hj hij
+    have := A.min'_le i hi
+    have := B.min'_le j hj
+    omega
+  have hp : a (A.min' hA + d) * b (B.min' hB) + a (A.min' hA) * b (B.min' hB + d) = w := by
+    apply glPairWeight hw had (B.min'_mem hB) (A.min'_mem hA) hbd (by omega) (by omega)
+    intro i hi j hj hij hix hjy
+    have := A.min'_le i hi
+    have := B.min'_le j hj
+    have ha' := hfix i hi (by omega)
+    have hb' : b j = b (B.min' hB) := by
+      by_contra hn'
+      have := hsb j hj hn'
+      omega
+    have hc := (h i hi j hj).2.mp (by rw [ha',hb',hw₀]) _ had _ (B.min'_mem hB) hij.symm
+    omega
+  have hq : a (A.min' hA + d) * b (B.max' hB) + a (A.max' hA) * b (B.max' hB - e) = w := by
+    apply glPairWeight hw had (B.max'_mem hB) (A.max'_mem hA) hbe (by omega) (by omega)
+    intro i hi j hj hij hix hjy
+    have := A.le_max' i hi
+    have := B.le_max' j hj
+    have ha' := hfix i hi (by omega)
+    have hb' : b j = b (B.min' hB) := by
+      by_contra hn'
+      have := hsb j hj hn'
+      omega
+    have hc := (h i hi j hj).2.mp (by rw [ha',hb',hw₀]) _ had _ (B.max'_mem hB) hij.symm
+    omega
+  rw [hA', hB'] at hq
+  have hdlt : a (A.min' hA + d) < a (A.min' hA) := by
+    exact lt_of_le_of_ne ((mul_le_mul_iff_left₀ (hb _ (B.min'_mem hB))).mp
+      ((h _ had _ (B.min'_mem hB)).1.trans_eq hw₀.symm)) hda
+  have hblt : b (B.min' hB + d) < b (B.min' hB) := by
+    exact lt_of_le_of_ne ((mul_le_mul_iff_right₀ (ha _ (A.min'_mem hA))).mp
+      ((h _ (A.min'_mem hA) _ hbd).1.trans_eq hw₀.symm)) hdb
+  have hsame := mul_left_cancel₀ (ha _ (A.min'_mem hA)).ne'
+    (add_left_cancel (hp.trans hq.symm))
+  exact ⟨d,e,hd,he,hde,by omega,by omega,had,hna,hbd,hbe,hnb,hnb',hdlt,hfix,hblt,hsame,hsb,hp⟩
+private theorem glGaps (A B : Finset ℤ) (hA : A.Nonempty) (hB : B.Nonempty)
+    (a b : ℤ → ℝ) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    (hn : ¬ ((∀ i ∈ A, a i = a (A.min' hA)) ∧ (∀ j ∈ B, b j = b (B.min' hB)))) :
+    ∃ d e : ℤ, 0 < d ∧ 0 < e ∧ d ≠ e ∧
+      A.max' hA - A.min' hA ≠ B.max' hB - B.min' hB ∧
+      d + e ≤ min (A.max' hA - A.min' hA) (B.max' hB - B.min' hB) ∧
+      A.min' hA + d ∈ A ∧ B.min' hB + d ∈ B ∧
+      A.max' hA - e ∈ A ∧ B.max' hB - e ∈ B ∧
+      (∀ r : ℤ, 0 < r → A.min' hA + r ∈ A → B.min' hB + r ∈ B →
+        d ≤ r ∧ r + e ≤ min (A.max' hA - A.min' hA) (B.max' hB - B.min' hB) ∧
+        A.max' hA - r ∉ A ∧ B.max' hB - r ∉ B) ∧
+      (∀ s : ℤ, 0 < s → A.max' hA - s ∈ A → B.max' hB - s ∈ B →
+        e ≤ s ∧ d + s ≤ min (A.max' hA - A.min' hA) (B.max' hB - B.min' hB) ∧
+        A.min' hA + s ∉ A ∧ B.min' hB + s ∉ B) := by
+  obtain ⟨d,e,⟨hd,he,hde,hne,hwa,hwb,had,hbd,hae,hbe, _⟩, _, _, hsa, hsb⟩ :=
+    glDetailed A B hA hB a b ha hb w hw hn
+  have h := glCellsOfSum A B a b ha hb w hw
+  obtain ⟨ha', hb', h₁, h₂⟩ := glCorners h ha hb hA hB
+  have hw₀ : a (A.min' hA) * b (B.min' hB) = w := by
+    apply (h _ (A.min'_mem hA) _ (B.min'_mem hB)).2.mpr
+    intro i hi j hj hij
+    have := A.min'_le i hi
+    have := B.min'_le j hj
+    omega
+  refine ⟨d,e,hd,he,hde,hne,le_min hwa hwb,had,hbd,hae,hbe,?_,?_⟩
+  · intro r hr hrA hrB
+    have hlA := hsa _ hrA (by
+      intro hx
+      have := (h _ hrA _ (B.min'_mem hB)).2.mp (by rw [hx,hw₀])
+        _ (A.min'_mem hA) _ hrB (by omega)
+      omega)
+    have hlB := hsb _ hrB (by
+      intro hx
+      have := (h _ (A.min'_mem hA) _ hrB).2.mp (by rw [hx,hw₀])
+        _ hrA _ (B.min'_mem hB) (by omega)
+      omega)
+    refine ⟨by omega, by omega, ?_, ?_⟩
+    · intro hx
+      have := h₂ _ hx _ hrB (by omega)
+      omega
+    · intro hx
+      have := h₁ _ hrA _ hx (by omega)
+      omega
+  · intro s hs hsA hsB
+    have huA := hsa _ hsA (by
+      intro hx
+      have := (h _ hsA _ (B.max'_mem hB)).2.mp (by rw [hx,hb',hw₀])
+        _ (A.max'_mem hA) _ hsB (by omega)
+      omega)
+    have huB := hsb _ hsB (by
+      intro hx
+      have := (h _ (A.max'_mem hA) _ hsB).2.mp (by rw [hx,ha',hw₀])
+        _ hsA _ (B.max'_mem hB) (by omega)
+      omega)
+    refine ⟨by omega, by omega, ?_, ?_⟩
+    · intro hx
+      have := h₁ _ hx _ hsB (by omega)
+      omega
+    · intro hx
+      have := h₂ _ hsA _ hx (by omega)
+      omega
+private theorem glLargerSupport (A B : Finset ℤ) (hA : A.Nonempty) (hB : B.Nonempty)
+    (a b : ℤ → ℝ) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    (hn : ¬ ((∀ i ∈ A, a i = a (A.min' hA)) ∧ (∀ j ∈ B, b j = b (B.min' hB))))
+    (hwider : B.max' hB - B.min' hB < A.max' hA - A.min' hA)
+    (L U : Finset ℤ)
+    (hL : ∀ r ∈ L, 0 < r ∧ A.min' hA + r ∈ A ∧ B.min' hB + r ∈ B)
+    (hU : ∀ s ∈ U, 0 < s ∧ A.max' hA - s ∈ A ∧ B.max' hB - s ∈ B) :
+    max L.card U.card < (A.filter (fun x => A.min' hA + A.max' hA - x ∉ A)).card := by
+  obtain ⟨d,e,hd,he,_,_,_,had,hbd,hae,hbe,hlo,hhi⟩ := glGaps A B hA hB a b ha hb w hw hn
+  have hlo' := (hlo _ hd had hbd).2.2.1
+  have hhi' := (hhi _ he hae hbe).2.2.1
+  let T := A.filter (fun x => A.min' hA + A.max' hA - x ∉ A)
+  have hcard : ∀ (C : Finset ℤ) (f : ℤ → ℤ) (x : ℤ),
+      Function.Injective f → (∀ r ∈ C, f r ∈ T ∧ f r ≠ x) → x ∈ T → C.card < T.card := by
+    intro C f x hf hxy hx
+    rw [← Finset.card_image_of_injective C hf]
+    apply Finset.card_lt_card
+    constructor
+    · intro y hy
+      obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp hy
+      exact (hxy _ hr).1
+    · intro ht
+      obtain ⟨r,hr,hxr⟩ := Finset.mem_image.mp (ht hx)
+      exact (hxy _ hr).2 hxr
+  apply max_lt
+  · apply hcard L (fun t => A.min' hA + t) (A.max' hA - e) (by
+      intro x y h
+      exact add_left_cancel h)
+    · intro r hr
+      obtain ⟨hr',hra,hrb⟩ := hL _ hr
+      obtain ⟨_,hlim,hnr,_⟩ := hlo r hr' hra hrb
+      refine ⟨Finset.mem_filter.mpr ⟨hra, ?_⟩, by omega⟩
+      rwa [show A.min' hA + A.max' hA - (A.min' hA + r) = A.max' hA - r by omega]
+    · refine Finset.mem_filter.mpr ⟨hae, ?_⟩
+      rwa [show A.min' hA + A.max' hA - (A.max' hA - e) = A.min' hA + e by omega]
+  · apply hcard U (fun t => A.max' hA - t) (A.min' hA + d) (by
+      intro x y h
+      change A.max' hA - x = A.max' hA - y at h
+      omega)
+    · intro s hs
+      obtain ⟨hs',hsa,hsb⟩ := hU _ hs
+      obtain ⟨_,hlim,hns,_⟩ := hhi s hs' hsa hsb
+      refine ⟨Finset.mem_filter.mpr ⟨hsa, ?_⟩, by omega⟩
+      rwa [show A.min' hA + A.max' hA - (A.max' hA - s) = A.min' hA + s by omega]
+    · refine Finset.mem_filter.mpr ⟨had, ?_⟩
+      rwa [show A.min' hA + A.max' hA - (A.min' hA + d) = A.max' hA - d by omega]
+
+private theorem rbUniform (X : PMF ℤ) (sx : X.support.Finite)
+    (h : sx.toFinset.Nonempty)
+    (hf : ∀ i ∈ sx.toFinset, (X i).toReal = (X (sx.toFinset.min' h)).toReal) :
+    IsUniformOnSupport X := by
+  have off : ∀ i ∉ sx.toFinset, X i = 0 := by
+    intro i hi
+    exact (X.apply_eq_zero_iff i).mpr (fun h => hi (sx.mem_toFinset.mpr h))
+  have eq : ∀ i ∈ sx.toFinset, X i = X (sx.toFinset.min' h) := fun i hi =>
+    (ENNReal.toReal_eq_toReal_iff' (X.apply_ne_top i) (X.apply_ne_top _)).mp (hf i hi)
+  have total := X.tsum_coe
+  rw [tsum_eq_sum off, Finset.sum_eq_card_nsmul eq, nsmul_eq_mul, mul_comm] at total
+  refine ⟨sx.toFinset, h, PMF.ext fun i => ?_⟩
+  rw [PMF.uniformOfFinset_apply]
+  split_ifs with hi
+  · exact (eq i hi).trans (ENNReal.eq_inv_of_mul_eq_one_left total)
+  · exact off i hi
+
+private theorem rbPositive (X : PMF ℤ) (sx : X.support.Finite) :
+    ∀ i ∈ sx.toFinset, 0 < (X i).toReal := by
+  intro i hi
+  exact ENNReal.toReal_pos ((X.mem_support_iff i).mp (sx.mem_toFinset.mp hi)) (X.apply_ne_top i)
+
+private theorem rbConvolution (X Y : PMF ℤ) (sx : X.support.Finite) (sy : Y.support.Finite)
+    (hu : IsUniformOnSupport (indepSum X Y)) :
+    ∃ w : ℝ, ∀ i ∈ sx.toFinset, ∀ j ∈ sy.toFinset,
+      ∑ p ∈ (sx.toFinset ×ˢ sy.toFinset).filter (fun p => p.1 + p.2 = i + j),
+        (X p.1).toReal * (Y p.2).toReal = w := by
+  obtain ⟨U, hU, h⟩ := hu
+  refine ⟨(U.card : ℝ)⁻¹, ?_⟩
+  intro i hi j hj
+  let z := i + j
+  let g := fun x : ℤ => Y.bind fun y : ℤ => PMF.pure (x + y)
+  have hz : z ∈ (indepSum X Y).support := by
+    change z ∈ (X.bind g).support
+    rw [PMF.mem_support_bind_iff]
+    refine ⟨i, sx.mem_toFinset.mp hi, ?_⟩
+    dsimp only [g]
+    rw [PMF.mem_support_bind_iff]
+    exact ⟨j, sy.mem_toFinset.mp hj, (PMF.mem_support_pure_iff _ _).mpr rfl⟩
+  rw [h, PMF.support_uniformOfFinset] at hz
+  have norm : ((indepSum X Y) z).toReal = (U.card : ℝ)⁻¹ := by
+    rw [h, PMF.uniformOfFinset_apply_of_mem hU (show z ∈ U from hz),
+        ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  have outer : (X.bind g) z = ∑ x ∈ sx.toFinset, X x * g x z := by
+    rw [PMF.bind_apply]
+    apply tsum_eq_sum
+    intro x hx
+    rw [(X.apply_eq_zero_iff x).mpr (fun u => hx (sx.mem_toFinset.mpr u)), zero_mul]
+  have inner (x : ℤ) : g x z = ∑ y ∈ sy.toFinset, Y y * PMF.pure (x+y) z := by
+    dsimp only [g]
+    rw [PMF.bind_apply]
+    apply tsum_eq_sum
+    intro y hy
+    rw [(Y.apply_eq_zero_iff y).mpr (fun u => hy (sy.mem_toFinset.mpr u)), zero_mul]
+  rw [← norm]
+  change _ = ((X.bind g) z).toReal
+  rw [outer, ENNReal.toReal_sum (fun x _ =>
+    ENNReal.mul_ne_top (X.apply_ne_top x) ((g x).apply_ne_top z)),
+    Finset.sum_filter, Finset.sum_product]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [ENNReal.toReal_mul, inner, ENNReal.toReal_sum (fun y _ =>
+    ENNReal.mul_ne_top (Y.apply_ne_top y) ((PMF.pure (x + y)).apply_ne_top z)), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  by_cases he : x + y = z
+  · simp [PMF.pure_apply, show x + y = i + j from he, z]
+  · simp only [PMF.pure_apply, if_neg (Ne.symm he), if_neg (show x + y ≠ i + j from he),
+      mul_zero, ENNReal.toReal_zero]
+
+private theorem rbUnpairedCount (A B : Finset ℤ) (hA : A.Nonempty) (hB : B.Nonempty)
+    (a b : ℤ → ℝ) (ha : ∀ i ∈ A, 0 < a i) (hb : ∀ j ∈ B, 0 < b j)
+    (w : ℝ) (hw : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A.product B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w)
+    (hn : ¬ ((∀ i ∈ A, a i = a (A.min' hA)) ∧ (∀ j ∈ B, b j = b (B.min' hB))))
+    (hwider : B.max' hB - B.min' hB < A.max' hA - A.min' hA) :
+    max (A.filter (fun i => A.min' hA < i ∧ B.min' hB + (i-A.min' hA) ∈ B)).card
+      (A.filter (fun i => i < A.max' hA ∧ B.max' hB - (A.max' hA-i) ∈ B)).card <
+      (A.filter (fun i => A.min' hA + A.max' hA - i ∉ A)).card := by
+  let L := A.filter fun i => A.min' hA < i ∧ B.min' hB + (i-A.min' hA) ∈ B
+  let U := A.filter fun i => i < A.max' hA ∧ B.max' hB - (A.max' hA-i) ∈ B
+  let f := fun i : ℤ => i - A.min' hA
+  let g := fun i : ℤ => A.max' hA - i
+  have hf : Function.Injective f := fun i j h => by dsimp only [f] at h; omega
+  have hg : Function.Injective g := fun i j h => by dsimp only [g] at h; omega
+  change max L.card U.card < _
+  rw [← Finset.card_image_of_injective L hf, ← Finset.card_image_of_injective U hg]
+  apply glLargerSupport A B hA hB a b ha hb w hw hn hwider
+  · intro r hr
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hr
+    obtain ⟨hi,hl,hm⟩ := Finset.mem_filter.mp hi
+    exact ⟨sub_pos.mpr hl, (show i = A.min' hA + f i by dsimp [f]; omega) ▸ hi, hm⟩
+  · intro s hs
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨hi,hl,hm⟩ := Finset.mem_filter.mp hi
+    exact ⟨sub_pos.mpr hl, (show i = A.max' hA - g i by dsimp [g]; omega) ▸ hi, hm⟩
+
+private theorem rbReverse (A B : Finset ℤ) (a b : ℤ → ℝ) (w : ℝ)
+    (h : ∀ i ∈ A, ∀ j ∈ B,
+      ∑ p ∈ (A ×ˢ B).filter (fun p => p.1 + p.2 = i + j), a p.1 * b p.2 = w) :
+    ∀ j ∈ B, ∀ i ∈ A,
+      ∑ p ∈ (B ×ˢ A).filter (fun p => p.1 + p.2 = j + i), b p.1 * a p.2 = w := by
+  intro j hj i hi
+  rw [← h i hi j hj, Finset.sum_filter, Finset.sum_filter, Finset.sum_product,
+    Finset.sum_product, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  simp only [add_comm l k, add_comm j i, mul_comm (b l)]
+
+-- proof:
+by
+  rintro X Y ⟨sx,sy,hu⟩
+  let A := sx.toFinset
+  let B := sy.toFinset
+  let a := fun i : ℤ => (X i).toReal
+  let b := fun j : ℤ => (Y j).toReal
+  have hA : A.Nonempty := sx.toFinset_nonempty.mpr X.support_nonempty
+  have hB : B.Nonempty := sy.toFinset_nonempty.mpr Y.support_nonempty
+  let x := A.min' hA
+  let u := A.max' hA
+  let y := B.min' hB
+  let v := B.max' hB
+  have hx : x ∈ A := A.min'_mem hA
+  have hy : y ∈ B := B.min'_mem hB
+  have hxmin : ∀ i ∈ A, x ≤ i := A.min'_le
+  have hymin : ∀ j ∈ B, y ≤ j := B.min'_le
+  have ha : ∀ i ∈ A, 0 < a i := rbPositive X sx
+  have hb : ∀ j ∈ B, 0 < b j := rbPositive Y sy
+  obtain ⟨w,hw⟩ := rbConvolution X Y sx sy hu
+  by_cases hn : (∀ i ∈ A, a i = a x) ∧ (∀ j ∈ B, b j = b y)
+  · exact Or.inl ⟨rbUniform X sx hA hn.1, rbUniform Y sy hB hn.2⟩
+  right
+  have cells := glCellsOfSum A B a b ha hb w hw
+  have hbase : a x * b y = w := by
+    apply (cells x hx y hy).2.mpr
+    intro i hi j hj hij
+    have := hxmin _ hi
+    have := hymin _ hj
+    omega
+  obtain ⟨d,e,hd,he,hde,hne,hs,had,hbd,hae,hbe,low,high⟩ :=
+    glGaps A B hA hB a b ha hb w hw hn
+  change x+d ∈ A at had
+  change y+d ∈ B at hbd
+  change u-e ∈ A at hae
+  change v-e ∈ B at hbe
+  obtain ⟨δ,ε,⟨hδ,_,_,_,_,_,haδ,hbδ,_⟩,_,_,pa,pb⟩ :=
+    glDetailed A B hA hB a b ha hb w hw hn
+  have dle := (low δ hδ haδ hbδ).1
+  have frontA : ∀ i ∈ A, i < x + d → a i = a x := by
+    intro i hi lt
+    by_contra bad
+    have q : x+δ ≤ i := (pa i hi bad).1
+    omega
+  have frontB : ∀ j ∈ B, j < y + d → b j = b y := by
+    intro j hj lt
+    by_contra bad
+    have q : y+δ ≤ j := (pb j hj bad).1
+    omega
+  have split : a (x+d) * b y + a x * b (y+d) = a x * b y := by
+    rw [hbase]
+    apply glPairWeight hw had hy hx hbd (by omega) (by omega)
+    intro i hi j hj hsum hix hjy
+    have := hxmin _ hi
+    have := hymin _ hj
+    have full : a i * b j = w := by
+      rw [frontA i hi (by omega), frontB j hj (by omega), hbase]
+    have := (cells _ hi _ hj).2.mp full _ had _ hy hsum.symm
+    omega
+  refine ⟨A,B,a,b,x,y,d,u,v,e,fun _ => sx.mem_toFinset,fun _ => sy.mem_toFinset,
+    fun _ => rfl, fun _ => rfl, ?_, fun i hi j hj => (hw i hi j hj).trans hbase.symm⟩
+  refine ⟨⟨hx,hy,had,hbd,hd,fun i hi => ⟨hxmin i hi, ha i hi, frontA i hi⟩,
+    fun j hj => ⟨hymin j hj, hb j hj, frontB j hj⟩,split⟩,A.max'_mem hA,B.max'_mem hB,
+    A.le_max',B.le_max',he,hde,hne,hs,hae,hbe,low,high,
+    rbUnpairedCount A B hA hB a b ha hb w hw hn, ?_, ?_⟩
+  · exact rbUnpairedCount B A hB hA b a hb ha w (rbReverse A B a b w hw)
+      (fun h => hn ⟨h.2,h.1⟩)
+  · intro one
+    obtain ⟨r,s,hr,ht,_,hfit,hlt,har,hna,_,_,_,_,hla,hfix,hlb,heq,_⟩ :=
+      glSingleton A B hA hB a b ha hb w hw hn one
+    have l : ∀ i : ℤ, 0 < i → x+i ∈ A → y+i ∈ B → u-i ∉ A :=
+      fun i h h₁ h₂ => (low i h h₁ h₂).2.2.1
+    have p : x+u-(x+d) ∉ A := by
+      rw [show x+u-(x+d) = u-d by omega]
+      exact l d hd had hbd
+    have q : x+u-(u-e) ∉ A := by
+      rw [show x+u-(u-e) = x+e by omega]
+      exact (high e he hae hbe).2.2.1
+    have t : x+u-(x+r) ∉ A := by
+      rw [show x+u-(x+r) = u-r by omega]
+      exact hna
+    have hr' : x+d = x+r := one _ had p _ har t
+    have he' := one _ had p _ hae q
+    change r+s = u-x at hfit
+    have : r = d := by omega
+    subst r
+    have : s = e := by omega
+    subst s
+    exact ⟨hfit,hlt,hla,hfix,heq,hlb⟩

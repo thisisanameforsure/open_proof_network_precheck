@@ -1,0 +1,101 @@
+-- hole: secondBandMass
+private theorem rbFrontSum (A B : Finset ℤ) (a b : ℤ → ℝ) (x y d : ℤ)
+    (hi : ∀ j ∈ B, j < y+d → b j = b y) :
+    ∑ p ∈ ((A.product B).filter fun p => p.1 + p.2 = x+y+2*d).filter
+      (fun p => x+d < p.1), a p.1 * b p.2 =
+    ∑ i ∈ A.filter (fun i => x+d < i ∧ x+y+2*d-i ∈ B), a i * b y := by
+  let f (i : ℤ) : ℤ × ℤ := (i, x+y+2*d-i)
+  have h : ((A.product B).filter fun p => p.1 + p.2 = x+y+2*d).filter
+      (fun p => x+d < p.1) =
+      (A.filter (fun i => x+d < i ∧ x+y+2*d-i ∈ B)).image f := by
+    ext ⟨i,j⟩
+    simp only [Finset.mem_filter, Finset.mem_image, f, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hp,he⟩,hd⟩
+      obtain ⟨hi',hj⟩ := Finset.mem_product.mp hp
+      exact ⟨i,⟨hi',hd,(show j = x+y+2*d-i by omega) ▸ hj⟩,rfl,by omega⟩
+    · rintro ⟨k,⟨hk,hk',hk''⟩,rfl,rfl⟩
+      exact ⟨⟨Finset.mem_product.mpr ⟨hk,hk''⟩,by omega⟩,hk'⟩
+  rw [h, Finset.sum_image (show Function.Injective f from
+    fun i j hij => congrArg Prod.fst hij).injOn]
+  apply Finset.sum_congr rfl
+  intro i h
+  obtain ⟨_,hl,hr⟩ := Finset.mem_filter.mp h
+  dsimp only [f]
+  rw [hi _ hr (by omega)]
+
+private theorem rbBackSum (A B : Finset ℤ) (a b : ℤ → ℝ) (x y d : ℤ)
+    (hi : ∀ i ∈ A, i < x+d → a i = a x) :
+    ∑ p ∈ ((A.product B).filter fun p => p.1 + p.2 = x+y+2*d).filter
+      (fun p => y+d < p.2), a p.1 * b p.2 =
+    ∑ i ∈ B.filter (fun i => y+d < i ∧ x+y+2*d-i ∈ A), a x * b i := by
+  let f (i : ℤ) : ℤ × ℤ := (x+y+2*d-i, i)
+  have h : ((A.product B).filter fun p => p.1 + p.2 = x+y+2*d).filter
+      (fun p => y+d < p.2) =
+      (B.filter (fun i => y+d < i ∧ x+y+2*d-i ∈ A)).image f := by
+    ext ⟨i,j⟩
+    simp only [Finset.mem_filter, Finset.mem_image, f, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hp,he⟩,hd⟩
+      obtain ⟨hi',hj⟩ := Finset.mem_product.mp hp
+      exact ⟨j,⟨hj,hd,(show i = x+y+2*d-j by omega) ▸ hi'⟩,by omega,rfl⟩
+    · rintro ⟨k,⟨hk,hk',hk''⟩,rfl,rfl⟩
+      exact ⟨⟨Finset.mem_product.mpr ⟨hk'',hk⟩,by omega⟩,hk'⟩
+  rw [h, Finset.sum_image (show Function.Injective f from
+    fun i j hij => congrArg Prod.snd hij).injOn]
+  apply Finset.sum_congr rfl
+  intro i h
+  obtain ⟨_,hl,hr⟩ := Finset.mem_filter.mp h
+  dsimp only [f]
+  rw [hi _ hr (by omega)]
+-- proof:
+by
+  rintro A B a b x y d ⟨⟨hx,hy,hi,hj,hd,ha,hb,hs⟩,hw⟩
+  let f (p : ℤ × ℤ) := a p.1 * b p.2
+  let S := (A.product B).filter (fun p => p.1 + p.2 = x+y+2*d)
+  let D := S.erase (x+d,y+d)
+  have h0 : (x+d,y+d) ∈ S :=
+    Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi,hj⟩,show x+d+(y+d) = _ by omega⟩
+  have fst : D.filter (fun p => x+d < p.1) = S.filter (fun p => x+d < p.1) := by
+    ext ⟨i,j⟩
+    simp only [D, Finset.mem_filter, Finset.mem_erase, ne_eq, Prod.mk.injEq]
+    constructor
+    · exact fun h => ⟨h.1.2,h.2⟩
+    · rintro ⟨hm,hh⟩
+      exact ⟨⟨by omega,hm⟩,hh⟩
+  have snd : D.filter (fun p => ¬ x+d < p.1) = S.filter (fun p => y+d < p.2) := by
+    ext ⟨i,j⟩
+    simp only [D, S, Finset.mem_filter, Finset.mem_erase, ne_eq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨h,hm,he⟩,hc⟩
+      exact ⟨⟨hm,he⟩,by omega⟩
+    · rintro ⟨⟨hm,he⟩,hc⟩
+      exact ⟨⟨by omega,hm,he⟩,by omega⟩
+  let z := ∑ p ∈ D, f p
+  have hz : z + a (x+d) * b (y+d) = a x * b y :=
+    (Finset.sum_erase_add S f h0).trans hw
+  have pa := (ha _ hx).2.1
+  have pb := (hb _ hy).2.1
+  have pi := (ha _ hi).2.1
+  have pj := (hb _ hj).2.1
+  refine ⟨z, ?_, hz, ?_, ?_⟩
+  · dsimp only [z]
+    rw [← Finset.sum_filter_add_sum_filter_not D (fun p => x+d < p.1) f,fst,snd]
+    exact congrArg₂ (· + ·) (rbFrontSum A B a b x y d (fun j h => (hb j h).2.2))
+      (rbBackSum A B a b x y d (fun i h => (ha i h).2.2))
+  · have hsq := congrArg (fun t : ℝ => t^2) hs
+    have hmul : 4 * (a (x+d) * b (y+d)) * (a x * b y) ≤ (a x * b y)^2 := by
+      nlinarith only [hsq,sq_nonneg (a (x+d) * b y - a x * b (y+d))]
+    have hp := mul_pos pa pb
+    have hk : 4 * (a (x+d) * b (y+d)) ≤ a x * b y :=
+      le_of_mul_le_mul_right (hmul.trans_eq (pow_two _)) hp
+    linarith only [hk,hz]
+  · have ai : a (x+d) < a x := by
+      apply lt_of_mul_lt_mul_right _ pb.le
+      linarith only [hs,mul_pos pa pj]
+    have bj : b (y+d) < b y := by
+      apply lt_of_mul_lt_mul_left _ pa.le
+      linarith only [hs,mul_pos pi pb]
+    apply max_lt
+    · linarith only [hs,hz,mul_lt_mul_of_pos_right ai pj]
+    · linarith only [hs,hz,mul_lt_mul_of_pos_left bj pi]

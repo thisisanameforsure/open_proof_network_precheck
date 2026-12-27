@@ -1,0 +1,20 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Green28
+
+-- hole: endpointOffsets
+
+theorem witness : (∃ (X Y : PMF ℤ), X.support.Finite ∧ Y.support.Finite ∧
+    IsUniformOnSupport (indepSum X Y)) := by
+  refine ⟨PMF.pure 0, PMF.pure 0, by simp, by simp, ?_⟩
+  refine ⟨{0}, Finset.singleton_nonempty _, ?_⟩
+  change ((PMF.pure (0 : ℤ)).bind fun i =>
+    (PMF.pure (0 : ℤ)).bind fun j => PMF.pure (i+j)) = _
+  ext z
+  simp [PMF.uniformOfFinset_apply, PMF.pure_apply]

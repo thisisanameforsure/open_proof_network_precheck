@@ -1,0 +1,43 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Green28
+
+-- hole: excludeRemainingWeights
+
+theorem witness : (∃ (A B : Finset ℤ) (a b : ℤ → ℝ) (x y d : ℤ) (u v e : ℤ),
+    ((x ∈ A ∧ y ∈ B ∧ x + d ∈ A ∧ y + d ∈ B ∧ 0 < d ∧
+      (∀ i ∈ A, x ≤ i ∧ 0 < a i ∧ (i < x + d → a i = a x)) ∧
+      (∀ j ∈ B, y ≤ j ∧ 0 < b j ∧ (j < y + d → b j = b y)) ∧
+      a (x + d) * b y + a x * b (y + d) = a x * b y) ∧
+    u ∈ A ∧ v ∈ B ∧ (∀ i ∈ A, i ≤ u) ∧ (∀ j ∈ B, j ≤ v) ∧
+    0 < e ∧ d ≠ e ∧ u-x ≠ v-y ∧ d+e ≤ min (u-x) (v-y) ∧
+    u-e ∈ A ∧ v-e ∈ B ∧
+    (∀ r : ℤ, 0 < r → x+r ∈ A → y+r ∈ B →
+      d ≤ r ∧ r+e ≤ min (u-x) (v-y) ∧ u-r ∉ A ∧ v-r ∉ B) ∧
+    (∀ s : ℤ, 0 < s → u-s ∈ A → v-s ∈ B →
+      e ≤ s ∧ d+s ≤ min (u-x) (v-y) ∧ x+s ∉ A ∧ y+s ∉ B) ∧
+    (v-y < u-x → max (A.filter (fun i => x < i ∧ y+(i-x) ∈ B)).card
+        (A.filter (fun i => i < u ∧ v-(u-i) ∈ B)).card <
+        (A.filter (fun i => x+u-i ∉ A)).card) ∧
+    (u-x < v-y → max (B.filter (fun j => y < j ∧ x+(j-y) ∈ A)).card
+        (B.filter (fun j => j < v ∧ u-(v-j) ∈ A)).card <
+        (B.filter (fun j => y+v-j ∉ B)).card) ∧
+    ((∀ i ∈ A, x+u-i ∉ A → ∀ k ∈ A, x+u-k ∉ A → i = k) →
+      d+e = u-x ∧ d+e < v-y ∧ a (x+d) < a x ∧
+      (∀ i ∈ A, i ≠ x+d → a i = a x) ∧
+      b (y+d) = b (v-e) ∧ b (y+d) < b y)) ∧ (∃ z : ℝ, z = (∑ i ∈ A.filter (fun i => x+d < i ∧ x+y+2*d-i ∈ B), a i * b y) +
+        (∑ j ∈ B.filter (fun j => y+d < j ∧ x+y+2*d-j ∈ A), a x * b j) ∧
+      z + a (x+d) * b (y+d) = a x * b y ∧
+      3 * (a x * b y) ≤ 4 * z ∧ max (a (x+d) * b y) (a x * b (y+d)) < z)) := by
+  refine ⟨{0,1,4}, {0,1,2,5,8}, (fun i : ℤ => if i = 1 then 1/2 else 1),
+    (fun i : ℤ => if i = 1 ∨ i = 5 then 1/2 else if i = 2 then 3/4 else 1),
+    0,0,1,4,8,3,?_,3/4,?_⟩
+  · norm_num [Finset.card_insert_of_notMem, Finset.filter_insert, Finset.filter_singleton]
+    constructor <;> intros <;> omega
+  · norm_num [Finset.sum_filter, Finset.sum_insert]
