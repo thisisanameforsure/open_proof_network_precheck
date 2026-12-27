@@ -1,0 +1,10 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+open Filter
+open scoped Topology
+
+-- hole: integerTail
+
+theorem witness : (∃ n k : ℕ, 0 < k) := ⟨0,1,by decide⟩

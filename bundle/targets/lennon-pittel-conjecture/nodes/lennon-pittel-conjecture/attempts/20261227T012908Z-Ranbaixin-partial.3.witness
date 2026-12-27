@@ -1,0 +1,10 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+open Filter
+open scoped Topology
+
+-- hole: profileCensus
+
+theorem witness : (∃ y : ENNReal, y < 1) := ⟨0, zero_lt_one⟩
