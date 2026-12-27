@@ -1,0 +1,208 @@
+-- hole: controlledChains
+-- Finite-chain construction. Compare Feng, Lai and Xiong,
+-- Erdos similarity problem via bi-Lipschitz embedding, Prop. 3.2.
+private def ecHoles (p g : ℝ) : Set ℝ :=
+  ⋃ j ∈ Finset.Icc 1 ⌊1 / p⌋₊, Ioo ((j : ℝ) * p - g) ((j : ℝ) * p + g)
+
+private theorem ecOpen (p g : ℝ) : IsOpen (ecHoles p g) :=
+  isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_Ioo
+
+private theorem ecCost (p g : ℝ) (hp : 0 < p) (hg : 0 < g) :
+    volume (ecHoles p g) ≤ ENNReal.ofReal (2 * g / p) := by
+  let N := ⌊1 / p⌋₊
+  let H := fun j : ℕ => Ioo ((j : ℝ) * p - g) ((j : ℝ) * p + g)
+  have hw : ∀ j, volume (H j) = ENNReal.ofReal (2 * g) := by
+    intro j
+    rw [show H j = Ioo ((j : ℝ) * p - g) ((j : ℝ) * p + g) from rfl, Real.volume_Ioo]
+    congr 1
+    ring
+  have hc : (Finset.Icc 1 N).card = N := by simp [Nat.card_Icc]
+  calc
+    volume (ecHoles p g) ≤ ∑ j ∈ Finset.Icc 1 N, volume (H j) :=
+      measure_biUnion_finset_le _ _
+    _ = (N : ENNReal) * ENNReal.ofReal (2 * g) := by
+      simp only [hw, Finset.sum_const, hc, nsmul_eq_mul]
+    _ = ENNReal.ofReal ((N : ℝ) * (2 * g)) := by
+      rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+    _ ≤ ENNReal.ofReal (2 * g / p) := by
+      apply ENNReal.ofReal_le_ofReal
+      calc
+        (N : ℝ) * (2 * g) ≤ (1 / p) * (2 * g) :=
+          mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) (by positivity)
+        _ = 2 * g / p := by ring
+
+private theorem ecGridLe {x y p g : ℝ} (hp : 0 < p) (hg : 0 < g)
+    (hy : y ∈ Icc (0 : ℝ) 1) (hx : x ∉ ecHoles p g) (hxy : |x - y| < g) :
+    ⌊y / p⌋₊ ≤ ⌊x / p⌋₊ := by
+  by_contra! h
+  let j := ⌊y / p⌋₊
+  have hj : j ∈ Finset.Icc 1 ⌊1 / p⌋₊ := by
+    exact Finset.mem_Icc.mpr ⟨Nat.zero_lt_of_lt h,
+      Nat.floor_mono (div_le_div_of_nonneg_right hy.2 hp.le)⟩
+  have h₁ : x < (j : ℝ) * p := by
+    apply (div_lt_iff₀ hp).mp
+    apply (Nat.lt_floor_add_one (x / p)).trans_le
+    exact_mod_cast (show ⌊x / p⌋₊ + 1 ≤ j from h)
+  have h₂ : (j : ℝ) * p ≤ y :=
+    (le_div_iff₀ hp).mp (Nat.floor_le (div_nonneg hy.1 hp.le))
+  apply hx
+  refine mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hj, ?_⟩⟩
+  have := (abs_lt.mp hxy).1
+  exact ⟨by linarith only [this,h₂], by linarith only [hg,h₁]⟩
+
+private theorem ecGridShort {p g : ℝ} (hp : 0 < p) (hg : 0 < g)
+    {y : ℕ → ℝ} {m : ℕ} (hy : ∀ j ≤ m, y j ∈ Icc (0 : ℝ) 1 ∧ y j ∉ ecHoles p g)
+    (hd : ∀ j < m, |y (j+1) - y j| < g) : |y m - y 0| < p := by
+  have hall : ∀ j ≤ m, ⌊y j / p⌋₊ = ⌊y 0 / p⌋₊ := by
+    intro j
+    induction j with
+    | zero => exact fun _ => rfl
+    | succ j ih =>
+      intro hj
+      have hle : j ≤ m := by omega
+      refine Eq.trans (b := ⌊y j / p⌋₊) (le_antisymm ?_ ?_) (ih hle)
+      · apply ecGridLe hp hg (hy _ hj).1 (hy _ hle).2
+        rw [abs_sub_comm]
+        exact hd j hj
+      · exact ecGridLe hp hg (hy _ hle).1 (hy _ hj).2 (hd j hj)
+  have hcell : ∀ j ≤ m, (⌊y 0 / p⌋₊ : ℝ) * p ≤ y j ∧
+      y j < ((⌊y 0 / p⌋₊ : ℝ) + 1) * p := by
+    intro j hj
+    rw [← hall j hj]
+    exact ⟨(le_div_iff₀ hp).mp (Nat.floor_le (div_nonneg (hy j hj).1.1 hp.le)),
+      (div_lt_iff₀ hp).mp (Nat.lt_floor_add_one _)⟩
+  obtain ⟨hm₀,hm₁⟩ := hcell m le_rfl
+  obtain ⟨h₀,h₁⟩ := hcell 0 (Nat.zero_le _)
+  exact abs_lt.mpr ⟨by linarith only [hm₀,h₁], by linarith only [hm₁,h₀]⟩
+private theorem ecNear {a b x y t : ℝ} (ha : |a - x| < t) (hb : |b - y| < t) :
+    |a - b| < |x - y| + 2 * t := by
+  obtain ⟨hx,hx'⟩ := abs_lt.mp ha
+  obtain ⟨hy,hy'⟩ := abs_lt.mp hb
+  have h₁ := le_abs_self (x - y)
+  have h₂ := neg_le_abs (x - y)
+  exact abs_lt.mpr ⟨by linarith only [hx,hy',h₂], by linarith only [hx',hy,h₁]⟩
+
+private theorem ecJump {p g L R : ℝ} (hp : 0 < p) (hg : 0 < g) (hL : 0 < L)
+    {m : ℕ} {x : ℕ → ℝ} (f : ℝ → ℝ)
+    (hstep : ∀ j < m, |f (x (j+1)) - f (x j)| ≤ g / 2)
+    (hend : L * (p + g / 2) < R)
+    (hlow : R ≤ L * |f (x m) - f (x 0)|) :
+    ∃ j ≤ m, ∀ y ∈ Icc (0 : ℝ) 1, y ∉ ecHoles p g → g / 4 ≤ |f (x j) - y| := by
+  by_contra! hbad
+  have hall : ∀ j : ℕ, ∃ y : ℝ, j ≤ m →
+      y ∈ Icc (0 : ℝ) 1 ∧ y ∉ ecHoles p g ∧ |f (x j) - y| < g / 4 := by
+    intro j
+    by_cases hj : j ≤ m
+    · obtain ⟨y, hy, hy', hy''⟩ := hbad j hj
+      exact ⟨y, fun _ => ⟨hy, hy', hy''⟩⟩
+    · exact ⟨0, fun h => (hj h).elim⟩
+  choose y hy using hall
+  have ht : ∀ j < m, |y (j+1) - y j| < g := by
+    intro j hj
+    have ha := (hy (j+1) hj).2.2
+    have hb := (hy j hj.le).2.2
+    rw [abs_sub_comm] at ha hb
+    have hc := ecNear ha hb
+    have hd := hstep j hj
+    linarith only [hc,hd]
+  have hr := ecGridShort hp hg (m := m) (y := y)
+    (fun j hj => ⟨(hy _ hj).1, (hy _ hj).2.1⟩) ht
+  have hd := ecNear (hy m le_rfl).2.2 (hy 0 (Nat.zero_le _)).2.2
+  have he : |f (x m) - f (x 0)| < p + g / 2 := by linarith only [hd,hr]
+  exact (not_lt_of_ge hlow) ((mul_lt_mul_of_pos_left he hL).trans hend)
+
+private theorem ecScale (A : Set ℝ) (P Q : ℝ → ℝ → ℝ)
+    (hc : ∀ K : ℝ, 0 < K →
+      ∃ (x : ℕ → ℝ) (m : ℕ) (δ : ℝ), 0 < δ ∧
+        (∀ j ≤ m, x j ∈ A) ∧ (∀ j < m, P (x (j+1)) (x j) ≤ δ) ∧
+        K * δ < Q (x m) (x 0))
+    (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
+    ∃ (H : Set ℝ) (F : Finset ℝ) (τ : ℝ),
+      IsOpen H ∧ volume H ≤ ENNReal.ofReal η ∧ 0 < τ ∧ (∀ x ∈ F, x ∈ A) ∧
+      ∀ f : ℝ → ℝ, (∀ x ∈ F, ∀ y ∈ F,
+        |f x - f y| ≤ L * P x y ∧ Q x y ≤ L * |f x - f y|) →
+        ∃ x ∈ F, ∀ y ∈ Icc (0 : ℝ) 1, y ∉ H → τ ≤ |f x - y| := by
+  obtain ⟨x,m,δ,hδ,hx,hstep,hend⟩ := hc (L * (4 * L / η + L)) (by positivity)
+  let g := 2 * L * δ
+  let p := 2 * g / η
+  have hg : 0 < g := by unfold g; positivity
+  have hp : 0 < p := by unfold p; positivity
+  let F := (Finset.range (m+1)).image x
+  have hmem : ∀ j ≤ m, x j ∈ F := by
+    intro j hj
+    exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩
+  refine ⟨ecHoles p g,F,g/4,ecOpen p g,?_,by positivity,?_,?_⟩
+  · have hh : 2 * g / p = η := by unfold p; field_simp
+    exact (ecCost _ _ hp hg).trans_eq (congrArg ENNReal.ofReal hh)
+  · intro z hz
+    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
+    exact hx j (Nat.le_of_lt_succ (Finset.mem_range.mp hj))
+  · intro f hf
+    have hstep' : ∀ j < m, |f (x (j+1)) - f (x j)| ≤ g / 2 := by
+      intro j hj
+      have h := (hf _ (hmem _ hj) _ (hmem _ hj.le)).1
+      refine (h.trans (mul_le_mul_of_nonneg_left (hstep _ hj) hL.le)).trans_eq ?_
+      unfold g
+      ring
+    have hend' : L * (p + g / 2) < Q (x m) (x 0) := by
+      rw [show L * (p + g / 2) = L * (4 * L / η + L) * δ by unfold p g; ring]
+      exact hend
+    obtain ⟨j,hj,hgap⟩ := ecJump hp hg hL f hstep' hend'
+      (hf _ (hmem _ le_rfl) _ (hmem _ (Nat.zero_le _))).2
+    exact ⟨x j,hmem _ hj,hgap⟩
+private theorem ecVolume {ε : ℝ} (hε : 0 < ε) {H : Set ℝ}
+    (hH : volume H < ENNReal.ofReal (min ε 1)) :
+    ENNReal.ofReal (1 - ε) < volume (Icc (0 : ℝ) 1 \ H) := by
+  let a := min ε 1
+  have ha : 0 < a := lt_min hε zero_lt_one
+  have hb : 0 ≤ 1 - a := sub_nonneg.mpr (min_le_right _ _)
+  have hs : Icc (0 : ℝ) 1 ⊆ (Icc (0 : ℝ) 1 \ H) ∪ H := by
+    intro x hx
+    by_cases h : x ∈ H
+    · exact Or.inr h
+    · exact Or.inl ⟨hx,h⟩
+  have hm : (1 : ENNReal) ≤ volume (Icc (0 : ℝ) 1 \ H) + volume H := by
+    calc
+      (1 : ENNReal) = volume (Icc (0 : ℝ) 1) := by simp
+      _ ≤ volume ((Icc (0 : ℝ) 1 \ H) ∪ H) := measure_mono hs
+      _ ≤ _ := measure_union_le _ _
+  by_contra! he
+  have he' : volume (Icc (0 : ℝ) 1 \ H) ≤ ENNReal.ofReal (1 - a) :=
+    he.trans (ENNReal.ofReal_le_ofReal (sub_le_sub_left (min_le_left _ _) _))
+  have hl : (1 : ENNReal) < ENNReal.ofReal (1 - a) + ENNReal.ofReal a :=
+    lt_of_le_of_lt (hm.trans (add_le_add he' le_rfl))
+      (ENNReal.add_lt_add_left ENNReal.ofReal_ne_top hH)
+  rw [← ENNReal.ofReal_add hb ha.le, sub_add_cancel, ENNReal.ofReal_one] at hl
+  exact lt_irrefl _ hl
+-- proof:
+by
+  rintro A P Q ε ⟨hε,hc⟩
+  obtain ⟨η,hη,hs⟩ := ENNReal.exists_pos_sum_of_countable
+    (ENNReal.ofReal_pos.mpr (lt_min hε zero_lt_one)).ne' (ℕ × ℕ)
+  choose H F τ h using fun r : ℕ × ℕ =>
+    ecScale (A r.1) (P r.1) (Q r.1) (hc r.1) ((r.2 : ℝ) + 1) (η r) (by positivity)
+      (by exact_mod_cast hη r)
+  let U := ⋃ r, H r
+  have hu : IsOpen U := isOpen_iUnion (fun r => (h r).1)
+  have hμ : volume U < ENNReal.ofReal (min ε 1) := by
+    apply lt_of_le_of_lt (measure_iUnion_le _) _
+    apply lt_of_le_of_lt _ hs
+    apply ENNReal.tsum_le_tsum
+    intro r
+    rw [ENNReal.coe_nnreal_eq]
+    exact (h r).2.1
+  let E := Icc (0 : ℝ) 1 \ U
+  refine ⟨E, isCompact_Icc.diff hu, sdiff_subset, ecVolume hε hμ, ?_⟩
+  intro i L hL
+  obtain ⟨n,hn⟩ := exists_nat_ge L
+  let r := (i,n)
+  have he : L ≤ (r.2 : ℝ) + 1 := hn.trans (le_add_of_nonneg_right zero_le_one)
+  obtain ⟨_,_,ht,hf,havoid⟩ := h r
+  refine ⟨F r,τ r,ht,hf,?_⟩
+  intro f hdist
+  obtain ⟨x,hx,hfar⟩ := havoid f (by
+    intro x hx y hy
+    obtain ⟨h₁,h₂⟩ := hdist x hx y hy
+    exact ⟨h₁.trans (mul_le_mul_of_nonneg_right he (nonneg_of_mul_nonneg_right ((abs_nonneg _).trans h₁) hL)),
+      h₂.trans (mul_le_mul_of_nonneg_right he (abs_nonneg _))⟩)
+  exact ⟨x,hx,fun y hy => hfar y hy.1 (fun h' => hy.2 (mem_iUnion.mpr ⟨r,h'⟩))⟩

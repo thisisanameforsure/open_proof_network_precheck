@@ -1,0 +1,20 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Set MeasureTheory
+open Erdos120
+
+-- hole: proportionalGaps
+
+theorem witness : (∃ (A : Set ℝ) (K L : ℝ),
+    (0 < K ∧ K < L ∧ (∀ (a : ℕ → ℝ) (m : ℕ) (δ : ℝ), 0 < δ →
+      (∀ j ≤ m, a j ∈ A) → (∀ j < m, |a (j+1) - a j| ≤ δ) →
+      |a m - a 0| ≤ K * δ))) := by
+  refine ⟨{0},1,2,by norm_num,by norm_num,?_⟩
+  intro a m δ hd ha _
+  have hm : a m = 0 := ha m le_rfl
+  have hz : a 0 = 0 := ha 0 m.zero_le
+  simp [hm,hz,hd.le]

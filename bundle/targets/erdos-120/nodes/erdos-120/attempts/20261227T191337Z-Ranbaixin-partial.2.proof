@@ -1,0 +1,49 @@
+-- hole: proportionalGaps
+-- proof:
+by
+  rintro A K L ⟨hK,hKL,h⟩ x hx y hy hxy
+  have hL : 0 < L := hK.trans hKL
+  let δ := (y-x)/L
+  have hd : 0 < δ := div_pos (by linarith) hL
+  have he : L*δ = y-x := mul_div_cancel₀ _ hL.ne'
+  let R : Set ℝ := {r | ∃ (a : ℕ → ℝ) (m : ℕ), a 0 = x ∧ a m = r ∧
+    (∀ j ≤ m, a j ∈ A) ∧ (∀ j < m, |a (j+1) - a j| ≤ δ)}
+  have h0 : x ∈ R := ⟨fun _ => x, 0, rfl, rfl, fun _ _ => hx, fun j hj => by omega⟩
+  have ne : R.Nonempty := ⟨x,h0⟩
+  have hu : ∀ r ∈ R, r ≤ x+K*δ := by
+    rintro r ⟨a,m,ha,hm,hin,hstep⟩
+    have H := (abs_le.mp (h a m δ hd hin hstep)).2
+    rw [hm,ha] at H
+    linarith
+  have bR : BddAbove R := ⟨_,fun r hr => hu r hr⟩
+  let u := sSup R
+  have hxu : x ≤ u := le_csSup bR h0
+  have huy : u < y := by
+    have H : u ≤ x+K*δ := csSup_le ne hu
+    nlinarith [mul_lt_mul_of_pos_right hKL hd]
+  have hnone : ∀ z : ℝ, u < z → z < u+δ → z ∉ A := by
+    intro z hz hz' hzA
+    obtain ⟨r,hr,hr'⟩ := exists_lt_of_lt_csSup ne (show z-δ < sSup R by change z-δ < u; linarith)
+    have hru : r ≤ u := le_csSup bR hr
+    have hzR : z ∈ R := by
+      obtain ⟨a,m,ha,hm,hin,hstep⟩ := hr
+      let b : ℕ → ℝ := fun j => if j ≤ m then a j else z
+      refine ⟨b,m+1,by simp [b,ha],by simp [b],?_,?_⟩
+      · intro j _
+        dsimp only [b]
+        split
+        · exact hin j (by assumption)
+        · exact hzA
+      · intro j hj
+        have hj' : j ≤ m := by omega
+        by_cases heq : j = m
+        · subst j
+          simp only [b,if_neg (show ¬m+1 ≤ m by omega),if_pos le_rfl,hm]
+          exact abs_le.mpr ⟨by linarith,by linarith⟩
+        · have hj1 : j+1 ≤ m := by omega
+          simp only [b,if_pos hj1,if_pos hj']
+          exact hstep j hj1
+    exact hz.not_ge (le_csSup bR hzR)
+  have hvy : u+δ ≤ y := le_of_not_gt fun hlt => hnone y huy hlt hy
+  refine ⟨u,u+δ,hxu,by linarith,hvy,?_,hnone⟩
+  rw [add_sub_cancel_left,he]
