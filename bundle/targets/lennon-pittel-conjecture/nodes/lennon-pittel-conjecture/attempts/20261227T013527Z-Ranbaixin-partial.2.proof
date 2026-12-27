@@ -1,0 +1,15 @@
+-- hole: tailTransfer
+-- proof:
+by
+  intro _ _ _ _
+  intro F anti bound tail ε he
+  apply tendsto_order.mpr
+  constructor
+  · intro y hy
+    obtain ⟨k,hk,hs⟩ := tail y hy
+    have hp : (0 : ℝ) < 1 / (k : ℝ) := by positivity
+    filter_upwards [hs, he.eventually (gt_mem_nhds hp)] with n hn hn'
+    exact lt_of_lt_of_le hn (anti n (le_of_lt hn'))
+  · intro y hy
+    filter_upwards with n
+    exact lt_of_le_of_lt (bound n _) hy

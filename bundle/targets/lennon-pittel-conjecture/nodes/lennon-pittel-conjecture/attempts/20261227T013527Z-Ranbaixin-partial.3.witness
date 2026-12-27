@@ -1,0 +1,14 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+open Filter
+open scoped Topology
+
+-- hole: profileCensus
+
+theorem witness : (∃ (ε : ℕ → ℝ) (y : ENNReal), (∀ n, 0 < ε n) ∧ Antitone ε ∧ Tendsto ε atTop (𝓝 0) ∧
+    y < 1) := by
+  refine ⟨fun n : ℕ => 1 / ((n : ℝ)+1), 0, fun n => by positivity, ?_, tendsto_one_div_add_atTop_nhds_zero_nat, zero_lt_one⟩
+  · intro i j hij
+    exact one_div_le_one_div_of_le (by positivity) (by gcongr)

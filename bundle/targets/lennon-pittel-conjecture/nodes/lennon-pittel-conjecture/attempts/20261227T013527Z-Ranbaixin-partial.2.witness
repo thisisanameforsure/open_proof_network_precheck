@@ -1,0 +1,20 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsStableMarriage
+import Defs.CombinatoricsStableMarriageUnbalanced
+open Filter
+open scoped Topology
+
+-- hole: tailTransfer
+
+theorem witness : (∃ (ε : ℕ → ℝ) (F : ℕ → ℝ → ENNReal) (δ : ℕ → ℝ),
+    (∀ n, 0 < ε n) ∧ Antitone ε ∧ Tendsto ε atTop (𝓝 0) ∧
+    (∀ n, Antitone (F n)) ∧ (∀ n t, F n t ≤ 1) ∧
+    (∀ y : ENNReal, y < 1 → ∃ k : ℕ, 0 < k ∧ ∀ᶠ n in atTop, y < F n (1 / (k : ℝ))) ∧
+    Tendsto δ atTop (𝓝 0)) := by
+  refine ⟨fun n : ℕ => 1 / ((n : ℝ)+1), fun _ _ => 1, fun _ => 0, fun n => by positivity, ?_, tendsto_one_div_add_atTop_nhds_zero_nat,
+    fun _ _ _ _ => le_rfl, fun _ _ => le_rfl, ?_, tendsto_const_nhds⟩
+  · intro i j hij
+    exact one_div_le_one_div_of_le (by positivity) (by gcongr)
+  intro y hy
+  exact ⟨1, by decide, Filter.Eventually.of_forall fun _ => hy⟩

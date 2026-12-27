@@ -1,0 +1,27 @@
+-- hole: integerTail
+-- proof:
+by
+  intro _ _ _ _
+  classical
+  intro n k hk
+  let _ : MeasurableSingletonClass (StableMarriage.Profile n) := ⟨fun _ => trivial⟩
+  have he : StableMarriage.expectedNumStableMatchings n =
+      (↑(∑ q : StableMarriage.Profile n, StableMarriage.numStableMatchings q) : ℝ) /
+      (Nat.card (StableMarriage.Profile n) : ℝ) := by
+    rw [StableMarriage.expectedNumStableMatchings, PMF.integral_eq_sum, Nat.card_eq_fintype_card,
+      div_eq_inv_mul, Nat.cast_sum, Finset.mul_sum]
+    simp only [StableMarriage.uniformProfile, PMF.uniformOfFintype_apply, ENNReal.toReal_inv,
+      ENNReal.toReal_natCast, smul_eq_mul]
+  have hcard : 0 < (Nat.card (StableMarriage.Profile n) : ℝ) := by
+    exact_mod_cast Nat.card_pos
+  have hk' : 0 < (k : ℝ) := by exact_mod_cast hk
+  have hset : {p : StableMarriage.Profile n | (StableMarriage.numStableMatchings p : ℝ) ≥
+      (1 / (k : ℝ)) * StableMarriage.expectedNumStableMatchings n} =
+      {p : StableMarriage.Profile n | (∑ q : StableMarriage.Profile n, StableMarriage.numStableMatchings q) ≤
+          k * StableMarriage.numStableMatchings p * Nat.card (StableMarriage.Profile n)} := by
+    ext p
+    simp only [Set.mem_ofPred_eq, ge_iff_le, he, one_div, inv_mul_le_iff₀ hk', div_le_iff₀ hcard]
+    norm_cast
+  rw [hset, StableMarriage.uniformProfile, PMF.toMeasure_uniformOfFintype_apply _ (by trivial)]
+  simp only [Nat.card_eq_fintype_card]
+  rfl

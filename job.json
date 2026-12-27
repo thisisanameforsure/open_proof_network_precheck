@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "c4f491d4611c3e5d5846676c6d541dd0ab0def787528e48b25b17c48a182253d",
+  "created": "2026-12-27T01:35:32Z",
+  "graph_commit": "724316ece03ccdce81599516856ffb96a24f9d39",
+  "id": "01MATJ6ZN0R3NPAGW027NGJXCN",
+  "node_id": "lennon-pittel-conjecture",
+  "statement_hash": "83eb0d71fedba6d29533c8e450982e6934d8adf164649e5f203e95fa115f9a65",
+  "target_id": "lennon-pittel-conjecture"
+}
