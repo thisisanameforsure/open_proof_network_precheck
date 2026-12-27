@@ -1,0 +1,28 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Finset
+open ManickamMiklosSinghiConjecture
+
+-- hole: complementTransfer
+
+theorem witness : (∃ (n k : ℕ) (x : Fin n → ℝ) (S : Finset (Fin n)) (G : Finset (Finset (Fin n))), 1 ≤ k ∧ 2*k ≤ n ∧
+    (∀ y : Fin (n-k) → ℝ, ∑ i, y i = 0 →
+      (n-k-1).choose (k-1) ≤ nonnegSubsetCount (n-k) k y) ∧
+    ∑ i, x i = 0 ∧ S.card = k ∧ ∑ i ∈ S, x i < 0 ∧
+    (∀ T : Finset (Fin n), T.card = k → 0 ≤ ∑ i ∈ T, x i → T ∈ G)) := by
+  refine ⟨2, 1, ![-1, 1], {0}, univ, le_rfl, le_rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · change ∀ y : Fin 1 → ℝ, ∑ i, y i = 0 → 1 ≤ nonnegSubsetCount 1 1 y
+    intro y h
+    change 0 < _
+    apply card_pos.mpr
+    exact ⟨univ, mem_filter.mpr ⟨mem_powersetCard.mpr ⟨Subset.rfl, by simp⟩, le_of_eq h.symm⟩⟩
+  · simp [Fin.sum_univ_two]
+  · simp
+  · simp
+  · exact fun _ _ _ => Finset.mem_univ _

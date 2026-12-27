@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "c0a0726360bfff47468f68652acdf1b0949addc6e3d1b81693c2e681641e8cfc",
+  "created": "2026-12-27T17:21:21Z",
+  "graph_commit": "85968a3ac19108f708fc96eacc69db039776a602",
+  "id": "01MAW8ATK899BEHAPT7GCT9962",
+  "node_id": "manickam-miklos-singhi-conjecture",
+  "statement_hash": "3876779cf31aa74591ba6553f92315077c93a70f989e8db99e95d3cca4763d23",
+  "target_id": "manickam-miklos-singhi-conjecture"
+}

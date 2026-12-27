@@ -1,0 +1,136 @@
+-- hole: nonnegativePairs
+private theorem mmsPairProduct (r s b : ℕ) (hr : 0 < r) (hrs : r ≤ s)
+    (h : s + 1 ≤ r + b) : s ≤ r * b := by
+  cases r with
+  | zero => omega
+  | succ r =>
+    cases b with
+    | zero => omega
+    | succ b =>
+      rw [Nat.succ_mul, Nat.mul_succ]
+      omega
+
+/-- Hall's theorem supplies a nonnegative rectangle of cross pairs. -/
+private theorem mmsPairRectangle {n : ℕ} (x : Fin n → ℝ) (P : Finset (Fin n))
+    (hp : ∀ i, i ∈ P ↔ 0 ≤ x i) (hn : 8 ≤ n) (hx : (∑ i, x i) = 0)
+    (hsize : P.card ≤ Pᶜ.card) :
+    ∃ (A : Finset ↥P) (R : Finset (Fin n)), R ⊆ Pᶜ ∧ Pᶜ.card ≤ A.card * R.card ∧
+      ∀ p ∈ A, ∀ j ∈ R, 0 ≤ x p.val + x j := by
+  classical
+  have hneg (i : Fin n) (hi : i ∈ Pᶜ) : x i < 0 :=
+    lt_of_not_ge (fun h => Finset.mem_compl.mp hi ((hp i).mpr h))
+  have hne : (univ : Finset ↥P).Nonempty := by
+    by_contra h
+    have hlt : (∑ i, x i) < 0 := by
+      apply Finset.sum_neg
+      · intro i _
+        apply lt_of_not_ge
+        intro hi
+        exact h ⟨⟨i, (hp i).mpr hi⟩, Finset.mem_univ _⟩
+      · exact ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+    exact hlt.ne hx
+  let N : ↥P → Finset (Fin n) := fun p => Pᶜ.filter (fun j => x p.val + x j < 0)
+  have hfail : ¬ ∀ A : Finset ↥P, A.card ≤ (A.biUnion N).card := by
+    intro hh
+    obtain ⟨f, hf, ht⟩ :=
+      (Finset.all_card_le_biUnion_card_iff_existsInjective' N).mp hh
+    let e : ↥P ↪ Fin n := ⟨f, hf⟩
+    have hsub : univ.map e ⊆ Pᶜ := by
+      intro j hj
+      obtain ⟨p, _, rfl⟩ := Finset.mem_map.mp hj
+      exact (Finset.mem_filter.mp (ht p)).1
+    have hsmall : (∑ j ∈ Pᶜ, x j) ≤ ∑ p : ↥P, x (f p) := by
+      have hrest : (∑ j ∈ Pᶜ \ univ.map e, x j) ≤ 0 :=
+        Finset.sum_nonpos (fun j hj => (hneg j (Finset.mem_sdiff.mp hj).1).le)
+      rw [← Finset.sum_sdiff hsub, Finset.sum_map]
+      exact add_le_of_nonpos_left hrest
+    have hmatched : (∑ p : ↥P, (x p.val + x (f p))) < 0 :=
+      Finset.sum_neg (fun p _ => (Finset.mem_filter.mp (ht p)).2) hne
+    rw [Finset.sum_add_distrib, Finset.sum_coe_sort] at hmatched
+    have htotal := Finset.sum_add_sum_compl P x
+    rw [hx] at htotal
+    linarith
+  obtain ⟨A, hA⟩ := not_forall.mp hfail
+  have hlt := lt_of_not_ge hA
+  let R := Pᶜ \ A.biUnion N
+  have ha : A.card ≤ P.card := by
+    simpa using (Finset.card_le_univ A)
+  have hb : Pᶜ.card ≤ R.card + (A.biUnion N).card :=
+    Finset.card_le_card_sdiff_add_card
+  refine ⟨A, R, Finset.sdiff_subset, mmsPairProduct _ _ _ (by omega)
+    (ha.trans hsize) (by omega), ?_⟩
+  intro p hpA j hj
+  obtain ⟨hjP, hjN⟩ := Finset.mem_sdiff.mp hj
+  exact le_of_not_gt (fun h => hjN <| Finset.mem_biUnion.mpr
+    ⟨p, hpA, Finset.mem_filter.mpr ⟨hjP, h⟩⟩)
+
+/-- Forgetting the orientation of a cross pair is injective, since exactly
+one endpoint belongs to P. Its image avoids all pairs internal to P. -/
+private theorem mmsPairCount {n : ℕ} (x : Fin n → ℝ) (P : Finset (Fin n))
+    (A : Finset ↥P) (R : Finset (Fin n)) (hr : R ⊆ Pᶜ)
+    (hg : ∀ p ∈ A, ∀ j ∈ R, 0 ≤ x p.val + x j) :
+    A.card * R.card ≤
+      ((((univ : Finset (Fin n)).powersetCard 2).filter
+        (fun T => 0 ≤ ∑ i ∈ T, x i)) \ P.powersetCard 2).card := by
+  classical
+  have hdis (p : ↥P) (j : Fin n) (hj : j ∈ R) : p.val ≠ j := by
+    intro h
+    exact Finset.mem_compl.mp (hr hj) (h ▸ p.property)
+  rw [← Finset.card_product]
+  apply Finset.card_le_card_of_injOn (fun z : ↥P × Fin n => ({z.1.val, z.2} : Finset (Fin n)))
+  · rintro ⟨p, j⟩ hz
+    obtain ⟨hp, hj⟩ := Finset.mem_product.mp hz
+    have hd := hdis p j hj
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr
+      ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hd⟩, ?_⟩, ?_⟩
+    · simpa [hd] using hg p hp j hj
+    · intro hint
+      exact Finset.mem_compl.mp (hr hj)
+        ((Finset.mem_powersetCard.mp hint).1 (by simp))
+  · rintro ⟨p, i⟩ hpi ⟨q, j⟩ hqj heq
+    change ({p.val, i} : Finset (Fin n)) = {q.val, j} at heq
+    have h₁ : p.val ∈ ({q.val, j} : Finset (Fin n)) := by
+      rw [← heq]
+      exact Finset.mem_insert_self _ _
+    have h₂ : i ∈ ({q.val, j} : Finset (Fin n)) := by
+      rw [← heq]
+      simp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at h₁ h₂
+    have hpq : p.val = q.val :=
+      h₁.resolve_right (hdis p j (Finset.mem_product.mp hqj).2)
+    have hij : i = j :=
+      h₂.resolve_left (hdis q i (Finset.mem_product.mp hpi).2).symm
+    exact Prod.ext (Subtype.ext hpq) hij
+
+-- proof:
+by
+  classical
+  intro n x hn hx
+  let P := (univ : Finset (Fin n)).filter (fun i => 0 ≤ x i)
+  let G := ((univ : Finset (Fin n)).powersetCard 2).filter (fun T => 0 ≤ ∑ i ∈ T, x i)
+  change n - 1 ≤ G.card
+  have hp (i : Fin n) : i ∈ P ↔ 0 ≤ x i := by
+    simp [P]
+  have hsum : P.card + Pᶜ.card = n := by
+    rw [Finset.card_add_card_compl, Fintype.card_fin]
+  have hpp : P.powersetCard 2 ⊆ G := by
+    intro T hT
+    obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hT
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hcard⟩,
+       Finset.sum_nonneg (fun i hi => (hp i).mp (hsub hi))⟩
+  have hadd := Finset.card_sdiff_add_card_eq_card hpp
+  rw [Finset.card_powersetCard, Nat.choose_two_right] at hadd
+  by_cases hsize : P.card ≤ Pᶜ.card
+  · obtain ⟨A, R, hr, hl, hg⟩ := mmsPairRectangle x P hp hn hx hsize
+    have hcross : Pᶜ.card ≤ (G \ P.powersetCard 2).card :=
+      hl.trans (mmsPairCount x P A R hr hg)
+    have hinside : P.card - 1 ≤ P.card * (P.card - 1) / 2 := by
+      by_cases ht : 2 ≤ P.card
+      · have := Nat.mul_le_mul_right (P.card - 1) ht
+        omega
+      · omega
+    omega
+  · have ht : 4 ≤ P.card - 1 := by omega
+    have := Nat.mul_le_mul_left P.card ht
+    omega
