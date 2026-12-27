@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "279405ec265714e80e6746e8637a74d60315be32bcdb05aa931b51abd504b17e",
+  "created": "2026-12-27T17:07:52Z",
+  "graph_commit": "6e94a1c27b3fa76a071cb1f768ca6a802649b2ed",
+  "id": "01MAW7J4J0C7KQNWQPPA18632E",
+  "node_id": "tx-graffiti-conjecture-3",
+  "statement_hash": "1d7a3e85581c2fff4f62567e1fe20474c832d402d9289a25cc88c99e7fbf809d",
+  "target_id": "tx-graffiti-conjecture-3"
+}
