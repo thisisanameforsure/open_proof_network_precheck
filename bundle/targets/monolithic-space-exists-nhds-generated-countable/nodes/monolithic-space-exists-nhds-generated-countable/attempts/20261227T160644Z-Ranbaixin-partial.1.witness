@@ -1,0 +1,26 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsHypergraphBasic
+import Defs.CombinatoricsHypergraphFinite
+import Defs.CombinatoricsHypergraphUniform
+import Defs.CombinatoricsSetFamilyPropertyB
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.TopologyCardinalInvariants
+import Defs.TopologyDiscrete
+import Defs.TopologyHomogeneous
+open TopologicalSpace Topology Filter Set
+open scoped Cardinal
+open Homogeneous
+
+-- hole: networkCharacter
+
+theorem witness : (∃ (X : Type) (_ : TopologicalSpace X) (D G : Set X) (x : X),
+  T2Space X ∧ CompactSpace X ∧ MonolithicSpace X ∧ D.Countable ∧
+  IsGδ G ∧ G ⊆ closure D ∧ x ∈ G) :=
+  ⟨Unit, inferInstance, univ, univ, (), inferInstance, inferInstance, inferInstance,
+    countable_univ, isOpen_univ.isGδ, subset_closure, mem_univ _⟩

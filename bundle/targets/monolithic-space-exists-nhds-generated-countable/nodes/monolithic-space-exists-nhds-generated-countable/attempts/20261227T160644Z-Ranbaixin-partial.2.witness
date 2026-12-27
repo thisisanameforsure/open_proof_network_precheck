@@ -1,0 +1,29 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsHypergraphBasic
+import Defs.CombinatoricsHypergraphFinite
+import Defs.CombinatoricsHypergraphUniform
+import Defs.CombinatoricsSetFamilyPropertyB
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+import Defs.TopologyCardinalInvariants
+import Defs.TopologyDiscrete
+import Defs.TopologyHomogeneous
+open TopologicalSpace Topology Filter Set
+open scoped Cardinal
+open Homogeneous
+
+-- hole: tightCore
+
+theorem witness : (∃ (X : Type) (_ : TopologicalSpace X) (F : Set X),
+  T2Space X ∧ CompactSpace X ∧ F.Nonempty ∧ IsClosed F ∧ IsGδ F ∧
+  (∀ S : Set X, S ⊆ F → ∀ x ∈ F, x ∈ closure S →
+          ∃ T : Set X, T ⊆ S ∧ T.Countable ∧ x ∈ closure T)) := by
+  refine ⟨Unit, inferInstance, univ, inferInstance, inferInstance, univ_nonempty,
+    isClosed_univ, isOpen_univ.isGδ, ?_⟩
+  intro S _ x _ h
+  exact ⟨S, Subset.rfl, (countable_univ (α := Unit)).mono (subset_univ S), h⟩

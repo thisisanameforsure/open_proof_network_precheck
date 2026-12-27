@@ -1,0 +1,116 @@
+-- hole: tightCore
+-- proof:
+by
+  -- Countable case of Arhangelskii's theorem, localized to F.
+  -- See Carlson, arXiv:2007.14326, Theorem 5.2. Here we use strict upper bounds for chains.
+  intro X t F t2 cp neF clF gdF tight
+  classical
+  by_contra fail
+  -- Shrink a nonempty closed G-delta inside F to avoid any countable closure.
+  have avoid (D G : Set X) (cd : D.Countable) (df : D ⊆ F)
+      (ng : G.Nonempty) (cg : IsClosed G) (gg : IsGδ G) (gf : G ⊆ F) :
+      ∃ H : Set X, H.Nonempty ∧ IsClosed H ∧ IsGδ H ∧ H ⊆ G ∧ Disjoint H (closure D) := by
+    have bad : ¬ G ⊆ closure D := fun e => fail ⟨D, G, cd, df, ng, cg, gg, gf, e⟩
+    obtain ⟨x, hx, xd⟩ := Set.not_subset.mp bad
+    obtain ⟨f, f0, f1, _⟩ := exists_continuous_zero_one_of_isClosed
+      (isClosed_singleton (x := x)) isClosed_closure (disjoint_singleton_left.mpr xd)
+    refine ⟨G ∩ f ⁻¹' {0}, ⟨x, hx, f0 (mem_singleton x)⟩,
+      cg.inter (isClosed_singleton.preimage f.continuous),
+      gg.inter ((IsGδ.singleton (0 : ℝ)).preimage f.continuous),
+      inter_subset_left, disjoint_left.mpr ?_⟩
+    intro z hz hd
+    exact zero_ne_one ((show f z = 0 from hz.2).symm.trans (show f z = 1 from f1 hd))
+  -- A condition remembers earlier points and a reservoir disjoint from their closure.
+  let P := {p : Set X × Set X // p.1.Countable ∧ p.1 ⊆ F ∧ p.2.Nonempty ∧
+    IsClosed p.2 ∧ IsGδ p.2 ∧ p.2 ⊆ F ∧ Disjoint p.2 (closure p.1)}
+  have : Nonempty P := ⟨⟨(∅, F), countable_empty, empty_subset F, neF, clF, gdF,
+    Subset.rfl, by simp⟩⟩
+  let A (p : P) : Set X := p.1.1
+  let B (p : P) : Set X := p.1.2
+  let R (p q : P) := A p ⊆ A q ∧ B q ⊆ B p ∧ (B p ∩ A q).Nonempty
+  have transR : ∀ {p q r : P}, R p q → R q r → R p r := by
+    intro p q r h k
+    exact ⟨h.1.trans k.1, k.2.1.trans h.2.1, h.2.2.mono (inter_subset_inter_right _ k.1)⟩
+  have irr (p : P) : ¬ R p p := by
+    rintro ⟨_, _, x, hx, ha⟩
+    exact disjoint_left.mp p.2.2.2.2.2.2.2 hx (subset_closure ha)
+  have upper : ∀ c : Set P, IsChain R c → c.Nonempty → ∃ q, ∀ p ∈ c, R p q := by
+    intro c chain hc
+    have : Nonempty c := hc.to_subtype
+    let U := ⋃ i : c, A i.val
+    have uf : U ⊆ F := iUnion_subset fun i => i.val.property.2.1
+    have cmp (i j : c) : (A i.val ⊆ A j.val ∧ B j.val ⊆ B i.val) ∨ R j.val i.val := by
+      by_cases h : i.val = j.val
+      · exact Or.inl (by rw [h]; exact ⟨Subset.rfl, Subset.rfl⟩)
+      exact (chain i.property j.property h).imp_left fun he => ⟨he.1, he.2.1⟩
+    have compact_meet (W : c → Set X) (hw : ∀ i, IsClosed (W i))
+        (hn : ∀ i, (W i).Nonempty) (hm : ∀ i j, B j.val ⊆ B i.val → W j ⊆ W i) :
+        (⋂ i, W i).Nonempty := by
+      refine IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed W ?_
+        hn (fun i => (hw i).isCompact) hw
+      intro i j
+      rcases cmp i j with h|h
+      · exact ⟨j, hm i j h.2, Subset.rfl⟩
+      · exact ⟨i, Subset.rfl, hm j i h.2.1⟩
+    -- Countable tightness turns an accumulation point of the chain into a cofinal family.
+    have cofinal : ∃ J : Set c, J.Countable ∧
+        ∀ i : c, ∃ j ∈ J, A i.val ⊆ A j.val ∧ B j.val ⊆ B i.val := by
+      by_cases all : ∀ i : c, (B i.val ∩ U).Nonempty
+      · obtain ⟨x, xall⟩ := compact_meet (fun i => B i.val ∩ closure U)
+          (fun i => i.val.property.2.2.2.1.inter isClosed_closure)
+          (fun i => (all i).mono (inter_subset_inter_right _ subset_closure))
+          (fun _ _ h => inter_subset_inter_left _ h)
+        have xi := mem_iInter.mp xall
+        obtain ⟨i₀⟩ := ‹Nonempty c›
+        obtain ⟨T, tu, ct, xt⟩ := tight U uf x
+          (i₀.val.property.2.2.2.2.2.1 (xi i₀).1) (xi i₀).2
+        have : Countable T := ct
+        choose j hj using fun y : T => mem_iUnion.mp (tu y.property)
+        refine ⟨range j, countable_range j, fun i => ?_⟩
+        have nt : ¬ T ⊆ A i.val := by
+          intro h
+          exact disjoint_left.mp i.val.property.2.2.2.2.2.2 (xi i).1 (closure_mono h xt)
+        obtain ⟨y, yt, ya⟩ := Set.not_subset.mp nt
+        let z : T := ⟨y, yt⟩
+        refine ⟨j z, mem_range_self z, (cmp i (j z)).resolve_right ?_⟩
+        exact fun h => ya (h.1 (hj z))
+      · obtain ⟨i, hi⟩ := not_forall.mp all
+        refine ⟨{i}, countable_singleton _, fun j => ⟨i, mem_singleton i, ?_⟩⟩
+        exact (cmp j i).resolve_right fun h =>
+          hi (h.2.2.mono (inter_subset_inter_right _ (subset_iUnion (fun k : c => A k.val) j)))
+    obtain ⟨J, cj, hj⟩ := cofinal
+    have cu : U.Countable := by
+      refine (cj.biUnion (t := fun j _ => A j.val) (fun j _ => j.val.property.1)).mono ?_
+      intro y hy
+      obtain ⟨i, hi⟩ := mem_iUnion.mp hy
+      obtain ⟨j, jm, ji, _⟩ := hj i
+      exact mem_biUnion jm (ji hi)
+    let G := ⋂ i : c, B i.val
+    have gc : IsClosed G := isClosed_iInter fun i => i.val.property.2.2.2.1
+    have ng : G.Nonempty := compact_meet (fun i => B i.val)
+      (fun i => i.val.property.2.2.2.1) (fun i => i.val.property.2.2.1) (fun _ _ h => h)
+    have gg : IsGδ G := by
+      have e : G = ⋂ j ∈ J, B j.val := by
+        apply Subset.antisymm (subset_iInter fun j => subset_iInter fun _ => iInter_subset _ j)
+        refine subset_iInter fun i => ?_
+        obtain ⟨j, jm, _, ji⟩ := hj i
+        exact (iInter₂_subset j jm).trans ji
+      rw [e]
+      exact IsGδ.biInter cj fun j _ => j.val.property.2.2.2.2.1
+    obtain ⟨i⟩ := ‹Nonempty c›
+    have gf : G ⊆ F := (iInter_subset (fun k : c => B k.val) i).trans i.val.property.2.2.2.2.2.1
+    -- Strictly extend the entire chain, including a possible last element.
+    obtain ⟨x, xg⟩ := ng
+    have ci := cu.insert x
+    have fi := insert_subset (gf xg) uf
+    obtain ⟨H, nh, ch, gh, hg, dh⟩ := avoid _ _ ci fi ⟨x, xg⟩ gc gg gf
+    refine ⟨⟨(insert x U, H), ci, fi, nh, ch, gh, hg.trans gf, dh⟩, fun p hp => ?_⟩
+    let j : c := ⟨p, hp⟩
+    exact ⟨(subset_iUnion (fun k : c => A k.val) j).trans (subset_insert x U),
+      hg.trans (iInter_subset (fun k : c => B k.val) j), x, mem_iInter.mp xg j, mem_insert x U⟩
+  obtain ⟨m, hm⟩ := exists_maximal_of_nonempty_chains_bounded upper transR
+  obtain ⟨q, hq⟩ := upper {m} (by
+    intro a ha b hb hn
+    exact (hn ((mem_singleton_iff.mp ha).trans (mem_singleton_iff.mp hb).symm)).elim) (singleton_nonempty m)
+  have h := hq m (mem_singleton m)
+  exact irr m (transR h (hm q h))

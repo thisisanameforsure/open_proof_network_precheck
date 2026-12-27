@@ -1,0 +1,72 @@
+-- hole: networkCharacter
+-- proof:
+by
+  intro X t D G x t2 cp mono hD hG leG hx
+  classical
+  -- Attain a countable network on the closure of the countable set.
+  let Y := closure D
+  let S : Set Y := (Subtype.val : Y → X) ⁻¹' D
+  have img : (Subtype.val : Y → X) '' S = D := by
+    ext z
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact hy
+    · intro hz
+      exact ⟨⟨z, subset_closure hz⟩, hz, rfl⟩
+  have ds : Dense S := by
+    intro z
+    rw [closure_subtype, img]
+    exact z.property
+  have sc : S.Countable := hD.preimage Subtype.val_injective
+  obtain ⟨N, net, nw⟩ := exists_isNetwork_mk_add_aleph0_eq_networkWeight (X := Y)
+  have sz : #N + ℵ₀ ≤ ℵ₀ := by
+    rw [nw]
+    exact (mono.networkWeight_le_density Y).trans (ds.density_le.trans
+      (Cardinal.add_eq_right le_rfl (Cardinal.le_aleph0_iff_set_countable.mpr sc)).le)
+  have cnt : N.Countable := Cardinal.le_aleph0_iff_set_countable.mp
+    (le_trans (self_le_add_right _ _) sz)
+  let B (n : Set Y) := closure ((Subtype.val : Y → X) '' n)
+  let I := {n ∈ N | x ∉ B n}
+  have : Countable I := cnt.mono (show I ⊆ N from fun _ h => h.1)
+  -- For every other point, remove the ambient closure of a network element.
+  have iso : ({x} : Set X) = G ∩ ⋂ n : I, (B n.val)ᶜ := by
+    ext z
+    constructor
+    · rintro rfl
+      exact ⟨hx, mem_iInter.mpr fun n => n.property.2⟩
+    · rintro ⟨hz, hm⟩
+      by_contra ne
+      obtain ⟨V, vo, zx, nx, _⟩ := exists_open_between_and_isCompact_closure
+        (isCompact_singleton (x := z))
+        ((isOpen_compl_singleton : IsOpen ({x}ᶜ : Set X))) (singleton_subset_iff.mpr ne)
+      let y : Y := ⟨z, leG hz⟩
+      obtain ⟨n, hn, hy, nv⟩ := net (vo.preimage continuous_subtype_val) y (zx (mem_singleton z))
+      have xb : x ∉ B n := by
+        intro h
+        have hv : B n ⊆ closure V := closure_mono (image_subset_iff.mpr nv)
+        exact nx (hv h) rfl
+      exact mem_iInter.mp hm ⟨n, hn, xb⟩ (subset_closure ⟨y, hy, rfl⟩)
+  have gx : IsGδ ({x} : Set X) := by
+    rw [iso]
+    exact hG.inter (IsGδ.iInter fun _ => isClosed_closure.isOpen_compl.isGδ)
+  -- Shrink the open tests and use compactness on complements.
+  obtain ⟨U, ho, eq⟩ := gx.eq_iInter_nat
+  have mu (n : ℕ) : U n ∈ 𝓝 x :=
+    (ho n).mem_nhds (mem_iInter.mp (eq ▸ mem_singleton x : x ∈ ⋂ i, U i) n)
+  choose K mk ck sub using fun n => exists_mem_nhds_isClosed_subset (mu n)
+  suffices h : 𝓝 x = ⨅ n, principal (K n) by
+    rw [h]
+    exact isCountablyGenerated_seq K
+  apply le_antisymm (le_iInf fun n => le_principal_iff.mpr (mk n))
+  refine le_nhds_iff.mpr fun W xw wo => ?_
+  have dis : Wᶜ ∩ ⋂ n, K n = ∅ := by
+    apply eq_empty_of_forall_notMem
+    rintro z ⟨zw, zk⟩
+    have one : z ∈ ({x} : Set X) := eq.symm ▸ (iInter_mono sub zk : z ∈ ⋂ n, U n)
+    exact zw ((mem_singleton_iff.mp one).symm ▸ xw)
+  obtain ⟨u, hu⟩ := wo.isClosed_compl.isCompact.elim_finite_subfamily_closed K ck dis
+  have h : (⋂ n ∈ u, K n) ∈ ⨅ n, principal (K n) :=
+    (biInter_finset_mem u).mpr fun n _ => mem_iInf_of_mem n (mem_principal_self _)
+  refine mem_of_superset h fun z hz => ?_
+  by_contra bad
+  exact (show z ∉ (∅ : Set X) from notMem_empty z) (hu ▸ (show z ∈ Wᶜ ∩ ⋂ n ∈ u, K n from ⟨bad, hz⟩))
