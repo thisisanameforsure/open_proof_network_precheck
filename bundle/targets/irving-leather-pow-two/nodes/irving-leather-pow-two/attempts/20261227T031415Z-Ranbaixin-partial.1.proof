@@ -1,0 +1,344 @@
+-- hole: dyadicConstruction
+/- Stable injections with every matched rank in a half-open interval.
+The opposite side uses reverse ranks. The second index denotes the current partner. -/
+private noncomputable def pool {X : Type} [Fintype X] (r : X → X → ℕ) (l u : ℕ) : Finset (X → X) :=
+  by
+    classical
+    exact Finset.univ.filter (fun f => Function.Injective f ∧
+      (∀ i, l ≤ r i (f i) ∧ r i (f i) < u) ∧
+      ∀ i k, ¬ (r k (f k) < r i (f k) ∧ r i (f k) < r i (f i)))
+
+private theorem mempool {X : Type} [Fintype X] {r : X → X → ℕ} {l u : ℕ} {f : X → X} :
+    f ∈ pool r l u ↔ Function.Injective f ∧
+    (∀ i, l ≤ r i (f i) ∧ r i (f i) < u) ∧
+    ∀ i k, ¬ (r k (f k) < r i (f k) ∧ r i (f k) < r i (f i)) := by
+  classical
+  simp only [pool, Finset.mem_filter, Finset.mem_univ, true_and]
+
+/- Two independent copies inside a contiguous rank window. Outside ranks
+cannot create blocking pairs, whether below or above the window. -/
+private theorem window {X Y : Type} [Fintype X] [Fintype Y] (r : X → X → ℕ) (s : Y → Y → ℕ)
+    (A B : (Bool × X) ≃ Y) (l u v w : ℕ)
+    (inside : ∀ a i j, s (A (a,i)) (B (a,j)) = l + r i j)
+    (outside : ∀ a b i j, a ≠ b →
+      s (A (a,i)) (B (b,j)) < l ∨ l + u ≤ s (A (a,i)) (B (b,j)))
+    (hw : w ≤ u) :
+    (pool s (l+v) (l+w)).card = (pool r v w).card ^ 2 := by
+  let L : (Bool → ↥(pool r v w)) → Y → Y :=
+    fun f y => B ((A.symm y).1, (f (A.symm y).1).val (A.symm y).2)
+  have hl (f : Bool → ↥(pool r v w)) (a : Bool) (i : X) :
+      L f (A (a,i)) = B (a,(f a).val i) := by simp [L]
+  have inh (f : Bool → ↥(pool r v w)) : L f ∈ pool s (l+v) (l+w) := by
+    have good (a : Bool) := mempool.mp (f a).property
+    rw [mempool]
+    refine ⟨?_,?_,?_⟩
+    · intro i j e
+      obtain ⟨⟨a,i⟩,rfl⟩ := A.surjective i
+      obtain ⟨⟨b,j⟩,rfl⟩ := A.surjective j
+      rw [hl,hl,B.apply_eq_iff_eq,Prod.mk.injEq] at e
+      obtain ⟨rfl,h⟩ := e
+      rw [(good a).1 h]
+    · intro i
+      obtain ⟨⟨a,i⟩,rfl⟩ := A.surjective i
+      rw [hl,inside]
+      have := (good a).2.1 i
+      omega
+    · intro i j e
+      obtain ⟨⟨a,i⟩,rfl⟩ := A.surjective i
+      obtain ⟨⟨b,j⟩,rfl⟩ := A.surjective j
+      rw [hl,hl,inside,inside] at e
+      by_cases he : a = b
+      · subst b
+        rw [inside] at e
+        apply (good a).2.2 i j
+        omega
+      · have := outside a b i ((f b).val j) he
+        have hi := (good a).2.1 i
+        have hj := (good b).2.1 j
+        omega
+  let F : (Bool → ↥(pool r v w)) → ↥(pool s (l+v) (l+w)) := fun f => ⟨L f,inh f⟩
+  have inj : Function.Injective F := by
+    intro f g h
+    funext a
+    apply Subtype.ext
+    funext i
+    have hh : L f (A (a,i)) = L g (A (a,i)) := congrFun (congrArg Subtype.val h) _
+    rw [hl,hl,B.apply_eq_iff_eq,Prod.mk.injEq] at hh
+    exact hh.2
+  have sur : Function.Surjective F := by
+    rintro ⟨g,hg⟩
+    obtain ⟨gi,gw,gs⟩ := mempool.mp hg
+    let f (a : Bool) (i : X) := (B.symm (g (A (a,i)))).2
+    have h (a : Bool) (i : X) : g (A (a,i)) = B (a,f a i) := by
+      dsimp only [f]
+      obtain ⟨⟨b,j⟩,e⟩ := B.surjective (g (A (a,i)))
+      have ab : a = b := by
+        by_contra ne
+        have := outside a b i j ne
+        have z := gw (A (a,i))
+        rw [e] at this
+        omega
+      subst b
+      rw [← e,B.symm_apply_apply]
+    have sub (a : Bool) : f a ∈ pool r v w := by
+      rw [mempool]
+      refine ⟨?_,?_,?_⟩
+      · intro i j eq
+        have e : g (A (a,i)) = g (A (a,j)) := by rw [h,h,eq]
+        exact (Prod.mk.inj (A.injective (gi e))).2
+      · intro i
+        have e := gw (A (a,i))
+        rw [h,inside] at e
+        omega
+      · intro i j hh
+        apply gs (A (a,i)) (A (a,j))
+        rw [h,h,inside,inside,inside]
+        omega
+    refine ⟨fun a => ⟨f a,sub a⟩,Subtype.ext ?_⟩
+    funext y
+    obtain ⟨⟨a,i⟩,rfl⟩ := A.surjective y
+    exact (hl (fun b => ⟨f b,sub b⟩) a i).trans (h a i).symm
+  have eq := Fintype.card_congr (Equiv.ofBijective F ⟨inj,sur⟩)
+  simpa only [Fintype.card_fun,Fintype.card_bool,Fintype.card_coe] using eq.symm
+
+/- Extend the Latin rank table by a leading bit. -/
+private def dbl {X : Type} (n : ℕ) (r : X → X → ℕ) (i j : Bool × X) : ℕ :=
+  (if i.1 = j.1 then 0 else n) + r i.2 j.2
+
+private def reverseBit (X : Type) : Equiv.Perm (Bool × X) where
+  toFun x := (!x.1,x.2)
+  invFun x := (!x.1,x.2)
+  left_inv x := by simp
+  right_inv x := by simp
+
+private theorem lowWindow {X : Type} [Fintype X] (r : X → X → ℕ) (n v w : ℕ) (hw : w ≤ n) :
+    (pool (dbl n r) v w).card = (pool r v w).card ^ 2 := by
+  have h := window r (dbl n r) (Equiv.refl _) (Equiv.refl _) 0 n v w
+    (by intros; simp [dbl]) (by intro a b i j e; simp [dbl,e]) hw
+  simpa only [zero_add] using h
+
+private theorem highWindow {X : Type} [Fintype X] (r : X → X → ℕ) (n v w : ℕ) (hr : ∀ i j, r i j < n) (hw : w ≤ n) :
+    (pool (dbl n r) (n+v) (n+w)).card = (pool r v w).card ^ 2 := by
+  apply window r (dbl n r) (Equiv.refl _) (reverseBit X) n n v w _ _ hw
+  · intro a i j
+    cases a <;> simp [dbl,reverseBit]
+  · intro a b i j e
+    left
+    cases a <;> cases b <;> simp_all [dbl,reverseBit]
+
+private def parity (X : Type) : Equiv.Perm (Bool × Bool × X) where
+  toFun x := (x.1 ^^ x.2.1,x.2)
+  invFun x := (x.1 ^^ x.2.1,x.2)
+  left_inv := by rintro ⟨a,b,i⟩; cases a <;> cases b <;> rfl
+  right_inv := by rintro ⟨a,b,i⟩; cases a <;> cases b <;> rfl
+
+private theorem middle {X : Type} [Fintype X] (r : X → X → ℕ) (n : ℕ) (hr : ∀ i j, r i j < n) :
+    (pool (dbl (n+n) (dbl n r)) n (n+(n+n))).card = (pool (dbl n r) 0 (n+n)).card ^ 2 := by
+  let A := parity X
+  let B := A.trans (Equiv.prodCongr (Equiv.refl Bool) (reverseBit X))
+  exact window (dbl n r) (dbl (n+n) (dbl n r)) A B n (n+n) 0 (n+n)
+    (by
+      rintro a ⟨b,i⟩ ⟨c,j⟩
+      cases a <;> cases b <;> cases c <;> simp [dbl,A,B,parity,reverseBit] <;> omega)
+    (by
+      rintro a b ⟨d,i⟩ ⟨c,j⟩ e
+      have := hr i j
+      cases a <;> cases b <;> cases d <;> cases c <;>
+        simp [dbl,A,B,parity,reverseBit] at e ⊢ <;> omega) le_rfl
+
+private theorem signedCountWindowBound {X : Type} [Fintype X] (r : X → X → ℕ) (n : ℕ) (hr : ∀ i j, r i j < n) :
+    3 * (pool (dbl n r) 0 (n+n)).card ^ 2 ≤
+      (pool (dbl (n+n) (dbl n r)) 0 ((n+n)+(n+n))).card + 2 * (pool r 0 n).card ^ 4 := by
+  classical
+  let p := dbl n r
+  let q := dbl (n+n) p
+  let A := pool q 0 (n+n)
+  let B := pool q n (n+(n+n))
+  let C := pool q (n+n) ((n+n)+(n+n))
+  have hp (i j) : p i j < n+n := by
+    have := hr i.2 j.2
+    dsimp [p,dbl]
+    split <;> omega
+  have hA : A.card = (pool p 0 (n+n)).card ^ 2 := lowWindow p (n+n) 0 (n+n) le_rfl
+  have hB : B.card = (pool p 0 (n+n)).card ^ 2 := middle r n hr
+  have hC : C.card = (pool p 0 (n+n)).card ^ 2 := highWindow p (n+n) 0 (n+n) hp le_rfl
+  have ab : A ∩ B = pool q n (n+n) := by
+    ext f
+    simp only [A,B,Finset.mem_inter,mempool]
+    constructor
+    · rintro ⟨⟨i,x,s⟩,⟨_,y,_⟩⟩
+      exact ⟨i,fun a => ⟨(y a).1,(x a).2⟩,s⟩
+    · rintro ⟨i,x,s⟩
+      exact ⟨⟨i,fun a => ⟨by omega,(x a).2⟩,s⟩,⟨i,fun a => ⟨(x a).1,by have := x a; omega⟩,s⟩⟩
+  have bc : (A ∪ B) ∩ C = pool q (n+n) (n+(n+n)) := by
+    ext f
+    simp only [A,B,C,Finset.mem_inter,Finset.mem_union,mempool]
+    constructor
+    · rintro ⟨(⟨i,x,s⟩ | ⟨i,x,s⟩),⟨_,y,_⟩⟩ <;>
+        exact ⟨i,fun a => ⟨(y a).1,by have := x a; omega⟩,s⟩
+    · rintro ⟨i,x,s⟩
+      exact ⟨Or.inr ⟨i,fun a => ⟨by have := x a; omega,(x a).2⟩,s⟩,
+        ⟨i,fun a => ⟨(x a).1,by have := x a; omega⟩,s⟩⟩
+  have hab : (A ∩ B).card = (pool r 0 n).card ^ 4 := by
+    have z : (pool p n (n+n)).card = (pool r 0 n).card ^ 2 := highWindow r n 0 n hr le_rfl
+    rw [ab,lowWindow p (n+n) n (n+n) le_rfl,z,← pow_mul]
+  have hbc : ((A ∪ B) ∩ C).card = (pool r 0 n).card ^ 4 := by
+    have z : (pool q (n+n) (n+n+n)).card = (pool p 0 n).card ^ 2 := highWindow p (n+n) 0 n hp (by omega)
+    rw [bc,Nat.add_comm n (n+n),z,lowWindow r n 0 n le_rfl,← pow_mul]
+  have sub : A ∪ B ∪ C ⊆ pool q 0 ((n+n)+(n+n)) := by
+    intro f hf
+    simp only [A,B,C,Finset.mem_union,mempool] at hf ⊢
+    rcases hf with ((⟨i,x,s⟩|⟨i,x,s⟩)|⟨i,x,s⟩) <;>
+      exact ⟨i,fun a => ⟨by omega,by have := x a; omega⟩,s⟩
+  have e1 := Finset.card_union_add_card_inter A B
+  have e2 := Finset.card_union_add_card_inter (A ∪ B) C
+  have e3 := Finset.card_le_card sub
+  change 3 * (pool p 0 (n+n)).card ^ 2 ≤ (pool q 0 ((n+n)+(n+n))).card + _
+  omega
+
+/- The rank table is Latin and takes values below n. -/
+private def validRankTable {X : Type} (n : ℕ) (r : X → X → ℕ) : Prop :=
+  (∀ i j, r i j < n) ∧ (∀ i, Function.Injective (r i)) ∧
+    (∀ j, Function.Injective (fun i => r i j))
+
+private theorem valid_dbl {X : Type} (n : ℕ) (r : X → X → ℕ) (h : validRankTable n r) :
+    validRankTable (n+n) (dbl n r) := by
+  refine ⟨?_,?_,?_⟩
+  · intro i j
+    have := h.1 i.2 j.2
+    dsimp [dbl]
+    split <;> omega
+  · rintro ⟨a,i⟩ ⟨b,j⟩ ⟨c,k⟩ e
+    have u := h.1 i j
+    have v := h.1 i k
+    cases a <;> cases b <;> cases c <;> simp [dbl] at e ⊢ <;>
+      first | exact h.2.1 i e | omega
+  · rintro ⟨a,i⟩ ⟨b,j⟩ ⟨c,k⟩ e
+    have u := h.1 j i
+    have v := h.1 k i
+    cases a <;> cases b <;> cases c <;> simp [dbl] at e ⊢ <;>
+      first | exact h.2.2 i e | omega
+
+private theorem endpoints {X : Type} [Fintype X] (r : X → X → ℕ) (n : ℕ) (hr : ∀ i j, r i j < n) (x : X) :
+    2 * (pool r 0 n).card ^ 2 ≤ (pool (dbl n r) 0 (n+n)).card := by
+  classical
+  let A := pool (dbl n r) 0 n
+  let B := pool (dbl n r) n (n+n)
+  have hA : A.card = (pool r 0 n).card ^ 2 := lowWindow r n 0 n le_rfl
+  have hB : B.card = (pool r 0 n).card ^ 2 := highWindow r n 0 n hr le_rfl
+  have hdis : Disjoint A B := by
+    apply Finset.disjoint_left.mpr
+    intro f hf hg
+    have := (mempool.mp hf).2.1 (true,x)
+    have := (mempool.mp hg).2.1 (true,x)
+    omega
+  have hsub : A ∪ B ⊆ pool (dbl n r) 0 (n+n) := by
+    intro f hf
+    simp only [A,B,Finset.mem_union,mempool] at hf ⊢
+    rcases hf with (⟨i,y,s⟩|⟨i,y,s⟩) <;>
+      exact ⟨i,fun z => ⟨by omega,by have := y z; omega⟩,s⟩
+  have := Finset.card_le_card hsub
+  rwa [Finset.card_union_of_disjoint hdis,hA,hB,← two_mul] at this
+
+private theorem advance (a b p q t : ℕ) (pa : a ≤ p) (ha : 0 < a)
+    (hq : b * p^2 ≤ q * a^2) (h : 3 * q^2 ≤ t + 2 * p^4) :
+    b ≤ q ∧ (3*b^2 - 2*a^4) * q^2 ≤ t * b^2 := by
+  constructor
+  · apply le_of_mul_le_mul_right _ (pow_pos ha 2)
+    exact (Nat.mul_le_mul_left b (Nat.pow_le_pow_left pa 2)).trans hq
+  · have h2 : (b*p^2)^2 ≤ (q*a^2)^2 := Nat.pow_le_pow_left hq 2
+    rw [Nat.sub_mul,Nat.sub_le_iff_le_add]
+    calc
+      3*b^2*q^2 = 3*q^2*b^2 := by ring
+      _ ≤ (t + 2*p^4)*b^2 := Nat.mul_le_mul_right _ h
+      _ = t*b^2 + 2*(b*p^2)^2 := by ring
+      _ ≤ t*b^2 + 2*(q*a^2)^2 := Nat.add_le_add_left (Nat.mul_le_mul_left _ h2) _
+      _ = t*b^2 + 2*a^4*q^2 := by ring
+
+private theorem latin_bound (a : ℕ → ℕ) (h0 : a 0 = 1) (h1 : a 1 = 2)
+    (recn : ∀ k, a (k+2) = 3 * a (k+1)^2 - 2 * a k^4) (k : ℕ) :
+    ∃ (Z : Type) (_ : Fintype Z) (r : Z → Z → ℕ),
+      Fintype.card Z = 2^k ∧ validRankTable (2^k) r ∧ a k ≤ (pool r 0 (2^k)).card ∧
+      a (k+1) * (pool r 0 (2^k)).card ^ 2 ≤
+        (pool (dbl (2^k) r) 0 (2^k+2^k)).card * a k ^ 2 := by
+  have pos : ∀ i, 0 < a i ∧ a i ^ 2 ≤ a (i+1) := by
+    intro i
+    induction i with
+    | zero => rw [h0,h1]; norm_num
+    | succ i ih =>
+      have h : a i ^ 4 ≤ a (i+1)^2 := by
+        simpa only [← pow_mul] using Nat.pow_le_pow_left ih.2 2
+      refine ⟨lt_of_lt_of_le (pow_pos ih.1 2) ih.2,?_⟩
+      rw [recn i]
+      omega
+  induction k with
+  | zero =>
+    let r : Unit → Unit → ℕ := fun _ _ => 0
+    have hr : validRankTable 1 r :=
+      ⟨fun _ _ => Nat.zero_lt_one,fun _ _ _ _ => Subsingleton.elim _ _,
+        fun _ _ _ _ => Subsingleton.elim _ _⟩
+    rw [pow_zero,h0,h1]
+    refine ⟨Unit,inferInstance,r,Fintype.card_unit,hr,?_,?_⟩
+    · apply Finset.card_pos.mpr
+      exact ⟨id,mempool.mpr ⟨Function.injective_id,fun _ => ⟨le_rfl,Nat.zero_lt_one⟩,
+        fun _ _ h => lt_irrefl _ h.1⟩⟩
+    · simpa only [one_pow,mul_one] using endpoints r 1 hr.1 ()
+  | succ k ih =>
+    obtain ⟨Z,hZ,r,hc,hr,ha,hq⟩ := ih
+    obtain ⟨hl,hu⟩ := advance _ _ _ _ _ ha (pos k).1 hq (signedCountWindowBound r _ hr.1)
+    rw [pow_succ, mul_two,recn k]
+    refine ⟨Bool × Z,inferInstance,dbl (2^k) r,?_,valid_dbl _ _ hr,hl,hu⟩
+    rw [Fintype.card_prod,Fintype.card_bool,hc,two_mul]
+
+/- Translate a Latin rank system with reverse rankings on the second side
+into the standard complete balanced market on Fin n. -/
+private theorem realize {X : Type} [Fintype X] (n : ℕ) (r : X → X → ℕ) (hc : Fintype.card X = n) (hv : validRankTable n r) :
+    ∃ p : StableMarriage.Profile n,
+      (pool r 0 n).card ≤ StableMarriage.numStableMatchings p := by
+  classical
+  let E := Fintype.equivFinOfCardEq hc
+  let R (i j : Fin n) : Fin n := ⟨r (E.symm i) (E.symm j), hv.1 _ _⟩
+  have mr (i : Fin n) : Function.Injective (R i) := by
+    intro j k e
+    exact E.symm.injective (hv.2.1 _ (congrArg Fin.val e))
+  have wr (j : Fin n) : Function.Injective (fun i => (R i j).rev) := by
+    intro i k e
+    have h : R i j = R k j := Fin.rev_injective e
+    exact E.symm.injective (hv.2.2 _ (congrArg Fin.val h))
+  let p : StableMarriage.Profile n :=
+    ⟨fun i => Equiv.ofBijective _ ⟨mr i,Finite.surjective_of_injective (mr i)⟩,
+     fun j => Equiv.ofBijective _ ⟨wr j,Finite.surjective_of_injective (wr j)⟩⟩
+  let S (f : ↥(pool r 0 n)) : StableMarriage.Matching n :=
+    let i := (mempool.mp f.property).1
+    E.symm.trans ((Equiv.ofBijective f.val ⟨i,Finite.surjective_of_injective i⟩).trans E)
+  have hs (f : ↥(pool r 0 n)) (i : Fin n) : E.symm (S f i) = f.val (E.symm i) := by
+    simp [S]
+    rfl
+  have stable (f : ↥(pool r 0 n)) : StableMarriage.IsStable p (S f) := by
+    intro i j
+    obtain ⟨k,rfl⟩ := (S f).surjective j
+    rintro ⟨_,e₁,e₂⟩
+    change R i (S f k) < R i (S f i) at e₁
+    change (R i (S f k)).rev < (R ((S f).symm (S f k)) (S f k)).rev at e₂
+    rw [Equiv.symm_apply_apply,Fin.rev_lt_rev] at e₂
+    simp only [Fin.lt_def,R,hs] at e₁ e₂
+    exact (mempool.mp f.property).2.2 (E.symm i) (E.symm k) ⟨e₂,e₁⟩
+  refine ⟨p,?_⟩
+  unfold StableMarriage.numStableMatchings
+  rw [← Fintype.card_coe]
+  apply Fintype.card_le_of_injective (fun f => ⟨S f,stable f⟩)
+  intro f g e
+  have eq : S f = S g := congrArg Subtype.val e
+  apply Subtype.ext
+  funext x
+  have h := (hs f (E x)).symm
+  rw [eq,hs,E.symm_apply_apply] at h
+  exact h
+
+-- proof:
+by
+  intro j
+  obtain ⟨Z,hZ,r,hc,hr,lo,_⟩ := latin_bound irvingLeatherCount rfl rfl
+    (fun _ => rfl) j
+  obtain ⟨p,hp⟩ := realize _ _ hc hr
+  exact ⟨p,lo.trans hp⟩
