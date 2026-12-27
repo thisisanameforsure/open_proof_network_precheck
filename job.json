@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "589cf0599a907c046ae7736105a00bc9824bb69e03904b07d18ce64cf557b082",
+  "created": "2026-12-27T01:21:38Z",
+  "graph_commit": "724316ece03ccdce81599516856ffb96a24f9d39",
+  "id": "01MATHDH6GXA1AQ2DWDTFJHTNY",
+  "node_id": "flint-hills-series-converges",
+  "statement_hash": "b6d22a9d388d0ff0b6940ce86b9d748b324cedd5f2ca3b65339825eb18c417b7",
+  "target_id": "flint-hills-series-converges"
+}

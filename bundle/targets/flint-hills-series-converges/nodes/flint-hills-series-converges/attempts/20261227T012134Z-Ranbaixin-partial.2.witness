@@ -1,0 +1,12 @@
+import Mathlib
+
+-- hole: sparseTest
+
+theorem witness : (∃ g : ℕ → ℝ, (∀ d : ℕ, 0 < d → ∀ᶠ n : ℕ in Filter.atTop,
+        ((n : ℝ) + 1) * g n ^ 2 < 1 →
+        1 ≤ (((n+d : ℕ) : ℝ) + 1) * g (n+d)^2) ) := by
+  refine ⟨fun _ => 1, ?_⟩
+  intro d _
+  filter_upwards with n _
+  simp
+  positivity

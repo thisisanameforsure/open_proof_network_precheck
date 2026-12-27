@@ -1,0 +1,36 @@
+-- hole: sparseTest
+-- proof:
+by
+  intro g gap
+  constructor
+  · intro hall S _
+    exact hall.indicator S
+  intro test
+  let S : Set ℕ := {n | ((n : ℝ) + 1) * g n ^ 2 < 1}
+  let f := fun n : ℕ => 1 / (((n : ℝ)+1)^3 * g n ^ 2)
+  have hx : Summable (S.indicator f) := by
+    apply test
+    intro d hd
+    filter_upwards [gap d hd] with n hn
+    exact fun h => not_lt.mpr (hn h)
+  have hy : Summable (fun n : ℕ => 1 / (((n : ℝ) + 1)^2)) := by
+    simpa using (summable_nat_add_iff 1).mpr
+      (Real.summable_one_div_nat_pow.mpr (show 1 < 2 by decide))
+  have ht : Summable (fun n => f n - S.indicator f n) := by
+    apply Summable.of_nonneg_of_le _ _ hy
+    · intro n
+      by_cases h : n ∈ S
+      · simp [h]
+      · rw [Set.indicator_of_notMem h,sub_zero]
+        dsimp [f]
+        positivity
+    · intro n
+      by_cases h : n ∈ S
+      · rw [Set.indicator_of_mem h,sub_self]
+        positivity
+      rw [Set.indicator_of_notMem h,sub_zero]
+      apply one_div_le_one_div_of_le (by positivity)
+      have hn : 1 ≤ ((n : ℝ)+1) * g n ^ 2 := not_lt.mp h
+      rw [pow_succ _ 2, mul_assoc]
+      exact le_mul_of_one_le_right (by positivity) hn
+  simpa only [sub_add_cancel] using ht.add hx

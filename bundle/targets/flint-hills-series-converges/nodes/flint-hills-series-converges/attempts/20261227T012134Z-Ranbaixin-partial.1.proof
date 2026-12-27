@@ -1,0 +1,37 @@
+-- hole: separation
+-- proof:
+by
+  intro d hd
+  have hn : Real.sin (d : ℝ) ≠ 0 := by
+    intro h
+    obtain ⟨z, hz⟩ := Real.sin_eq_zero_iff.mp h
+    have hnz : z ≠ 0 := by
+      rintro rfl
+      have : (0 : ℝ) = (d : ℝ) := by simpa only [Int.cast_zero, zero_mul] using hz
+      exact (by exact_mod_cast hd : (0:ℝ) < d).ne this
+    apply irrational_pi.ne_rat ((d : ℚ) / z)
+    push_cast
+    exact (eq_div_iff (by exact_mod_cast hnz : (z : ℝ) ≠ 0)).mpr (by rwa [mul_comm])
+  have hp : 0 < Real.sin (d : ℝ) ^ 2 := sq_pos_of_ne_zero hn
+  obtain ⟨K,hK⟩ := exists_nat_gt (4 / Real.sin (d : ℝ)^2)
+  refine Filter.eventually_atTop.mpr ⟨K, ?_⟩
+  intro n hnk he
+  by_contra! ho
+  let x : ℝ := n + 1
+  let y : ℝ := ((n+d : ℕ) : ℝ) + 1
+  have hxy : x ≤ y := by dsimp [x,y]; push_cast; linarith
+  have hs : Real.sin (d : ℝ)^2 ≤ 2 * (Real.sin x ^ 2 + Real.sin y ^ 2) := by
+    have ht : (d : ℝ) = y - x := by dsimp [x,y]; push_cast; ring
+    rw [ht, Real.sin_sub]
+    have h1 := mul_le_mul_of_nonneg_left (Real.cos_sq_le_one x) (sq_nonneg (Real.sin y))
+    have h2 := mul_le_mul_of_nonneg_right (Real.cos_sq_le_one y) (sq_nonneg (Real.sin x))
+    nlinarith [sq_nonneg (Real.sin y * Real.cos x + Real.cos y * Real.sin x)]
+  have hx : 4 / Real.sin (d : ℝ)^2 < x := by
+    apply lt_of_lt_of_le hK
+    dsimp [x]
+    exact le_trans (by exact_mod_cast hnk : (K:ℝ) ≤ n) (by linarith)
+  have h3 := mul_le_mul_of_nonneg_left hs (by dsimp [x]; positivity : 0 ≤ x)
+  have h4 := mul_le_mul_of_nonneg_right hxy (sq_nonneg (Real.sin y))
+  change x * Real.sin x ^ 2 < 1 at he
+  change y * Real.sin y ^ 2 < 1 at ho
+  linarith [(div_lt_iff₀ hp).mp hx]
