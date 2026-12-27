@@ -1,0 +1,36 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Set MeasureTheory
+open Erdos120
+
+-- hole: gappedCase
+
+theorem witness : (∃ A : Set ℝ,
+    (A.Infinite ∧ (∃ M : ℝ, ∀ z ∈ A, |z| ≤ M) ∧
+      ∃ L : ℝ, 0 < L ∧ (∀ x ∈ A, ∀ y ∈ A, x < y →
+        ∃ u v : ℝ, x ≤ u ∧ u < v ∧ v ≤ y ∧ y - x ≤ L * (v-u) ∧
+          ∀ z : ℝ, u < z → z < v → z ∉ A))) := by
+  let q : ℝ := 1/2
+  have h0 : 0 < q := by norm_num [q]
+  have h1 : q < 1 := by norm_num [q]
+  let A := range (fun n : ℕ => q^n)
+  have ha : ∀ t ∈ A, 0 < t := by
+    rintro _ ⟨n,rfl⟩
+    exact pow_pos h0 n
+  have hh : ∀ a ∈ A, ∀ b ∈ A, a < b → a ≤ b/2 := by
+    rintro _ ⟨m,rfl⟩ _ ⟨n,rfl⟩ h
+    have hmn : n < m := lt_of_not_ge fun hle => h.not_ge (pow_le_pow_of_le_one h0.le h1.le hle)
+    have hpow : q^m ≤ q^(n+1) := pow_le_pow_of_le_one h0.le h1.le hmn
+    rw [pow_succ] at hpow
+    exact hpow.trans_eq (by change q^n * (1/2) = _; ring)
+  refine ⟨A, infinite_range_of_injective (pow_right_injective₀ h0 h1.ne), ⟨1,?_⟩, 2, by norm_num,?_⟩
+  · rintro _ ⟨n,rfl⟩
+    rw [abs_of_pos (pow_pos h0 n)]
+    exact pow_le_one₀ h0.le h1.le
+  · intro x hx y hy hxy
+    refine ⟨y/2,y,hh x hx y hy hxy,by linarith [ha y hy],le_rfl,by linarith [ha x hx],?_⟩
+    exact fun z hz hzy hzA => hz.not_ge (hh z hzA y hy hzy)

@@ -1,0 +1,23 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Set MeasureTheory
+open Erdos120
+
+-- hole: controlledChains
+
+theorem witness : (∃ (A : ℕ → Set ℝ) (P Q : ℕ → ℝ → ℝ → ℝ) (ε : ℝ),
+    (0 < ε ∧ (∀ i : ℕ, ∀ K : ℝ, 0 < K →
+      ∃ (x : ℕ → ℝ) (m : ℕ) (δ : ℝ), 0 < δ ∧
+        (∀ j ≤ m, x j ∈ A i) ∧ (∀ j < m, P i (x (j+1)) (x j) ≤ δ) ∧
+        K * δ < Q i (x m) (x 0)))) := by
+  refine ⟨fun _ => univ,fun _ x y => |x-y|,fun _ x y => |x-y|,1,zero_lt_one,?_⟩
+  intro _ K _
+  obtain ⟨m,hm⟩ := exists_nat_gt K
+  refine ⟨fun j => j,m,1,zero_lt_one,fun _ _ => mem_univ _,?_,?_⟩
+  · intro j _
+    simp
+  · simpa using hm

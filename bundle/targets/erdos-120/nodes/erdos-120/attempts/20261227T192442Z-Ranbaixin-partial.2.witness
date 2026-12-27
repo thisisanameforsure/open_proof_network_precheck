@@ -1,0 +1,35 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Set MeasureTheory
+open Erdos120
+
+-- hole: proportionalGaps
+
+theorem witness : (∃ (A : Set ℝ) (K L x y : ℝ),
+    (0 < K ∧ K < L ∧ (∀ (a : ℕ → ℝ) (m : ℕ) (δ : ℝ), 0 < δ →
+      (∀ j ≤ m, a j ∈ A) → (∀ j < m, |a (j+1) - a j| ≤ δ) →
+      |a m - a 0| ≤ K * δ)) ∧ x ∈ A ∧ y ∈ A ∧ x < y) := by
+  refine ⟨{0,1},1,2,0,1,⟨by norm_num,by norm_num,?_⟩,by simp,by simp,by norm_num⟩
+  intro a m δ hd ha hstep
+  have h : ∀ j ≤ m, a j = 0 ∨ a j = 1 := by
+    intro j hj
+    simpa using ha j hj
+  by_cases hδ : 1 ≤ δ
+  · rcases h m le_rfl with hm | hm <;> rcases h 0 m.zero_le with h0 | h0 <;>
+      rw [hm,h0] <;> norm_num <;> linarith
+  · have he : ∀ j ≤ m, a j = a 0 := by
+      intro j
+      induction j with
+      | zero => intro _; rfl
+      | succ j ih =>
+        intro hj
+        apply Eq.trans _ (ih (by omega))
+        have H := hstep j hj
+        rcases h (j+1) hj with h1|h1 <;> rcases h j (by omega) with h2|h2 <;>
+          rw [h1,h2] at H ⊢ <;> norm_num at H ⊢ <;> linarith
+    rw [he m le_rfl]
+    simp [hd.le]
