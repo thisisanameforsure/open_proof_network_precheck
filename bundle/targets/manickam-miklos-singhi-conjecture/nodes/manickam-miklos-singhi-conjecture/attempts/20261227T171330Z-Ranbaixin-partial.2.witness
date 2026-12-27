@@ -1,0 +1,19 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Finset
+open ManickamMiklosSinghiConjecture
+
+-- hole: disjointSurplus
+
+theorem witness : (∃ (n k : ℕ) (G : Finset (Finset (Fin n))), 1 ≤ k ∧ 2*k ≤ n ∧
+    G ⊆ (univ : Finset (Fin n)).powersetCard k ∧
+    (∀ S ∈ (univ : Finset (Fin n)).powersetCard k, S ∉ G →
+      (n-k-1).choose (k-1) ≤ (G.filter (fun T => Disjoint S T)).card)) := by
+  refine ⟨2, 1, (univ : Finset (Fin 2)).powersetCard 1, le_rfl, le_rfl, Subset.rfl, ?_⟩
+  exact fun _ h h' => (h' h).elim

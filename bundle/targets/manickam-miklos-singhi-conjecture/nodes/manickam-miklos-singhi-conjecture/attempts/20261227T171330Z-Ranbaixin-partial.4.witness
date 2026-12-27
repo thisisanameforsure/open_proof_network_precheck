@@ -1,0 +1,15 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.CombinatoricsSimpleGraphClique
+import Defs.CombinatoricsSimpleGraphColoringVertex
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Finset
+open ManickamMiklosSinghiConjecture
+
+-- hole: middleStrip
+
+theorem witness : (∃ (n k : ℕ) (x : Fin n → ℝ), 3 ≤ k ∧ 4*k < n ∧ n < 5*k ∧ ∑ i, x i = 0) := by
+  exact ⟨13, 3, fun _ => 0, le_rfl, by decide, by decide, by simp⟩

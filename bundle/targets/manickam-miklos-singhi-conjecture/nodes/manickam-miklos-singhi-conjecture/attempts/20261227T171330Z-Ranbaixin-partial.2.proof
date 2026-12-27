@@ -1,0 +1,49 @@
+-- hole: disjointSurplus
+-- proof:
+by
+  intro n k G hk hn hG hext
+  let U := (univ : Finset (Fin n)).powersetCard k
+  let f : Finset (Fin n) → ℕ := fun S => (G.filter (fun T => Disjoint S T)).card
+  have hsub : G ⊆ U := hG
+  have hcol : ∀ T ∈ G, (U.filter (fun S => Disjoint S T)).card = (n-k).choose k := by
+    intro T ht
+    have ht' : T.card = k := (mem_powersetCard.mp (hsub ht)).2
+    have eq : U.filter (fun S => Disjoint S T) = Tᶜ.powersetCard k := by
+      ext S
+      simp [U, mem_powersetCard, subset_compl_iff_disjoint_right, and_comm]
+    rw [eq, card_powersetCard, card_compl, ht', Fintype.card_fin]
+  have total : (∑ S ∈ U, f S) = G.card * (n-k).choose k := by
+    calc
+      _ = ∑ S ∈ U, ∑ T ∈ G, if Disjoint S T then (1 : ℕ) else 0 := by
+        simp [f, sum_boole]
+      _ = ∑ T ∈ G, ∑ S ∈ U, if Disjoint S T then (1 : ℕ) else 0 := sum_comm
+      _ = ∑ _T ∈ G, (n-k).choose k := by
+        refine sum_congr rfl ?_
+        intro T ht
+        simpa only [sum_boole, Nat.cast_id] using
+          (show (U.filter (fun S => Disjoint S T)).card = (n-k).choose k from hcol T ht)
+      _ = _ := by rw [sum_const, smul_eq_mul]
+  let c := (n-k-1).choose (k-1)
+  let d := (n-k).choose k
+  have recid : (n-k)*c = d*k := by
+    have h := Nat.add_one_mul_choose_eq (n-k-1) (k-1)
+    rw [Nat.sub_add_cancel (show 1 ≤ n-k by omega), Nat.sub_add_cancel hk] at h
+    exact h
+  have hlow : (U \ G).card * c ≤ ∑ S ∈ U \ G, f S := by
+    rw [← smul_eq_mul, ← sum_const]
+    exact sum_le_sum fun S h => hext S (mem_sdiff.mp h).1 (mem_sdiff.mp h).2
+  have joined : (U \ G).card * c + ∑ S ∈ G, f S ≤ G.card * d := by
+    rw [show G.card * d = ∑ S ∈ U, f S from total.symm, ← sum_sdiff hsub]
+    exact Nat.add_le_add_right hlow _
+  have chunks : (U \ G).card + G.card = n.choose k := by
+    rw [card_sdiff_add_card_eq_card hsub]
+    simp [U, card_powersetCard]
+  change k * n.choose k * d + (n-k) * (∑ S ∈ G, f S) ≤ n * G.card * d
+  calc
+    _ = (U \ G).card * ((n-k)*c) + (n-k)*(∑ S ∈ G, f S) + k*G.card*d := by
+      rw [recid, ← chunks]
+      ring
+    _ = (n-k) * ((U \ G).card*c + (∑ S ∈ G, f S)) + k*G.card*d := by ring
+    _ ≤ (n-k) * (G.card*d) + k*G.card*d := Nat.add_le_add_right (Nat.mul_le_mul_left _ joined) _
+    _ = (n-k+k) * G.card*d := by ring
+    _ = _ := by rw [Nat.sub_add_cancel (show k ≤ n by omega)]
