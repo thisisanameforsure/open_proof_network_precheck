@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "59d6071bb13a56a5360b4320d10c9297a42f1548cbbf03a4e570e94f08dd7d62",
+  "created": "2026-12-27T18:12:21Z",
+  "graph_commit": "723ac4f81d297f7be59c59faf8a05b002caac992",
+  "id": "01MAWB86W82B10J80D07DYNDXM",
+  "node_id": "oeis-100800-conjecture",
+  "statement_hash": "386d55044ee24fede22e568d9d399d5facea69ed65380dc435c109f70f4c1848",
+  "target_id": "oeis-100800-conjecture"
+}
