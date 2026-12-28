@@ -1,0 +1,1063 @@
+-- hole: planeResidues
+-- Incidence counts, residue recovery, concentration at cap four.
+-- Compare the Plasma AI lead projective_plane_bounded_blocking/identities
+-- for background on dual recovery and necessary congruences.
+private theorem epBoole {A : Type} [Fintype A] (R : Type) [CommSemiring R]
+    (S : Set A) (c : R) :
+    (∑ a : A, S.indicator (fun _ => c) a) = (S.ncard : R) * c := by
+  classical
+  rw [← Set.fintypeCard_eq_ncard, Fintype.card_subtype (· ∈ S), ← nsmul_eq_mul,
+    ← Finset.sum_const, Finset.sum_filter]
+  simp only [Set.indicator_apply]
+
+private theorem epPair {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {R : Type} [CommSemiring R] (p a : P) [Decidable (a = p)] (c : R) :
+    (∑ l : L, ({l : L | p ∈ l ∧ a ∈ l} : Set L).indicator (fun _ => c) l) =
+      c + if a = p then (ProjectivePlane.order P L : R) * c else 0 := by
+  by_cases h : a = p
+  · rw [if_pos h]
+    subst a
+    simp only [and_self, epBoole]
+    have e : ({l : L | p ∈ l} : Set L).ncard = ProjectivePlane.order P L + 1 :=
+      ProjectivePlane.lineCount_eq L p
+    rw [e]
+    push_cast
+    ring
+  · obtain ⟨l, hl, hu⟩ := HasLines.existsUnique_line P L p a (Ne.symm h)
+    rw [if_neg h, add_zero, Fintype.sum_eq_single l]
+    · exact Set.indicator_of_mem (show l ∈ ({l : L | p ∈ l ∧ a ∈ l} : Set L) from hl) (fun _ => c)
+    · intro l' hh
+      apply Set.indicator_of_notMem
+      exact fun hz => hh (hu l' hz)
+
+private theorem epBack {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {R : Type} [CommSemiring R] (v : P → R) (p : P) :
+    (∑ l : L, ({l : L | p ∈ l} : Set L).indicator
+      (fun l => ∑ a : P, ({a : P | a ∈ l} : Set P).indicator v a) l) =
+      (∑ a : P, v a) + (ProjectivePlane.order P L : R) * v p := by
+  classical
+  calc
+    _ = ∑ l : L, ∑ a : P, ({l : L | p ∈ l ∧ a ∈ l} : Set L).indicator
+        (fun _ => v a) l := by
+      refine Finset.sum_congr rfl fun l _ => ?_
+      by_cases h : p ∈ l <;> simp [Set.indicator_apply, h]
+    _ = _ := by
+      rw [Finset.sum_comm]
+      simp only [epPair, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+
+private theorem epAcross {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {R : Type} [CommSemiring R] (w : L → R) (l : L) :
+    (∑ p : P, ({p : P | p ∈ l} : Set P).indicator
+      (fun p => ∑ k : L, ({k : L | p ∈ k} : Set L).indicator w k) p) =
+      (∑ k : L, w k) + (ProjectivePlane.order P L : R) * w l := by
+  have h := epBack (P := Dual L) (L := Dual P) (R := R) w l
+  rw [ProjectivePlane.Dual.order] at h
+  exact h
+
+private theorem epLoad {P L : Type} [Membership P L] [Fintype P]
+    (R : Type) [CommSemiring R] (S : Set P) (l : L) :
+    (∑ a : P, ({a : P | a ∈ l} : Set P).indicator (S.indicator (fun _ => (1 : R))) a) =
+      ((S ∩ {p : P | p ∈ l}).ncard : R) := by
+  classical
+  rw [← mul_one (((S ∩ {p : P | p ∈ l}).ncard : R)), ← epBoole]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  by_cases h : p ∈ l <;> simp [Set.indicator_apply, h]
+
+private theorem epPencil {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (R : Type) [CommSemiring R] (S : Set P) (p : P) :
+    (∑ l : L, ({l : L | p ∈ l} : Set L).indicator
+      (fun l => ((S ∩ {a : P | a ∈ l}).ncard : R)) l) =
+      (S.ncard : R) + (ProjectivePlane.order P L : R) * S.indicator (fun _ => 1) p := by
+  have h := epBack (L := L) (S.indicator (fun _ => (1 : R))) p
+  simp only [epLoad, epBoole, mul_one] at h
+  exact h
+
+private theorem epSwap {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    {R : Type} [CommSemiring R] (S : Set P) (w : L → R) :
+    (∑ l : L, ((S ∩ {p : P | p ∈ l}).ncard : R) * w l) =
+      ∑ p : P, S.indicator
+        (fun p => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l) p := by
+  classical
+  simp_rw [← epLoad R S, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  by_cases h : p ∈ S
+  · rw [Set.indicator_of_mem h]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    by_cases k : p ∈ l <;> simp [h, k]
+  · simp [Set.indicator_apply, h]
+
+private theorem epFirst {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (R : Type) [CommSemiring R] (S : Set P) :
+    (∑ l : L, ((S ∩ {p : P | p ∈ l}).ncard : R)) =
+      ((ProjectivePlane.order P L : R) + 1) * S.ncard := by
+  have e (p : P) : ({l : L | p ∈ l} : Set L).ncard = ProjectivePlane.order P L + 1 :=
+    ProjectivePlane.lineCount_eq L p
+  have h := epSwap S (fun _ : L => (1 : R))
+  simp only [mul_one, epBoole, e, Nat.cast_add, Nat.cast_one] at h
+  exact h.trans (mul_comm _ _)
+
+private theorem epSecond {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (R : Type) [CommSemiring R] (S : Set P) :
+    (∑ l : L, ((S ∩ {p : P | p ∈ l}).ncard : R) ^ 2) =
+      (S.ncard : R) ^ 2 + (ProjectivePlane.order P L : R) * S.ncard := by
+  simp only [sq]
+  rw [epSwap S (fun l : L => ((S ∩ {p : P | p ∈ l}).ncard : R))]
+  calc
+    _ = ∑ p : P, S.indicator (fun _ => (S.ncard : R) + ProjectivePlane.order P L) p := by
+      refine Finset.sum_congr rfl fun p _ => ?_
+      by_cases h : p ∈ S
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem h, epPencil,
+          Set.indicator_of_mem h, mul_one]
+      · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h]
+    _ = _ := by rw [epBoole]; ring
+private theorem epLift (m u : ℕ) (hu : u < m) (a : ℕ) :
+    ∃ e : ℕ, (u + m*a + 1)^2 + (m+1) + u*(m-u) =
+      (m+2)*(u + m*a + 1) + 2*m*e ∧ (e = 0 ↔ u + m*a ≤ m) ∧ (e ≤ 1 ↔ u + m*a ≤ m+1) := by
+  induction a with
+  | zero =>
+    refine ⟨0, ?_, by simp; omega⟩
+    have h := congrArg (u * ·) (Nat.sub_add_cancel hu.le)
+    nlinarith only [h]
+  | succ a ih =>
+    obtain ⟨e, he, hz, _⟩ := ih
+    refine ⟨e + (u + m*a), ?_, ?_⟩
+    · rw [Nat.mul_succ]
+      nlinarith only [he]
+    · rw [Nat.mul_succ]
+      omega
+
+private theorem epLine (m : ℕ) (hm : 0 < m) (r : ℕ) :
+    let u := (r + (m - 1)) % m
+    ∃ e : ℕ, r^2 + (m+1) + u*(m-u) = (m+2)*r + 2*m*e ∧
+      (e = 0 ↔ 1 ≤ r ∧ r ≤ m+1) ∧ (e ≤ 1 ↔ r ≤ m+2) := by
+  dsimp only
+  cases r with
+  | zero =>
+    rw [zero_add, Nat.mod_eq_of_lt (show m-1 < m by omega)]
+    refine ⟨1, ?_, by simp⟩
+    rw [show m - (m - 1) = 1 by omega]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      mul_zero, mul_one, zero_add]
+    omega
+  | succ r =>
+    rw [show r.succ + (m-1) = r + m by omega, Nat.add_mod_right]
+    obtain ⟨e, he, hz, ho⟩ := epLift m (r % m) (Nat.mod_lt r hm) (r / m)
+    rw [Nat.mod_add_div] at he hz ho
+    exact ⟨e, he, by omega⟩
+private theorem epBadSum {L : Type} [Fintype L] (r e : L → ℕ) (m : ℕ)
+    (he : ∀ l : L, (e l = 0 ↔ 1 ≤ r l ∧ r l ≤ m+1) ∧ (e l ≤ 1 ↔ r l ≤ m+2)) :
+    let b := ({l : L | r l = 0 ∨ m+1 < r l} : Set L).ncard
+    b ≤ (∑ l : L, e l) ∧
+    ((∑ l : L, e l) = 0 ↔ ∀ l : L, 1 ≤ r l ∧ r l ≤ m+1) ∧
+    ((∑ l : L, e l) = b ↔ ∀ l : L, r l ≤ m+2) := by
+  classical
+  let B : Set L := {l | r l = 0 ∨ m+1 < r l}
+  let f := B.indicator (fun _ => (1 : ℕ))
+  have hb : B.ncard = ∑ l : L, f l := by
+    simp [f, epBoole]
+  have h (l : L) : f l ≤ e l ∧ (e l = f l ↔ r l ≤ m+2) := by
+    have := he l
+    dsimp [f, B]
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq]
+    split <;> omega
+  have hl : ∀ l ∈ (Finset.univ : Finset L), f l ≤ e l := fun l _ => (h l).1
+  change B.ncard ≤ _ ∧ _ ∧ (_ = B.ncard ↔ _)
+  rw [hb]
+  refine ⟨Finset.sum_le_sum hl, ?_, ?_⟩
+  · rw [Finset.sum_eq_zero_iff_of_nonneg (fun l _ => Nat.zero_le (e l))]
+    simp only [Finset.mem_univ, forall_const, fun l => (he l).1]
+  · rw [eq_comm, Finset.sum_eq_sum_iff_of_le hl]
+    simp only [Finset.mem_univ, forall_const, fun l => (h l).2.symm, eq_comm]
+
+private theorem epEnergy {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (m : ℕ) (hm : 0 < m) (S : Set P) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let t := fun l : L => (r l + (m-1)) % m
+    let v := ({l : L | r l = 0 ∨ m+1 < r l} : Set L).ncard
+    ∃ e : ℕ, b^2 + (m+1)*(q^2+q+1) + (∑ l : L, t l * (m-t l)) =
+      ((m+1)*(q+1)+1)*b + 2*m*e ∧ v ≤ e ∧
+      (e = 0 ↔ ∀ l : L, 1 ≤ r l ∧ r l ≤ m+1) ∧
+      (e = v ↔ ∀ l : L, r l ≤ m+2) := by
+  intro q b r t v
+  choose e he h0 using fun l : L => epLine m hm (r l)
+  refine ⟨∑ l : L, e l, ?_, epBadSum r e m h0⟩
+  have hd : (∑ l : L, (r l ^ 2 + (m+1) + t l * (m - t l))) =
+      ∑ l : L, ((m+2)*r l + 2*m*e l) :=
+    Finset.sum_congr rfl fun l _ => he l
+  have h1 : (∑ l : L, r l) = (q+1)*b := epFirst (L := L) ℕ S
+  have h2 : (∑ l : L, r l ^ 2) = b^2 + q*b := epSecond (L := L) ℕ S
+  have h3 : Fintype.card L = q^2+q+1 := ProjectivePlane.card_lines P L
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, h2,
+    Finset.sum_const, Finset.card_univ, h3, smul_eq_mul, Finset.sum_add_distrib,
+    ← Finset.mul_sum,
+    ← Finset.mul_sum, h1] at hd
+  nlinarith only [hd]
+
+
+private theorem epCriterion {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (m : ℕ) (hm : 0 < m) (S : Set P) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let t := fun l : L => (r l + (m-1)) % m
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ m+1) ↔
+      b^2 + (m+1)*(q^2+q+1) + (∑ l : L, t l * (m-t l)) =
+        ((m+1)*(q+1)+1)*b := by
+  intro q b r t
+  obtain ⟨e, he, _, hz, _⟩ := epEnergy (L := L) m hm S
+  rw [← hz, he, Nat.add_eq_left]
+  simp [hm.ne']
+
+private theorem epFour {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) →
+      b^2 + 4*(q^2+q+1) + 2*D.ncard = (4*(q+1)+1)*b ∧ D.ncard ≤ 3*q+1 := by
+  intro q b r D h
+  have hs (l : L) :
+      (r l + (3-1)) % 3 * (3 - (r l + (3-1)) % 3) = D.indicator (fun _ => 2) l := by
+    have he := h l
+    have ht : r l = 1 ∨ r l = 2 ∨ r l = 3 ∨ r l = 4 := by omega
+    rcases ht with ht | ht | ht | ht <;> norm_num [D, Set.indicator_apply, ht]
+  have he : b^2 + 4*(q^2+q+1) +
+      (∑ l : L, (r l + (3-1)) % 3 * (3 - (r l + (3-1)) % 3)) = (4*(q+1)+1)*b :=
+    (epCriterion (L := L) 3 (by decide) S).mp h
+  simp only [hs, epBoole, Nat.cast_id] at he
+  rw [mul_comm D.ncard] at he
+  refine ⟨he, ?_⟩
+  zify at he ⊢
+  nlinarith only [he, sq_nonneg (2*(b : ℤ) - (4*q+5))]
+
+private theorem epTangent {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) → ∃ l : L, r l = 1 := by
+  intro r h
+  by_contra! hn
+  let q := ProjectivePlane.order P L
+  let b := S.ncard
+  have hv : ∀ l ∈ (Finset.univ : Finset L), r l ^ 2 + 8 ≤ 6*r l := by
+    intro l _
+    have hl := h l
+    have hu := hn l
+    have ht : r l = 2 ∨ r l = 3 ∨ r l = 4 := by omega
+    rcases ht with ht | ht | ht <;> norm_num [ht]
+  have hp := Finset.sum_le_sum hv
+  have h1 : (∑ l : L, r l) = (q+1)*b := epFirst (L := L) ℕ S
+  have h2 : (∑ l : L, r l ^ 2) = b^2 + q*b := epSecond (L := L) ℕ S
+  have h3 : Fintype.card L = q^2+q+1 := ProjectivePlane.card_lines P L
+  rw [Finset.sum_add_distrib, h2, Finset.sum_const, Finset.card_univ,
+      h3, smul_eq_mul, ← Finset.mul_sum, h1] at hp
+  change 5 ≤ q at hq
+  zify at hp hq
+  nlinarith only [hp, hq, sq_nonneg (2*(b : ℤ) - (5*q+6)), sq_nonneg ((q : ℤ) - 5)]
+private theorem epCharges {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (u : ℕ) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let w := fun l : L => (u * (r l + 2)) % 3
+    let y := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+    ∀ p : P, y p % 3 = (u * (S.ncard + q * S.indicator (fun _ => 1) p + (q+1)*2)) % 3 := by
+  intro q r w y p
+  let A := ({l : L | p ∈ l} : Set L)
+  have hx : y p ≡ ∑ l : L, u * (A.indicator r l + A.indicator (fun _ => 2) l) [MOD 3] := by
+    refine Nat.ModEq.sum fun l _ => ?_
+    by_cases hl : l ∈ A
+    · change A.indicator w l ≡ _ [MOD 3]
+      rw [Set.indicator_of_mem hl, Set.indicator_of_mem hl, Set.indicator_of_mem hl]
+      exact Nat.mod_mod _ 3
+    · change A.indicator w l ≡ _ [MOD 3]
+      simp [hl, Nat.ModEq]
+  have hp : (∑ l : L, A.indicator r l) =
+      S.ncard + q * S.indicator (fun _ => 1) p := epPencil ℕ S p (L := L)
+  have ha : A.ncard = q+1 := ProjectivePlane.lineCount_eq L p
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, hp, epBoole, ha] at hx
+  exact hx
+
+private theorem epLower {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (w : L → ℕ) (l : L) (c t : ℕ) :
+    let q := ProjectivePlane.order P L
+    let r := (S ∩ {p : P | p ∈ l}).ncard
+    let y := fun p : P => ∑ m : L, ({j : L | p ∈ j} : Set L).indicator w m
+    (∀ p : P, p ∈ l → c ≤ y p + t * S.indicator (fun _ => 1) p) →
+    c*(q+1) ≤ (∑ m : L, w m) + q*w l + t*r := by
+  intro q r y hy
+  let A := ({p : P | p ∈ l} : Set P)
+  have hw : (∑ p : P, A.indicator y p) = (∑ m : L, w m) + q*w l :=
+    epAcross (P := P) w l
+  have ha : A.ncard = q+1 := ProjectivePlane.pointCount_eq P l
+  have hs : (∑ p : P, A.indicator (S.indicator (fun _ => 1)) p) = r := epLoad ℕ S l
+  have h : (∑ p : P, A.indicator (fun _ => c) p) ≤
+      ∑ p : P, (A.indicator y p + t * A.indicator (S.indicator (fun _ => 1)) p) := by
+    refine Finset.sum_le_sum fun p _ => ?_
+    by_cases hp : p ∈ A
+    · simp only [Set.indicator_of_mem hp]
+      exact hy p hp
+    · simp [hp]
+  rw [epBoole, ha, Nat.cast_id, mul_comm, Finset.sum_add_distrib, hw, ← Finset.mul_sum, hs] at h
+  exact h
+
+private theorem epIncident {P L : Type} [Membership P L] [Fintype L]
+    (w : L → ℕ) (l : L) (p : P) (hp : p ∈ l) :
+    w l ≤ ∑ m : L, ({j : L | p ∈ j} : Set L).indicator w m := by
+  let A := ({j : L | p ∈ j} : Set L)
+  calc
+    _ = A.indicator w l := (Set.indicator_of_mem (show l ∈ A from hp) w).symm
+    _ ≤ _ := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ l)
+
+private theorem epBudget {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (u : ℕ) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let w := fun l : L => (u * (r l + 2)) % 3
+    let e := (u * (S.ncard + (q+1)*2)) % 3
+    let W := ∑ l : L, w l
+    ∀ (l : L) (c t : ℕ), c ≤ w l + t →
+      (∀ z : ℕ, w l ≤ z → z % 3 = e → c ≤ z) →
+      c*(q+1) ≤ W + q*w l + t*r l := by
+  intro q r w e W l c t h0 h1
+  apply epLower S w l c t
+  intro p hp
+  have h := epIncident w l p hp
+  by_cases hs : p ∈ S
+  · rw [Set.indicator_of_mem hs, mul_one]
+    exact h0.trans (Nat.add_le_add_right h t)
+  · rw [Set.indicator_of_notMem hs, mul_zero, add_zero]
+    apply h1 _ h
+    have hx := epCharges (L := L) S u p
+    rw [Set.indicator_of_notMem hs, mul_zero, add_zero] at hx
+    exact hx
+
+private theorem epTriple {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (u : ℕ) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let w := fun l : L => (u * (r l + 2)) % 3
+    let e := (u * (S.ncard + (q+1)*2)) % 3
+    let W := ∑ l : L, w l
+    (e = 0 → ∀ l : L, w l = 1 → 2*q+3 ≤ W + 2*r l) ∧
+    (e = 1 → ∀ l : L, w l = 2 → 2*q+4 ≤ W + 2*r l) ∧
+    (e = 2 → ∀ l : L, w l = 0 → r l = 1 → 2*q ≤ W) := by
+  intro q r w e W
+  have hb : ∀ (l : L) (c t : ℕ), c ≤ w l + t →
+      (∀ z : ℕ, w l ≤ z → z % 3 = e → c ≤ z) →
+      c*(q+1) ≤ W + q*w l + t*r l := epBudget S u
+  refine ⟨?_, ?_, ?_⟩
+  · intro he l hl
+    have h := hb l 3 2 (by omega) (by intros; omega)
+    rw [hl, mul_one] at h
+    omega
+  · intro he l hl
+    have h := hb l 4 2 (by omega) (by intros; omega)
+    rw [hl] at h
+    omega
+  · intro he l hl hr
+    have h := hb l 2 2 (by omega) (by intros; omega)
+    rw [hl, hr, mul_zero] at h
+    omega
+private theorem epSpecies {L : Type} [Fintype L] (r : L → ℕ)
+    (hr : ∀ l : L, 1 ≤ r l ∧ r l ≤ 4) :
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    let A := {l : L | r l = 2}
+    let B := {l : L | r l = 3}
+    D.ncard = A.ncard + B.ncard ∧
+    (∑ l : L, (1 * (r l + 2)) % 3) = A.ncard + 2*B.ncard ∧
+    (∑ l : L, (2 * (r l + 2)) % 3) = 2*A.ncard + B.ncard := by
+  intro D A B
+  have hs (l : L) :
+      (1 * (r l + 2)) % 3 =
+        A.indicator (fun _ => 1) l + B.indicator (fun _ => 2) l ∧
+      (2 * (r l + 2)) % 3 =
+        A.indicator (fun _ => 2) l + B.indicator (fun _ => 1) l := by
+    have h := hr l
+    have ht : r l = 1 ∨ r l = 2 ∨ r l = 3 ∨ r l = 4 := by omega
+    rcases ht with ht | ht | ht | ht <;> norm_num [A, B, Set.indicator_apply, ht]
+  refine ⟨?_, ?_, ?_⟩
+  · have hu : D = A ∪ B := rfl
+    rw [hu, Set.ncard_union_eq]
+    exact Set.disjoint_left.mpr (fun l (h : r l = 2) (k : r l = 3) => by omega)
+  · simp only [fun l => (hs l).1, Finset.sum_add_distrib, epBoole, Nat.cast_id, mul_one,
+      mul_comm B.ncard]
+  · simp only [fun l => (hs l).2, Finset.sum_add_distrib, epBoole, Nat.cast_id, mul_one,
+      mul_comm A.ncard]
+
+private theorem epBalance (q x y j : ℕ) (hq : 5 ≤ q)
+    (hj : j ≤ 2)
+    (h0 : j = 0 →
+      (0 < x → 2*q ≤ x + 2*y + 1) ∧ (0 < y → 2*q ≤ 2*x + y + 3))
+    (h1 : j = 1 →
+      (0 < y → 2*q ≤ x + 2*y + 2) ∧ 2*q ≤ 2*x + y)
+    (h2 : j = 2 →
+      (0 < x → 2*q ≤ 2*x + y) ∧ 2*q ≤ x + 2*y) :
+    (j = 0 → x+y = 0 ∨ 4*q ≤ 3*(x+y)+4) ∧
+    (0 < x → 0 < y → 4*q ≤ 3*(x+y)+4) ∧
+    (x+y = 0 ∨ q ≤ x+y) := by
+  rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+  · specialize h0 rfl
+    clear h1 h2
+    omega
+  · specialize h1 rfl
+    clear h0 h2
+    omega
+  · specialize h2 rfl
+    clear h0 h1
+    omega
+
+private theorem epMixed {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) →
+    ((S.ncard + (q+1)*2) % 3 = 0 → D.ncard = 0 ∨ 4*q ≤ 3*D.ncard+4) ∧
+    ((∃ l : L, r l = 2) → (∃ l : L, r l = 3) → 4*q ≤ 3*D.ncard+4) ∧
+    (D.ncard = 0 ∨ q ≤ D.ncard) := by
+  intro q r D hr
+  let A := {l : L | r l = 2}
+  let B := {l : L | r l = 3}
+  have hA : 0 < A.ncard ↔ ∃ l : L, r l = 2 := Set.ncard_pos
+  have hB : 0 < B.ncard ↔ ∃ l : L, r l = 3 := Set.ncard_pos
+  obtain ⟨hd, hu, hv⟩ := epSpecies r hr
+  obtain ⟨l, hl⟩ : ∃ l : L, r l = 1 := epTangent S hq hr
+  let j := (S.ncard + (q+1)*2) % 3
+  let i := (2 * (S.ncard + (q+1)*2)) % 3
+  let x := A.ncard
+  let y := B.ncard
+  have hi : (j = 0 → i = 0) ∧ (j = 1 → i = 2) ∧ (j = 2 → i = 1) := by
+    dsimp only [j, i]
+    omega
+  have hU :
+      (j = 0 → ∀ l : L, (1*(r l+2))%3 = 1 → 2*q+3 ≤ x+2*y+2*r l) ∧
+      (j = 1 → ∀ l : L, (1*(r l+2))%3 = 2 → 2*q+4 ≤ x+2*y+2*r l) ∧
+      (j = 2 → ∀ l : L, (1*(r l+2))%3 = 0 → r l = 1 → 2*q ≤ x+2*y) := by
+    dsimp only [x, y, A, B]
+    rw [← hu]
+    simpa only [one_mul] using epTriple (L := L) S 1
+  have hV :
+      (i = 0 → ∀ l : L, (2*(r l+2))%3 = 1 → 2*q+3 ≤ 2*x+y+2*r l) ∧
+      (i = 1 → ∀ l : L, (2*(r l+2))%3 = 2 → 2*q+4 ≤ 2*x+y+2*r l) ∧
+      (i = 2 → ∀ l : L, (2*(r l+2))%3 = 0 → r l = 1 → 2*q ≤ 2*x+y) := by
+    dsimp only [x, y, A, B]
+    rw [← hv]
+    exact epTriple (L := L) S 2
+  change D.ncard = x + y at hd
+  rw [hd, ← hA, ← hB]
+  apply epBalance q x y j hq (by dsimp [j]; omega)
+  · intro hj
+    constructor
+    · intro hx
+      obtain ⟨a, ha⟩ := hA.mp hx
+      have hh := hU.1 hj a (by rw [ha])
+      omega
+    · intro hy
+      obtain ⟨a, ha⟩ := hB.mp hy
+      have hh := hV.1 (hi.1 hj) a (by rw [ha])
+      omega
+  · intro hj
+    refine ⟨?_, hV.2.2 (hi.2.1 hj) l (by rw [hl]) hl⟩
+    intro hy
+    obtain ⟨a, ha⟩ := hB.mp hy
+    have hh := hU.2.1 hj a (by rw [ha])
+    omega
+  · intro hj
+    refine ⟨?_, hU.2.2 hj l (by rw [hl]) hl⟩
+    intro hx
+    obtain ⟨a, ha⟩ := hA.mp hx
+    have hh := hV.2.1 (hi.2.2 hj) a (by rw [ha])
+    omega
+
+private theorem epMass {P : Type} [Fintype P] (A : Set P) (v : P → ℕ)
+    (hv : ∀ p ∈ A, 1 ≤ v p) (a : P) (ha : a ∈ A) :
+    v a + A.ncard ≤ (∑ p : P, A.indicator v p) + 1 := by
+  classical
+  let U := A.indicator (fun _ => (1 : ℕ))
+  let V := A.indicator v
+  let T := (Finset.univ : Finset P).erase a
+  have h : (∑ p ∈ T, U p) ≤ ∑ p ∈ T, V p := by
+    refine Finset.sum_le_sum fun p _ => ?_
+    by_cases hp : p ∈ A
+    · simpa only [U, V, Set.indicator_of_mem hp] using hv p hp
+    · simp [U, V, hp]
+  have hu : (∑ p ∈ T, U p) + U a = ∑ p : P, U p :=
+    Finset.sum_erase_add _ _ (Finset.mem_univ a)
+  have hx : (∑ p ∈ T, V p) + V a = ∑ p : P, V p :=
+    Finset.sum_erase_add _ _ (Finset.mem_univ a)
+  have ha' : U a = 1 := Set.indicator_of_mem ha (fun _ => (1 : ℕ))
+  have hb' : V a = v a := Set.indicator_of_mem ha v
+  have hc : (∑ p : P, U p) = A.ncard := by simp [U, epBoole]
+  rw [ha', hc] at hu
+  rw [hb'] at hx
+  change v a + A.ncard ≤ (∑ p : P, V p) + 1
+  omega
+
+private theorem epDegree {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (D : Set L) :
+    let q := ProjectivePlane.order P L
+    let k := fun p : P => (D ∩ {l : L | p ∈ l}).ncard
+    let I := S.indicator (fun _ => 1 : P → ℕ)
+    (∀ p : P, 1 ≤ k p + I p) →
+    ∀ (p : P) (l : L), p ∈ l → l ∉ D →
+      k p + I p + q ≤ D.ncard + (S ∩ {p : P | p ∈ l}).ncard := by
+  intro q k I hc p l hp hl
+  let A := ({a : P | a ∈ l} : Set P)
+  have ha : A.ncard = q+1 := ProjectivePlane.pointCount_eq P l
+  have hs : (∑ a : P, A.indicator I a) = (S ∩ {p : P | p ∈ l}).ncard := epLoad ℕ S l
+  have hd : (∑ a : P, A.indicator k a) = D.ncard := by
+    have h := epPencil (P := Dual L) (L := Dual P) ℕ D l
+    rw [ProjectivePlane.Dual.order] at h
+    change (∑ a : P, A.indicator k a) = D.ncard + q*D.indicator (fun _ => 1) l at h
+    rw [Set.indicator_of_notMem hl, mul_zero, add_zero] at h
+    exact h
+  have hx : (∑ a : P, A.indicator (fun b => k b + I b) a) =
+      D.ncard + (S ∩ {p : P | p ∈ l}).ncard := by
+    rw [← hd, ← hs, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    by_cases h : a ∈ A <;> simp [h]
+  have h := epMass A (fun b => k b + I b) (fun a _ => hc a) p hp
+  rw [ha, hx] at h
+  omega
+
+
+private theorem epCover {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    let k := fun p : P => (D ∩ {l : L | p ∈ l}).ncard
+    let I := S.indicator (fun _ => 1 : P → ℕ)
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) →
+    ∀ p : P, k p = 0 → (S.ncard + q*I p + (q+1)*2) % 3 = 0 := by
+  intro q r D k I hr p hk
+  let w := fun l : L => (1 * (r l + 2)) % 3
+  let A := ({l : L | p ∈ l} : Set L)
+  have h : (∑ l : L, A.indicator w l) = 0 := by
+    refine Finset.sum_eq_zero fun l _ => ?_
+    by_cases hl : l ∈ A
+    · have hd : ¬(r l = 2 ∨ r l = 3) := by
+        intro he
+        have hm : l ∈ D ∩ A := ⟨he, hl⟩
+        exact Set.ncard_ne_zero_of_mem hm (Set.toFinite _) hk
+      have hv := hr l
+      rw [Set.indicator_of_mem hl]
+      dsimp [w]
+      omega
+    · exact Set.indicator_of_notMem hl _
+  have he : (∑ l : L, A.indicator w l) % 3 =
+      (1*(S.ncard + q*I p + (q+1)*2)) % 3 := epCharges (L := L) S 1 p
+  simpa only [h, one_mul] using he.symm
+
+
+private theorem epCentre (q b d j i : ℕ) (hq : 5 ≤ q) (hd : q ≤ d)
+    (hl : 3*d+4 < 4*q) (hj : j = 2 ∨ j = 3) (hi : i = 0 ∨ i = 1)
+    (he : b^2 + 4*(q^2+q+1) + 2*d = (4*(q+1)+1)*b) :
+    b + q*i ≠ (q+1)*j := by
+  intro h
+  have hb : b = 2*q+2 ∨ b = q+2 ∨ b = 3*q+3 ∨ b = 2*q+3 := by
+    rcases hj with rfl | rfl <;> rcases hi with rfl | rfl <;> omega
+  have hm : 5*q ≤ q*q := Nat.mul_le_mul_right q hq
+  rcases hb with rfl | rfl | rfl | rfl <;> nlinarith only [he, hm, hd, hq, hl]
+
+private theorem epUncovered {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    S.ncard^2 + 4*(q^2+q+1) + 2*D.ncard = (4*(q+1)+1)*S.ncard →
+    q ≤ D.ncard → 3*D.ncard + 4 < 4*q →
+    ¬ ((∃ l : L, r l = 2) ∧ ∃ l : L, r l = 3) →
+    ∀ p : P, ∃ l : L, p ∈ l ∧ l ∉ D := by
+  intro q r D he hd hl hm p
+  by_contra! hn
+  let A := {l : L | p ∈ l}
+  have ha : A.ncard = q+1 := ProjectivePlane.lineCount_eq L p
+  have hv : ∃ j : ℕ, (j = 2 ∨ j = 3) ∧ ∀ l ∈ A, r l = j := by
+    by_cases h2 : ∃ l : L, r l = 2
+    · refine ⟨2, Or.inl rfl, fun l h => ?_⟩
+      exact (show r l = 2 ∨ r l = 3 from hn l h).resolve_right
+        (fun h3 => hm ⟨h2, l, h3⟩)
+    · refine ⟨3, Or.inr rfl, fun l h => ?_⟩
+      exact (show r l = 2 ∨ r l = 3 from hn l h).resolve_left (fun hh => h2 ⟨l, hh⟩)
+  obtain ⟨j, hj, hg⟩ := hv
+  let I := S.indicator (fun _ => 1 : P → ℕ)
+  have hi : I p = 0 ∨ I p = 1 := by
+    by_cases hp : p ∈ S <;> simp [I, hp]
+  apply epCentre q S.ncard D.ncard j (I p) hq hd hl hj hi he
+  calc
+    _ = ∑ l : L, A.indicator r l := (epPencil (L := L) ℕ S p).symm
+    _ = ∑ l : L, A.indicator (fun _ => j) l := by
+      refine Finset.sum_congr rfl fun l _ => ?_
+      by_cases h : l ∈ A
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem h, hg l h]
+      · simp [h]
+    _ = _ := by rw [epBoole, ha, Nat.cast_id]
+
+private theorem epLoadD {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    (S : Set P) (D : Set L)
+    (h : ∀ l ∈ D, 2 ≤ (S ∩ {p : P | p ∈ l}).ncard) :
+    2*D.ncard ≤ ∑ p : P, S.indicator (fun a => (D ∩ {l : L | a ∈ l}).ncard) p := by
+  let w := D.indicator (fun _ => 1 : L → ℕ)
+  have e : (fun a : P => (D ∩ {l : L | a ∈ l}).ncard) =
+      fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l := by
+    ext p
+    exact (epLoad (P := Dual L) (L := Dual P) ℕ D p).symm
+  rw [e, ← epSwap S w]
+  have hs : 2*D.ncard = ∑ l : L, D.indicator (fun _ => 2) l := by
+    rw [epBoole, Nat.cast_id, mul_comm]
+  rw [hs]
+  refine Finset.sum_le_sum fun l _ => ?_
+  by_cases hl : l ∈ D
+  · simpa [w, hl] using h l hl
+  · simp [w, hl]
+
+private theorem epCapacity {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (D : Set L) (K : ℕ)
+    (h : ∀ l ∈ D, 2 ≤ (S ∩ {p : P | p ∈ l}).ncard) :
+    let q := ProjectivePlane.order P L
+    let k := fun p : P => (D ∩ {l : L | p ∈ l}).ncard
+    let I := S.indicator (fun _ => 1 : P → ℕ)
+    (∀ p : P, 1 ≤ k p + I p) →
+    (∀ p : P, k p + I p ≤ K) →
+    D.ncard^2 + q*D.ncard + K*(q^2+q+1) + 4*D.ncard ≤
+      (K+1)*((q+1)*D.ncard) + K*S.ncard := by
+  intro q k I h0 h1
+  have hp (p : P) : k p ^ 2 + K + 2*S.indicator k p ≤ (K+1)*k p + K*I p := by
+    have hl := h0 p
+    have hu := h1 p
+    by_cases hs : p ∈ S
+    · have he : I p = 1 := Set.indicator_of_mem hs (fun _ => (1 : ℕ))
+      rw [he] at hu
+      rw [Set.indicator_of_mem hs, he]
+      nlinarith only [Nat.mul_le_mul_left (k p) hu]
+    · have he : I p = 0 := Set.indicator_of_notMem hs (fun _ => (1 : ℕ))
+      rw [he, add_zero] at hl hu
+      rw [Set.indicator_of_notMem hs, he]
+      zify at hl hu ⊢
+      nlinarith only [mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hu)]
+  have hsum := Finset.sum_le_sum (s := Finset.univ) (fun p _ => hp p)
+  have hf : (∑ p : P, k p) = (q+1)*D.ncard := by
+    have hx := epFirst (P := Dual L) (L := Dual P) ℕ D
+    rw [ProjectivePlane.Dual.order] at hx
+    exact hx
+  have hs : (∑ p : P, k p ^ 2) = D.ncard^2 + q*D.ncard := by
+    have hx := epSecond (P := Dual L) (L := Dual P) ℕ D
+    rw [ProjectivePlane.Dual.order] at hx
+    exact hx
+  have hi : (∑ p : P, I p) = S.ncard := by simp [I, epBoole]
+  have hN : Fintype.card P = q^2+q+1 := ProjectivePlane.card_points P L
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hs, Finset.sum_const, Finset.card_univ,
+      hN, smul_eq_mul, mul_comm _ K, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum,
+      ← Finset.mul_sum, hf, hi] at hsum
+  have hd : 2*D.ncard ≤ ∑ p : P, S.indicator k p := epLoadD S D h
+  omega
+private theorem epNum (q d b s : ℕ) (hq : 5 ≤ q) (hs : d = q+s)
+    (he : b^2 + 4*(q^2+q+1) + 2*d = (4*(q+1)+1)*b)
+    (h : d^2 + q*d + (s+4)*(q^2+q+1) + 4*d ≤
+      (s+4+1)*((q+1)*d) + (s+4)*b) :
+    q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b ∧ q ≤ (s+3)^2 := by
+  subst d
+  have hm : q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b := by nlinarith only [h]
+  refine ⟨hm, ?_⟩
+  by_cases hq' : q ≤ 9
+  · nlinarith only [hq', Nat.zero_le s, Nat.zero_le (s^2)]
+  have hb : b ≤ 3*q+1 := by
+    by_contra! hc
+    have h1 : 3*q+2 ≤ b := by omega
+    have h2 : 10 ≤ q := by omega
+    zify at he h1 h2
+    nlinarith only [he, h1, h2, Int.natCast_nonneg s,
+      mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h1),
+      sq_nonneg ((q : ℤ)-10), mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h2)]
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < q by omega)
+  nlinarith only [hm, hb, Nat.mul_le_mul_right s hb, Nat.mul_le_mul_right s hq,
+    Nat.zero_le s]
+
+private theorem epDiscrete (q d b s : ℕ) (hs : d = q+s)
+    (he : b^2 + 4*(q^2+q+1) + 2*d = (4*(q+1)+1)*b)
+    (h : q ≤ 3*s+4 ∨ q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b)
+    (hu : q ≤ (s+3)^2) :
+    q ≤ s^2+3*s+1 ∨ (q = 7 ∧ s = 0 ∧ b = 22) := by
+  by_cases hl : q ≤ s^2+3*s+1
+  · exact Or.inl hl
+  right
+  subst d
+  have hZ : ∃ z : ℕ, z*(z+1)+2*s = 4*q+2 ∧ b ≤ 2*q+3+z := by
+    by_cases hb : 2*q+3 ≤ b
+    · let z := b - (2*q+3)
+      have hb' : b = 2*q+3+z := by dsimp [z]; omega
+      refine ⟨z, ?_, hb'.le⟩
+      rw [hb'] at he
+      nlinarith only [he]
+    · let z := 2*q+2 - b
+      have hb' : 2*q+2 = b+z := by dsimp [z]; omega
+      refine ⟨z, ?_, by omega⟩
+      zify at hb' he ⊢
+      have hx : (b : ℤ) = 2*q+2-z := by omega
+      rw [hx] at he
+      nlinarith only [he]
+  obtain ⟨z, hz, hb⟩ := hZ
+  have h1 : 2*s+3 ≤ z := by
+    by_contra! he'
+    have hy : z ≤ 2*s+2 := by omega
+    nlinarith only [hz, hl, Nat.mul_le_mul hy (Nat.succ_le_succ hy)]
+  have h2 : z ≤ 2*s+5 := by
+    by_contra! he'
+    have hy : 2*s+6 ≤ z := by omega
+    nlinarith only [hz, hu, Nat.zero_le s, Nat.mul_le_mul hy (Nat.succ_le_succ hy)]
+  have hx : z = 2*s+5 := by
+    rcases (show z = 2*s+3 ∨ z = 2*s+4 ∨ z = 2*s+5 by omega) with H | H | H
+    · rw [H] at hz
+      ring_nf at hz
+      omega
+    · rw [H] at hz
+      ring_nf at hz
+      omega
+    · exact H
+  rw [hx] at hz hb
+  have hq : q = s^2+6*s+7 := by nlinarith only [hz]
+  rcases h with h | h
+  · omega
+  rw [hq] at h hb
+  have hs0 : s = 0 := by
+    by_contra! ho
+    have hs1 : 1 ≤ s := by omega
+    nlinarith only [h, hb, Nat.mul_le_mul_right s hb, hs1,
+      Nat.mul_le_mul hs1 hs1, Nat.zero_le (s^3)]
+  subst s
+  norm_num at hq h hb
+  subst q
+  norm_num at he ⊢
+  have hp : 19 ≤ b := by omega
+  nlinarith only [hp, he, hb]
+
+private theorem epEmpty {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) → D.ncard = 0 → q % 3 = 0 ∧ S.ncard % 3 = 1 := by
+  intro q r D hr hd
+  let k := fun p : P => (D ∩ {l : L | p ∈ l}).ncard
+  have hk (p : P) : k p = 0 :=
+    Nat.eq_zero_of_le_zero (le_trans (Set.ncard_le_ncard Set.inter_subset_left) hd.le)
+  obtain ⟨l, hl⟩ : ∃ l : L, r l = 1 := epTangent S hq hr
+  have he : ∃ p : P, p ∈ S := by
+    obtain ⟨p, hp⟩ := Set.nonempty_of_ncard_ne_zero
+      (show (S ∩ {p : P | p ∈ l}).ncard ≠ 0 by change r l ≠ 0; omega)
+    exact ⟨p, hp.1⟩
+  have hf : ∃ p : P, p ∉ S := by
+    by_contra! h
+    have ha : ({p : P | p ∈ l} : Set P).ncard = q+1 := ProjectivePlane.pointCount_eq P l
+    have hu : S = Set.univ := Set.eq_univ_of_forall h
+    change (S ∩ {p : P | p ∈ l}).ncard = 1 at hl
+    rw [hu, Set.univ_inter, ha] at hl
+    change 5 ≤ q at hq
+    omega
+  obtain ⟨a, ha⟩ := he
+  obtain ⟨p, hp⟩ := hf
+  have h1 := epCover (L := L) S hr a (hk a)
+  have h2 := epCover (L := L) S hr p (hk p)
+  rw [Set.indicator_of_mem ha, mul_one] at h1
+  rw [Set.indicator_of_notMem hp, mul_zero] at h2
+  dsimp only [q]
+  omega
+
+private theorem epConcentration {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let D := {l : L | r l = 2 ∨ r l = 3}
+    let d := D.ncard
+    let s := d-q
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) →
+    b^2 + 4*(q^2+q+1) + 2*d = (4*(q+1)+1)*b →
+    q ≤ d → 3*d + 4 < 4*q →
+    (b + (q+1)*2) % 3 ≠ 0 →
+    ¬ ((∃ l : L, r l = 2) ∧ ∃ l : L, r l = 3) →
+    q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b ∧ q ≤ (s+3)^2 := by
+  intro q b r D d s hr he hd hl ha hm
+  let k := fun p : P => (D ∩ {l : L | p ∈ l}).ncard
+  let I := S.indicator (fun _ => 1 : P → ℕ)
+  have h0 (p : P) : 1 ≤ k p + I p := by
+    by_contra! hn
+    have hk : k p = 0 := by omega
+    have hi : S.indicator (fun _ => 1 : P → ℕ) p = 0 := show I p = 0 by omega
+    have h := epCover (L := L) S hr p hk
+    rw [hi, mul_zero, add_zero] at h
+    exact ha h
+  have h1 (p : P) : k p + I p ≤ s+4 := by
+    obtain ⟨l, hp, h⟩ := epUncovered S hq he hd hl hm p
+    have hh : k p + I p + q ≤ d + r l := epDegree S D h0 p l hp h
+    have hu := (hr l).2
+    dsimp only [s]
+    omega
+  have hx (l : L) (hl : l ∈ D) : 2 ≤ (S ∩ {p : P | p ∈ l}).ncard := by
+    change r l = 2 ∨ r l = 3 at hl
+    change 2 ≤ r l
+    omega
+  exact epNum q d b s hq (by dsimp [s]; omega) he (epCapacity S D (s+4) hx h0 h1)
+private theorem epSparse {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let d := ({l : L | r l = 2 ∨ r l = 3} : Set L).ncard
+    let s := d-q
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ 4) →
+    b^2 + 4*(q^2+q+1) + 2*d = (4*(q+1)+1)*b ∧ d ≤ 3*q+1 ∧
+    ((d = 0 ∧ q % 3 = 0 ∧ b % 3 = 1) ∨
+      (q ≤ d ∧ (q ≤ s^2 + 3*s + 1 ∨ (q = 7 ∧ s = 0 ∧ b = 22)) ∧
+       (4*q ≤ 3*d+4 ∨
+        (b % 3 ≠ (q+1) % 3 ∧ ¬ ((∃ l : L, r l = 2) ∧ ∃ l : L, r l = 3) ∧
+          q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b)))) := by
+  intro q b r d s hr
+  obtain ⟨he, hu⟩ := epFour (L := L) S hr
+  refine ⟨he, hu, ?_⟩
+  by_cases h0 : d = 0
+  · exact Or.inl ⟨h0, epEmpty S hq hr h0⟩
+  obtain ⟨h1, h2, h3⟩ := epMixed S hq hr
+  have hd : q ≤ d := h3.resolve_left h0
+  have hs : d = q+s := by dsimp only [s]; omega
+  right
+  refine ⟨hd, ?_⟩
+  by_cases ht : 4*q ≤ 3*d+4
+  · have hl : q ≤ 3*s+4 := by omega
+    have hx : q ≤ (s+3)^2 := by nlinarith only [hl, Nat.zero_le s, Nat.zero_le (s^2)]
+    exact ⟨epDiscrete q d b s hs he (Or.inl hl) hx, Or.inl ht⟩
+  · have ha : (b+(q+1)*2)%3 ≠ 0 := fun hh => ht ((h1 hh).resolve_left h0)
+    have hm : ¬ ((∃ l : L, r l = 2) ∧ ∃ l : L, r l = 3) :=
+      fun hh => ht (h2 hh.1 hh.2)
+    obtain ⟨hc, hx⟩ := epConcentration S hq hr he hd (lt_of_not_ge ht) ha hm
+    exact ⟨epDiscrete q d b s hs he (Or.inr hc) hx, Or.inr ⟨by omega, hm, hc⟩⟩
+
+private theorem epThirteen {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (hq : ProjectivePlane.order P L = 13)
+    (hr : ∀ l : L, 1 ≤ (S ∩ {p : P | p ∈ l}).ncard ∧
+      (S ∩ {p : P | p ∈ l}).ncard ≤ 4) : 22 ≤ S.ncard ∧ S.ncard ≤ 35 := by
+  let d := ({l : L | (S ∩ {p : P | p ∈ l}).ncard = 2 ∨
+    (S ∩ {p : P | p ∈ l}).ncard = 3} : Set L).ncard
+  obtain ⟨he, _, h⟩ := epSparse S (by omega) hr (L := L)
+  rw [hq] at he h
+  rcases h with ⟨_, hc, _⟩ | ⟨hd, hx, _⟩
+  · omega
+  change 13 ≤ d at hd
+  have hs : 13 ≤ (d-13)^2 + 3*(d-13) + 1 := hx.resolve_right (by omega)
+  have hl : 15 ≤ d := by
+    by_contra! hk
+    rcases (show d = 13 ∨ d = 14 by omega) with hj | hj <;> rw [hj] at hs <;> omega
+  change S.ncard^2 + 4*(13^2+13+1) + 2*d = (4*(13+1)+1)*S.ncard at he
+  zify at he hl ⊢
+  constructor
+  · by_contra! hn
+    have hb : (S.ncard : ℤ) ≤ 21 := by omega
+    nlinarith only [he, hl, hb, sq_nonneg ((S.ncard : ℤ) - 21)]
+  · by_contra! hn
+    have hb : 36 ≤ (S.ncard : ℤ) := by omega
+    nlinarith only [he, hl, hb, sq_nonneg ((S.ncard : ℤ) - 36)]
+
+private theorem epRecover {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {d : ℕ} (hd : 1 < d)
+    (hc : Nat.Coprime (ProjectivePlane.order P L) d) (S : Set P) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let w := fun l : L => ((S ∩ {p : P | p ∈ l}).ncard : ZMod d)
+    let a := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+    (∀ p : P, a p = (b : ZMod d) ∨ a p = (b : ZMod d) + q) ∧
+      {p : P | a p = (b : ZMod d) + q} = S := by
+  intro q b w a
+  have h (p : P) : a p = (b : ZMod d) + q * S.indicator (fun _ => 1) p :=
+    epPencil (L := L) (ZMod d) S p
+  have : Fact (1 < d) := ⟨hd⟩
+  have hn : (q : ZMod d) ≠ 0 := ((ZMod.isUnit_iff_coprime q d).mpr hc).ne_zero
+  constructor
+  · intro p
+    by_cases hp : p ∈ S
+    · exact Or.inr (by rw [h, Set.indicator_of_mem hp, mul_one])
+    · exact Or.inl (by rw [h, Set.indicator_of_notMem hp, mul_zero, add_zero])
+  · ext p
+    by_cases hp : p ∈ S
+    · simp [h, hp]
+    · simp [h, hp, hn.symm]
+
+private theorem epLabels {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {d : ℕ} (hc : Nat.Coprime (ProjectivePlane.order P L) d)
+    (b : ℕ) (w : L → ZMod d) :
+    let q := ProjectivePlane.order P L
+    let a := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+    let T := {p : P | a p = (b : ZMod d) + q}
+    (∑ l : L, w l) = ((q : ZMod d) + 1) * b →
+    (∀ p : P, a p = (b : ZMod d) ∨ a p = (b : ZMod d) + q) →
+      ∀ l : L, w l = ((T ∩ {p : P | p ∈ l}).ncard : ZMod d) := by
+  intro q a T hw ha l
+  have h (p : P) : a p = (b : ZMod d) + q * T.indicator (fun _ => 1) p := by
+    by_cases hp : p ∈ T
+    · rw [Set.indicator_of_mem hp, mul_one]
+      exact hp
+    · rw [Set.indicator_of_notMem hp, mul_zero, add_zero]
+      exact (ha p).resolve_right hp
+  let U := {p : P | p ∈ l}
+  have eu : U.ncard = q+1 := ProjectivePlane.pointCount_eq P l
+  have H : (∑ p : P, U.indicator a p) = ((q : ZMod d) + 1) * b + q * w l := by
+    rw [← hw]
+    exact epAcross (P := P) w l
+  have K : (∑ p : P, U.indicator a p) =
+      (∑ p : P, U.indicator (fun _ => (b : ZMod d)) p) +
+      (q : ZMod d) * (∑ p : P, U.indicator (T.indicator (fun _ => (1 : ZMod d))) p) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    by_cases hp : p ∈ U
+    · rw [Set.indicator_of_mem hp, Set.indicator_of_mem hp, Set.indicator_of_mem hp, h]
+    · simp [hp]
+  rw [epBoole, eu, Nat.cast_add, Nat.cast_one] at K
+  change _ = _ + _ * ∑ p : P,
+    ({p : P | p ∈ l} : Set P).indicator (T.indicator (fun _ => (1 : ZMod d))) p at K
+  rw [epLoad] at K
+  exact ((ZMod.isUnit_iff_coprime q d).mpr hc).mul_left_cancel
+    (add_left_cancel (H.symm.trans K))
+private theorem epWeight {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {m d : ℕ} (hx : d = m ∨ ProjectivePlane.order P L + 1 < d)
+    (S : Set P) (l : L) :
+    let r := (S ∩ {p : P | p ∈ l}).ncard
+    ((r : ZMod d).val + (m-1)) % m = (r + (m-1)) % m := by
+  intro r
+  rw [ZMod.val_natCast]
+  rcases hx with h | h
+  · subst d
+    exact Nat.mod_add_mod _ _ _
+  · have hl : r ≤ ProjectivePlane.order P L + 1 := by
+      rw [← ProjectivePlane.pointCount_eq P l]
+      exact Set.ncard_le_ncard (Set.inter_subset_right (s := S) (t := {p : P | p ∈ l}))
+    rw [Nat.mod_eq_of_lt (lt_of_le_of_lt hl h)]
+
+private theorem epCriterionMod {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {m d : ℕ} (hm : 0 < m)
+    (hx : d = m ∨ ProjectivePlane.order P L + 1 < d)
+    (S : Set P) (b : ℕ) (w : L → ZMod d) (hb : S.ncard = b)
+    (hw : ∀ l : L, w l = ((S ∩ {p : P | p ∈ l}).ncard : ZMod d)) :
+    let q := ProjectivePlane.order P L
+    let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+    let t := fun l : L => ((w l).val + (m-1)) % m
+    (∀ l : L, 1 ≤ r l ∧ r l ≤ m+1) ↔
+      b^2 + (m+1)*(q^2+q+1) + (∑ l : L, t l * (m-t l)) =
+        ((m+1)*(q+1)+1)*b := by
+  intro q r t
+  have ht : t = fun l : L => (r l + (m-1)) % m := by
+    ext l
+    dsimp only [t]
+    rw [hw]
+    exact epWeight hx S l
+  rw [ht, ← hb]
+  exact epCriterion (L := L) m hm S
+
+private theorem epDual {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {m d : ℕ} (hm : 0 < m) (hd : 1 < d)
+    (hc : Nat.Coprime (ProjectivePlane.order P L) d)
+    (hx : d = m ∨ ProjectivePlane.order P L + 1 < d) :
+    let q := ProjectivePlane.order P L
+    (∃ S : Set P, ∀ l : L,
+      1 ≤ (S ∩ {p : P | p ∈ l}).ncard ∧ (S ∩ {p : P | p ∈ l}).ncard ≤ m+1) ↔
+    ∃ (b : ℕ) (w : L → ZMod d),
+      let a := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+      let t := fun l : L => ((w l).val + (m-1)) % m
+      (∑ l : L, w l) = ((q : ZMod d) + 1) * b ∧
+      (∀ p : P, a p = (b : ZMod d) ∨ a p = (b : ZMod d) + q) ∧
+      ({p : P | a p = (b : ZMod d) + q} : Set P).ncard = b ∧
+      b^2 + (m+1)*(q^2+q+1) + (∑ l : L, t l * (m-t l)) =
+        ((m+1)*(q+1)+1)*b := by
+  intro q
+  constructor
+  · rintro ⟨S, hS⟩
+    let w := fun l : L => ((S ∩ {p : P | p ∈ l}).ncard : ZMod d)
+    obtain ⟨ha, he⟩ := epRecover hd hc S
+    exact ⟨S.ncard, w, epFirst (ZMod d) S, ha, congrArg Set.ncard he,
+      (epCriterionMod hm hx S S.ncard w rfl (fun _ => rfl)).mp hS⟩
+  · rintro ⟨b, w, hw, ha, hb, he⟩
+    let a := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+    let T := {p : P | a p = (b : ZMod d) + q}
+    have h := epLabels hc b w hw ha
+    exact ⟨T, (epCriterionMod hm hx T b w hb h).mpr he⟩
+private theorem epScreen {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] (S : Set P) (t : L → ℕ)
+    (ht : ∀ l : L, t l = ((S ∩ {p : P | p ∈ l}).ncard + 2) % 3)
+    (hr : ∀ l : L, 1 ≤ (S ∩ {p : P | p ∈ l}).ncard ∧
+      (S ∩ {p : P | p ∈ l}).ncard ≤ 4) (hq : 5 ≤ ProjectivePlane.order P L) :
+    let q := ProjectivePlane.order P L
+    let b := S.ncard
+    let v := ({l : L | t l ≠ 0} : Set L).ncard
+    let s := v-q
+    v ≤ 3*q+1 ∧ (q = 13 → 22 ≤ b ∧ b ≤ 35) ∧
+    ((v = 0 ∧ q % 3 = 0 ∧ b % 3 = 1) ∨
+      (q ≤ v ∧ (q ≤ s^2 + 3*s + 1 ∨ (q = 7 ∧ s = 0 ∧ b = 22)) ∧
+       (4*q ≤ 3*v+4 ∨
+        (b % 3 ≠ (q+1) % 3 ∧ ¬ ((∃ l : L, t l = 1) ∧ ∃ l : L, t l = 2) ∧
+          q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b)))) := by
+  let r := fun l : L => (S ∩ {p : P | p ∈ l}).ncard
+  have h (l : L) : (t l ≠ 0 ↔ r l = 2 ∨ r l = 3) ∧
+      (t l = 1 ↔ r l = 2) ∧ (t l = 2 ↔ r l = 3) := by
+    have hx := ht l
+    have hy := hr l
+    dsimp only [r]
+    omega
+  have e : {l : L | t l ≠ 0} = {l : L | r l = 2 ∨ r l = 3} := Set.ext fun l => (h l).1
+  dsimp only
+  rw [e]
+  simp only [fun l => (h l).2.1, fun l => (h l).2.2]
+  obtain ⟨_, hu, hv⟩ := epSparse S hq hr
+  exact ⟨hu, fun he => epThirteen S he hr, hv⟩
+
+private theorem epFiltered {P L : Type} [Membership P L] [Fintype P] [Fintype L]
+    [ProjectivePlane P L] {m d : ℕ} (hm : 0 < m) (hd : 1 < d)
+    (hc : Nat.Coprime (ProjectivePlane.order P L) d)
+    (hx : d = m ∨ ProjectivePlane.order P L + 1 < d) :
+    let q := ProjectivePlane.order P L
+    (∃ S : Set P, ∀ l : L,
+      1 ≤ (S ∩ {p : P | p ∈ l}).ncard ∧ (S ∩ {p : P | p ∈ l}).ncard ≤ m+1) ↔
+    ∃ (b : ℕ) (w : L → ZMod d),
+      let a := fun p : P => ∑ l : L, ({k : L | p ∈ k} : Set L).indicator w l
+      let t := fun l : L => ((w l).val + (m-1)) % m
+      (∑ l : L, w l) = ((q : ZMod d) + 1) * b ∧
+      (∀ p : P, a p = (b : ZMod d) ∨ a p = (b : ZMod d) + q) ∧
+      ({p : P | a p = (b : ZMod d) + q} : Set P).ncard = b ∧
+      b^2 + (m+1)*(q^2+q+1) + (∑ l : L, t l * (m-t l)) =
+        ((m+1)*(q+1)+1)*b ∧
+      (m = 3 → 5 ≤ q →
+        let v := ({l : L | t l ≠ 0} : Set L).ncard
+        let s := v-q
+        v ≤ 3*q+1 ∧ (q = 13 → 22 ≤ b ∧ b ≤ 35) ∧
+        ((v = 0 ∧ q % 3 = 0 ∧ b % 3 = 1) ∨
+          (q ≤ v ∧ (q ≤ s^2 + 3*s + 1 ∨ (q = 7 ∧ s = 0 ∧ b = 22)) ∧
+           (4*q ≤ 3*v+4 ∨
+            (b % 3 ≠ (q+1) % 3 ∧ ¬ ((∃ l : L, t l = 1) ∧ ∃ l : L, t l = 2) ∧
+              q^2+3*q+4 ≤ q*s^2+(2*q+b)*s+4*b))))) := by
+  intro q
+  constructor
+  · rintro ⟨S, hS⟩
+    let w := fun l : L => ((S ∩ {p : P | p ∈ l}).ncard : ZMod d)
+    obtain ⟨ha, he⟩ := epRecover hd hc S
+    refine ⟨S.ncard, w, epFirst (ZMod d) S, ha, congrArg Set.ncard he,
+      (epCriterionMod hm hx S S.ncard w rfl (fun _ => rfl)).mp hS, ?_⟩
+    intro h hq
+    subst m
+    exact epScreen S _ (fun l => epWeight hx S l) hS hq
+  · rintro ⟨b, w, hw, ha, hb, he, _⟩
+    exact (epDual hm hd hc hx).mpr ⟨b, w, hw, ha, hb, he⟩
+
+-- proof:
+by
+  intro P L i u v j m hm
+  let q := ProjectivePlane.order P L
+  let d := if 1 < m ∧ Nat.Coprime q m then m else 2*q+1
+  have hq : 1 < q := ProjectivePlane.one_lt_order P L
+  have hd : 1 < d ∧ Nat.Coprime q d ∧ (d = m ∨ q+1 < d) := by
+    dsimp only [d]
+    split
+    · exact ⟨by tauto,by tauto,Or.inl rfl⟩
+    · exact ⟨by omega,(Nat.coprime_mul_right_add_right q 1 2).mpr (Nat.coprime_one_right q),
+         Or.inr (by omega)⟩
+  exact epFiltered hm hd.1 hd.2.1 hd.2.2

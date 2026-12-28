@@ -1,0 +1,11 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+open Configuration
+
+-- hole: planeResidues
+
+theorem witness : (∃ (P L : Type) (_ : Membership P L) (_ : Fintype P) (_ : Fintype L),
+    ∃ (_ : ProjectivePlane P L) (m : ℕ), 0 < m) := by
+  let P := Projectivization (ZMod 2) (Fin 3 → ZMod 2)
+  have fi : Fintype P := Fintype.ofFinite P
+  exact ⟨P,P,inferInstance,fi,fi,inferInstance,3,by decide⟩
