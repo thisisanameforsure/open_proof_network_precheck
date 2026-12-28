@@ -1,0 +1,17 @@
+{
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  },
+  "bundle_digest": "20a29b002f15ad01dd0087f30c09b3a7c2108c5d2250bcf73f6162af86acc400",
+  "created": "2026-12-28T06:03:23Z",
+  "graph_commit": "797de246c978d96b8b619ba965d73a632f6107dc",
+  "id": "01MAXKY4ZRNVPQMJDPZ6MJDQZR",
+  "node_id": "homogeneous-space-exists-surjective",
+  "statement_hash": "a5e242b8be3f700291e0e5cf913b71caba3caa976fb6f346cc97d1d4bf57b135",
+  "target_id": "homogeneous-space-exists-surjective"
+}
