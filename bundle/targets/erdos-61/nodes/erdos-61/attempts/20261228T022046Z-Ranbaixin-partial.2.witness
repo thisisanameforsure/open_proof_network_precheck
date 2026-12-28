@@ -1,0 +1,21 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Filter
+open SimpleGraph
+open Real
+open Erdos61
+
+-- hole: primePatterns
+
+theorem witness : (∃ (U : Type) (_ : Fintype U) (H : SimpleGraph U),
+    ¬ ∃ (M : Set U) (r y z : U), r ∈ M ∧ y ∈ M ∧ y ≠ r ∧ z ∉ M ∧
+      ∀ x, x ∉ M → ∀ a ∈ M, H.Adj x a ↔ H.Adj x r) := by
+  refine ⟨Fin 2, inferInstance, ⊥, ?_⟩
+  rintro ⟨M, r, y, z, hr, hy, h, hz, _⟩
+  have hzr : z ≠ r := fun he => hz (he.symm ▸ hr)
+  have hzy : z ≠ y := fun he => hz (he.symm ▸ hy)
+  omega

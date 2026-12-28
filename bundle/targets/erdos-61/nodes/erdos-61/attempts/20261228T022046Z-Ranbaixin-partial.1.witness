@@ -1,0 +1,34 @@
+import Mathlib
+import Defs.AlgebraWeylAlgebra
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+import Defs.FieldTheoryMilnorKTheory
+import Defs.GroupTheoryRationalClasses
+import Defs.Local
+open Filter
+open SimpleGraph
+open Real
+open Erdos61
+
+-- hole: moduleExtension
+
+theorem witness : (∃ (U V : Type) (_ : Fintype U) (_ : Fintype V)
+    (H : SimpleGraph U) (G : SimpleGraph V) (M : Set U) (r : U) (m q : ℕ),
+    r ∈ M ∧ 0 < m ∧ 0 < q ∧
+    (∀ x, x ∉ M → ∀ y ∈ M, H.Adj x y ↔ H.Adj x r) ∧
+    m ^ (Nat.card {x : U // x ∉ M ∨ x = r} + 1) * q ≤ Fintype.card V ∧
+    (∀ a : Fin m ↪ V, ∃ f : {x : U // x ∉ M ∨ x = r} ↪ Fin m, ∀ x y,
+      H.Adj x.val y.val ↔ G.Adj (a (f x)) (a (f y))) ∧
+    (∀ a : Fin q ↪ V, ∃ f : ↥M ↪ Fin q, ∀ x y,
+      H.Adj x.val y.val ↔ G.Adj (a (f x)) (a (f y)))) := by
+  let M : Set (Fin 3) := {0,1}
+  refine ⟨Fin 3, Fin 243, inferInstance, inferInstance, ⊥, ⊥, M, 0, 3, 3,
+    by simp [M], by decide, by decide, ?_, ?_, ?_, ?_⟩
+  · simp
+  · have h : Nat.card {x : Fin 3 // x ∉ M ∨ x = 0} ≤ 3 := by
+      simpa using Nat.card_le_card_of_injective
+        (fun x : {x : Fin 3 // x ∉ M ∨ x = 0} => x.val) Subtype.val_injective
+    rw [Fintype.card_fin]
+    exact le_trans (Nat.mul_le_mul_right 3
+      (Nat.pow_le_pow_right (by decide : 0 < 3) (Nat.add_le_add_right h 1))) (by decide)
+  · exact fun _ => ⟨⟨Subtype.val, Subtype.val_injective⟩, by simp⟩
+  · exact fun _ => ⟨⟨Subtype.val, Subtype.val_injective⟩, by simp⟩

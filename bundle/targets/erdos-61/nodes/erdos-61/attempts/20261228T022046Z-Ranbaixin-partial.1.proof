@@ -1,0 +1,147 @@
+-- hole: moduleExtension
+-- Quantitative substitution. See Alon, Pach and Solymosi (2001),
+-- Theorem 1.1, for the substitution property. We count transversals
+-- of equal blocks by encoding an extra symbol in the marked position.
+private theorem ehVary {J I Q : Type} [Fintype J] [Fintype I] [Fintype Q]
+    [DecidableEq I] (r : J) (choose : (I → Q) → J → I)
+    (b : ℕ) (hb : Fintype.card I ^ Fintype.card J * b < Fintype.card Q) :
+    ∃ (g : J → I) (a : I → Q) (E : Finset Q), b < E.card ∧
+      ∀ c ∈ E, choose (Function.update a (g r) c) = g := by
+  classical
+  let h (g : J → I) (a : I → Q) : Finset Q :=
+    Finset.univ.filter (fun c => choose (Function.update a (g r) c) = g)
+  by_contra fail
+  have bound (g : J → I) (a : I → Q) : (h g a).card ≤ b := by
+    apply le_of_not_gt
+    intro big
+    apply fail
+    exact ⟨g,a,h g a,big,fun _ h => (Finset.mem_filter.mp h).2⟩
+  have enc : ∀ g a, Nonempty (↥(h g a) ↪ Fin b) := by
+    intro g a
+    apply Function.Embedding.nonempty_of_card_le
+    simpa using bound g a
+  let code (g : J → I) (a : I → Q) := Classical.choice (enc g a)
+  let swap (x : (I → Q) × Q) := Function.update x.1 (choose x.1 r) x.2
+  let old (x : (I → Q) × Q) : ↥(h (choose x.1) (swap x)) :=
+    ⟨x.1 (choose x.1 r), by simp [h, swap]⟩
+  let pack (x : (I → Q) × Q) : (J → I) × (I → Q) × Fin b :=
+    (choose x.1, swap x, code _ _ (old x))
+
+  have hq : 0 < Fintype.card Q := by omega
+  let _ : Nonempty Q := Fintype.card_pos_iff.mp hq
+  let unpack (z : (J → I) × (I → Q) × Fin b) : (I → Q) × Q :=
+    let f : Fin b → Q := Function.extend (code z.1 z.2.1) Subtype.val
+      (fun _ => Classical.arbitrary Q)
+    (Function.update z.2.1 (z.1 r) (f z.2.2), z.2.1 (z.1 r))
+  have ok : Function.LeftInverse unpack pack := by
+    intro x
+    dsimp only [unpack, pack]
+    rw [(code (choose x.1) (swap x)).injective.extend_apply]
+    simp [old, swap]
+  have count := Fintype.card_le_of_injective pack ok.injective
+  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_fun (α := J)] at count
+  have pos : 0 < Fintype.card (I → Q) := Fintype.card_pos
+  rw [mul_comm (Fintype.card (I → Q)) (Fintype.card Q),
+      mul_comm (Fintype.card (I → Q)) b, ← mul_assoc] at count
+  exact (not_le.mpr hb) (Nat.le_of_mul_le_mul_right count pos)
+
+private theorem ehThick {A V : Type} [Fintype A] [Fintype V] (K : SimpleGraph A)
+    (G : SimpleGraph V) (r : A) (m q : ℕ) (hm : 0 < m) (hq : 0 < q)
+    (big : m ^ (Fintype.card A + 1) * q ≤ Fintype.card V)
+    (every : ∀ a : Fin m ↪ V, ∃ f : A ↪ Fin m, ∀ x y,
+        K.Adj x y ↔ G.Adj (a (f x)) (a (f y))) :
+    ∃ (e : A ↪ V) (w : Fin q ↪ V),
+      (∀ x y, K.Adj x y ↔ G.Adj (e x) (e y)) ∧
+      ∀ i x, x ≠ r → e x ≠ w i ∧ (K.Adj x r ↔ G.Adj (e x) (w i)) := by
+  classical
+  let z := m ^ Fintype.card A * q
+  obtain ⟨box⟩ := Function.Embedding.nonempty_of_card_le
+    (α := Fin m × Fin z) (β := V) (by
+      simpa only [Fintype.card_prod, Fintype.card_fin, z, pow_succ', mul_assoc] using big)
+  let sel (u : Fin m → Fin z) : Fin m ↪ V :=
+    ⟨fun i => box (i, u i), fun _ _ h => congrArg Prod.fst (box.injective h)⟩
+  choose pat good using (fun u => every (sel u))
+  have card : Fintype.card (Fin m) ^ Fintype.card A * (q-1) < Fintype.card (Fin z) := by
+    simp only [Fintype.card_fin, z]
+    exact Nat.mul_lt_mul_of_pos_left (by omega) (by positivity)
+  obtain ⟨g,u,E,size,spec⟩ :=
+    ehVary r (fun a x => pat a x) (q-1) card
+  obtain ⟨inc⟩ := Function.Embedding.nonempty_of_card_le
+    (α := Fin q) (β := ↥E) (by rw [Fintype.card_fin, Fintype.card_coe]; omega)
+
+  let v (i : Fin q) := Function.update u (g r) (inc i).val
+  let path (i : Fin q) := (pat (v i)).trans (sel (v i))
+  have eq (i : Fin q) (x : A) : pat (v i) x = g x :=
+    congrFun (spec (inc i).val (inc i).property) x
+  let o : Fin q := ⟨0,hq⟩
+  have stay (i : Fin q) (x : A) (hx : x ≠ r) : path o x = path i x := by
+    have ne : g x ≠ g r := by
+      rw [← eq o x, ← eq o r]
+      exact (pat (v o)).injective.ne hx
+    change box (pat (v o) x, v o (pat (v o) x)) = box (pat (v i) x, v i (pat (v i) x))
+    simp only [eq, v, Function.update_of_ne ne]
+  let w : Fin q ↪ V :=
+    ⟨fun i => box (g r,(inc i).val),
+      fun _ _ h => inc.injective (Subtype.ext (congrArg Prod.snd (box.injective h)))⟩
+  have hit (i : Fin q) : path i r = w i := by
+    change box (pat (v i) r,v i (pat (v i) r)) = box (g r,(inc i).val)
+    rw [eq]
+    simp [v]
+  refine ⟨path o,w,good (v o),?_⟩
+  intro i x hx
+  rw [stay i x hx, ← hit i]
+  exact ⟨(path i).injective.ne hx,good (v i) x r⟩
+
+-- proof:
+by
+  classical
+  intro U V u v H G M r m q hr hm hq hom big left right
+  let A := {x : U // x ∉ M ∨ x = r}
+  let root : A := ⟨r,Or.inr rfl⟩
+  let out (x : U) (hx : x ∉ M) : A := ⟨x,Or.inl hx⟩
+  have ne (x : U) (hx : x ∉ M) : out x hx ≠ root := by
+    intro eq
+    have h : x = r := congrArg Subtype.val eq
+    exact hx (h.symm ▸ hr)
+  let K : SimpleGraph A := H.comap Subtype.val
+  rw [Nat.card_eq_fintype_card] at big
+  obtain ⟨e,w,he,hw⟩ := ehThick K G root m q hm hq big left
+  obtain ⟨f,hf⟩ := right w
+  let b := f.trans w
+  let c (x : U) := if h : x ∈ M then b ⟨x,h⟩ else e (out x h)
+  have cross (x y : U) (hx : x ∉ M) (hy : y ∈ M) :
+      c x ≠ c y ∧ (H.Adj x y ↔ G.Adj (c x) (c y)) := by
+    have h := hw (f ⟨y,hy⟩) (out x hx) (ne x hx)
+    dsimp only [c]
+    rw [dif_neg hx,dif_pos hy]
+    exact ⟨h.1,(hom x hx y hy).trans h.2⟩
+
+  have inj : Function.Injective c := by
+    intro x y eq
+    by_cases hx : x ∈ M
+    · by_cases hy : y ∈ M
+      · dsimp only [c] at eq
+        rw [dif_pos hx,dif_pos hy] at eq
+        exact congrArg Subtype.val (b.injective eq)
+      exact False.elim ((cross y x hy hx).1 eq.symm)
+    by_cases hy : y ∈ M
+    · exact False.elim ((cross x y hx hy).1 eq)
+    dsimp only [c] at eq
+    rw [dif_neg hx,dif_neg hy] at eq
+    exact congrArg Subtype.val (e.injective eq)
+  refine ⟨⟨c,inj⟩,?_⟩
+  intro x y
+  change H.Adj x y ↔ G.Adj (c x) (c y)
+  by_cases hx : x ∈ M
+  · by_cases hy : y ∈ M
+    · dsimp only [c]
+      rw [dif_pos hx,dif_pos hy]
+      exact hf ⟨x,hx⟩ ⟨y,hy⟩
+    exact ⟨fun h => ((cross y x hy hx).2.mp h.symm).symm,
+      fun h => ((cross y x hy hx).2.mpr h.symm).symm⟩
+  by_cases hy : y ∈ M
+  · exact (cross x y hx hy).2
+  dsimp only [c]
+  rw [dif_neg hx,dif_neg hy]
+  exact he (out x hx) (out y hy)
