@@ -1,0 +1,54 @@
+# A dry run of the closure sweep (F28-T14) over the live graph's problems whose disproof has merged.
+# It reads both repositories, writes to neither, and holds no secret: the records it composes are
+# printed and thrown away.
+name: close-trial
+on:
+  push:
+    branches: [claude/proof-network-failing-jobs-fcupqd]
+permissions: {}
+env:
+  UV_VERSION: "0.12.10"
+jobs:
+  close:
+    name: close ${{ matrix.t }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        t: [conjecture-one, erdos-1075, erdos-108, erdos-1111, erdos-573, erdos-740, erdos-96, mathoverflow-235893, pierce-birkhoff-conjecture, second-moment-one-extra-worker, tx-graffiti-conjecture-3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: thisisanameforsure/open_proof_network_graph
+          ref: main
+          fetch-depth: 0
+          path: graph
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: thisisanameforsure/open_proof_network
+          ref: 062ed58cef99a439a980d164a264a218738df779
+          path: network
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Compose, elaborate and derive
+        env:
+          PYTHONPATH: network/gate
+        run: |
+          set -uo pipefail
+          uv sync --frozen --project network --quiet
+          uv run --frozen --project network python -m opn_gate.cli close --graph graph --commit HEAD \
+            --target "${{ matrix.t }}" --no-build --out out > close.json || echo "close exit $?"
+          cat close.json
+          uv run --frozen --project network python - "${{ matrix.t }}" <<'PY'
+          import sys
+          from pathlib import Path
+          from opn_gate import graph
+          tg = graph.load_target(Path("graph"), sys.argv[1])
+          print("DERIVED", sys.argv[1], tg.root, tg.statuses[tg.root])
+          PY
+          for f in graph/targets/${{ matrix.t }}/nodes/*/closure.json; do [ -f "$f" ] && { echo "RECORD $f"; head -c 3000 "$f"; }; done; true
