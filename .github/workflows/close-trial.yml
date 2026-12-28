@@ -10,14 +10,15 @@ env:
   UV_VERSION: "0.12.10"
 jobs:
   close:
-    name: close ${{ matrix.t }}
+    name: close ${{ matrix.t }} (${{ matrix.k }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
-        t: [conjecture-one, erdos-1075, erdos-108, erdos-1111, erdos-573, erdos-740, erdos-96, mathoverflow-235893, pierce-birkhoff-conjecture, second-moment-one-extra-worker, tx-graffiti-conjecture-3]
+        t: [erdos-1075, erdos-96]
+        k: [1, 2]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,7 +30,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: thisisanameforsure/open_proof_network
-          ref: 062ed58cef99a439a980d164a264a218738df779
+          ref: 0114bcf22a39e5f42bebeff75516ee4534864a23
           path: network
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.0.1
@@ -52,3 +53,19 @@ jobs:
           print("DERIVED", sys.argv[1], tg.root, tg.statuses[tg.root])
           PY
           for f in graph/targets/${{ matrix.t }}/nodes/*/closure.json; do [ -f "$f" ] && { echo "RECORD $f"; head -c 3000 "$f"; }; done; true
+
+  lean:
+    name: the closure tests on the real toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: thisisanameforsure/open_proof_network
+          ref: 0114bcf22a39e5f42bebeff75516ee4534864a23
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: gate/scripts/install-toolchain.sh && echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: uv run --frozen pytest -q -rs -m lean gate/tests/test_finding_refutes_closure_live_lean.py gate/tests/test_refutes_closure_lean.py gate/tests/test_finding_root_closure_context_lean.py
