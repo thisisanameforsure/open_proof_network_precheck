@@ -1,0 +1,16 @@
+{
+  "id": "recheck-2327",
+  "node_id": "variant-6a7e81a5",
+  "target_id": "erdos-573",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "b0d7827429826bd79f6b46d45d264a63f9633a301bfb76d2045c54983ca66792",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "A port of the Howe\u2013Huffman\u2013Kohlmeyer\u2013Kruer construction (Hexagon 2611.00749), using the Apache-licensed Lean proof by dk8827. This proves the quantitative variant with its fixed 1/100000 gap."
+  }
+}

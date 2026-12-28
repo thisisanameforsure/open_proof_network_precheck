@@ -1,0 +1,15 @@
+{
+  "id": "recheck-2347",
+  "node_id": "variant-c1434a4d",
+  "target_id": "erdos-1111",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "7a5b01eced809bd163bc9917857a6c05b5b9c9675cafe2745175b1e3c34f5e81",
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Explicit finite obstruction with a kernel-checked implication to the negation of the root."
+  }
+}

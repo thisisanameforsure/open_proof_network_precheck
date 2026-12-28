@@ -1,0 +1,16 @@
+{
+  "id": "recheck-2316",
+  "node_id": "erdos-1199",
+  "target_id": "erdos-1199",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "fe61a503855e96086758ca4b36c35e6d0e2b241b8065a65b76ad2b7967beb20d",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of the Apache-licensed Lean proofs by HongJin HE and senamakel of the Huang\u2013Lian\u2013Shao\u2013Xiao\u2013Xu\u2013Zhang theorem. Original sources, licensing and modifications are credited in Proof.lean."
+  }
+}

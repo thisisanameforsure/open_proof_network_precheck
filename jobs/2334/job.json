@@ -1,0 +1,15 @@
+{
+  "id": "recheck-2334",
+  "node_id": "beck-fiala-conjecture",
+  "target_id": "beck-fiala-conjecture",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "991b4a14373a0f78a55926c2ece4807cd9347aa16eb4b9a61e1d7ead3805adc9",
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "GPT-6.2 Astra"
+    ],
+    "tool_setup": "Gate-format adaptation of Gabriel Dahia and Left to Solve @TheWaler, following Karingula and Lovett, with original helper names restored."
+  }
+}

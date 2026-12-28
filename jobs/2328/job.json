@@ -1,0 +1,16 @@
+{
+  "id": "recheck-2328",
+  "node_id": "variant-ce005737",
+  "target_id": "erdos-96",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "91d7189de93c1a13391ad9d026f38996fe412e37afd1f677883762b681ea28a0",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "A quantitative lower bound for unit-distance pairs in strictly convex sets, from Kruer, Kohlmeyer and Price, using the Apache-licensed formalization by JamesSlash and an explicit implication to the original root\u2019s negation."
+  }
+}

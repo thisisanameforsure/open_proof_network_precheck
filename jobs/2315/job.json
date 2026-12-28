@@ -1,0 +1,16 @@
+{
+  "id": "recheck-2315",
+  "node_id": "erdos-701",
+  "target_id": "erdos-701",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "6b561b3bf56f0af483b5b59091dd882d0b8ea1db9e24e5cc5ee83eed8a52b218",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Adaptation of xccElephant\u2019s existing Lean formalization of Chv\u00e1tal\u2019s conjecture. Source at 860a91b8f916ba7ea18df224a8d070b9e87fb82b. The underlying mathematical results and original Lean formalization are credited in Proof.lean."
+  }
+}

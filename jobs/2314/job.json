@@ -1,0 +1,16 @@
+{
+  "id": "recheck-2314",
+  "node_id": "green-15",
+  "target_id": "green-15",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "71841f7d0a75733abe0e1b0c600e46111caaa7e3f5bf92bb5da37b2bf7225fea",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra"
+    ],
+    "tool_setup": "Port of AkiRA-COM-FP\u2019s existing Lean proof, Left to Solve PR 6014, using the construction of Kohlmeyer and Kruer. Original source and licensing in Proof.lean."
+  }
+}

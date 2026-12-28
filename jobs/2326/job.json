@@ -1,0 +1,17 @@
+{
+  "id": "recheck-2326",
+  "node_id": "variant-c20e52fa",
+  "target_id": "problem-10-6-variant-1",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "fa815167b2c54edd191cadd54dac8787ac2bc1056fc02fe578739fdd297abef8",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "claude-fable-5-2"
+    ],
+    "tool_setup": "Extends sho-404\u2019s logarithmic multiplier method from LTS PR 520 to arbitrary diverging rates. See the proof for precise original and new contributions."
+  }
+}

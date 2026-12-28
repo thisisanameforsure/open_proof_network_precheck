@@ -1,0 +1,15 @@
+{
+  "id": "recheck-2981",
+  "node_id": "oeis-241898-conjecture-2",
+  "target_id": "oeis-241898-conjecture-2",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "979075bbf25b0fcde9d8194b56b155cb9e6ba82c6905d3492cb237a046898a1c",
+  "automation": {
+    "framework": "OpenAI Codex",
+    "method": "agent",
+    "models": [
+      "OpenAI GPT-6"
+    ],
+    "tool_setup": "Offline Lean 4.33.1 with pinned Mathlib, leanchecker replay for completed lemmas, hosted OPN precheck."
+  }
+}

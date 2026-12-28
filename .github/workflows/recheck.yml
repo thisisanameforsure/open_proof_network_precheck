@@ -1,0 +1,72 @@
+# Prechecks run again for submissions that waited more than a day for a person's approval: the
+# gate refuses a precheck attestation older than precheck_max_age_s (F00-R13), so an approved
+# proof bounced as soon as its branch was updated. Same checks as precheck.yml, over jobs/<n>/;
+# no secret is read, and the attestation is unsigned, a kind every graph accepts. The gate
+# re-derives every verdict before anything merges.
+name: recheck
+on:
+  push:
+    branches: [claude/proof-network-failing-jobs-fcupqd]
+permissions: {}
+env:
+  UV_VERSION: "0.12.10"
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "jobs=$(ls jobs | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+  recheck:
+    needs: plan
+    name: recheck ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        n: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: job
+          persist-credentials: false
+      - id: job
+        run: |
+          python3 - "job/jobs/${{ matrix.n }}/job.json" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print("graph_commit=" + d["graph_commit"]); print("target_id=" + d["target_id"])
+          PY
+      - uses: actions/checkout@v5
+        with:
+          repository: thisisanameforsure/open_proof_network_graph
+          ref: ${{ steps.job.outputs.graph_commit }}
+          path: graph
+          persist-credentials: false
+      - id: pin
+        run: echo "pin=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['network_commit'])" "graph/targets/${{ steps.job.outputs.target_id }}/gate-spec.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: thisisanameforsure/open_proof_network
+          ref: ${{ steps.pin.outputs.pin }}
+          path: network
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Run the gate on the bundle
+        env:
+          OPN_RUNNER: hosted
+          PYTHONPATH: network/gate
+        run: |
+          set -euo pipefail
+          uv sync --frozen --project network --quiet
+          uv run --frozen --project network python -m precheck.job --graph graph \
+            --job "job/jobs/${{ matrix.n }}/job.json" --bundle "job/jobs/${{ matrix.n }}/bundle" --out out
+          echo "RESULT ${{ matrix.n }} $(base64 -w0 out/result.json)"

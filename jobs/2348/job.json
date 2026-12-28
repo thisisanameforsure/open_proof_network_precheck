@@ -1,0 +1,15 @@
+{
+  "id": "recheck-2348",
+  "node_id": "variant-0f985e4d",
+  "target_id": "second-moment-one-extra-worker",
+  "graph_commit": "ccdef1b514486fe7f151c330488d8b6c24352ba9",
+  "bundle_digest": "fd25c984d88377175f263cd74f9a5cb3c082efc6e2f3f42f2197b4e0efb8906f",
+  "automation": {
+    "framework": "OpenAI Codex desktop",
+    "method": "autonomous",
+    "models": [
+      "OpenAI Codex"
+    ],
+    "tool_setup": "Explicit finite obstruction with a kernel-checked implication to the negation of the root."
+  }
+}
