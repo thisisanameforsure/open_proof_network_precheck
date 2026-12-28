@@ -1,0 +1,7 @@
+import Mathlib
+import Defs.AnalysisSpecialFunctionsAdditiveCharacter
+open Configuration
+
+-- hole: uniformLabels
+
+theorem witness : True := by trivial
